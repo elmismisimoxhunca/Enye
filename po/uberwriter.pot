@@ -6,342 +6,552 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2018-03-21 20:10+0100\n"
+"POT-Creation-Date: 2018-04-10 22:04+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Poedit 2.0.6\n"
+"X-Poedit-Basepath: ..\n"
+"X-Poedit-SearchPath-0: uberwriter\n"
+"X-Poedit-SearchPath-1: uberwriter_lib\n"
+"X-Poedit-SearchPath-2: data\n"
 
-#: ../uberwriter.desktop.in.h:1
-msgid "UberWriter"
+#: data/glib-2.0/schemas/net.launchpad.uberwriter.gschema.xml:6
+msgid "Sample setting"
 msgstr ""
 
-#: ../uberwriter.desktop.in.h:2
-msgid "UberWriter, a simple and distraction free Markdown Editor"
+#: data/glib-2.0/schemas/net.launchpad.uberwriter.gschema.xml:7
+msgid "Yolo."
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:354
-msgid "Save your File"
+#.
+#. <attribute name="action">win.change_label</attribute>
+#. <attribute name="target">String 1</attribute>
+#: data/ui/App_menu.ui:10
+msgid "New window"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:500
-msgid "You can not export to PDF."
+#: data/ui/App_menu.ui:25
+msgid "_Shortcuts"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:502
-msgid ""
-"Please install <a href=\"apt:texlive\">texlive</a> from the software center."
+#: data/ui/App_menu.ui:29
+msgid "Pandoc _Help"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:532
-msgid "MarkDown or Plain Text"
+#: data/ui/App_menu.ui:33
+msgid "_About"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:535
-msgid "Open a .md-File"
+#: data/ui/App_menu.ui:37 data/ui/UberwriterWindow.ui:219
+msgid "_Quit"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:557
-msgid "You have not saved your changes."
+#: data/ui/Shortcuts.ui:13
+msgctxt "shortcut window"
+msgid "General"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:559
-msgid "Close without Saving"
+#: data/ui/Shortcuts.ui:17
+msgctxt "shortcut window"
+msgid "New"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:560
-msgid "Cancel"
+#: data/ui/Shortcuts.ui:24
+msgctxt "shortcut window"
+msgid "Open"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:561
-msgid "Save now"
+#: data/ui/Shortcuts.ui:31
+msgctxt "shortcut window"
+msgid "Save"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:562
-msgid "Unsaved changes"
+#: data/ui/Shortcuts.ui:38
+msgctxt "shortcut window"
+msgid "Save as"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:628
-msgid "You can not enable the Spell Checker."
+#: data/ui/Shortcuts.ui:45
+msgctxt "shortcut window"
+msgid "Quit"
 msgstr ""
 
-#: ../uberwriter/UberwriterWindow.py:630
-msgid ""
-"Please install 'hunspell' or 'aspell' dictionarys for your language from the "
-"software center."
+#: data/ui/Shortcuts.ui:52
+msgctxt "shortcut window"
+msgid "Focus mode"
 msgstr ""
 
-#: ../data/ui/AboutUberwriterDialog.ui.h:1
-msgid ""
-"# Copyright (C) 2012, Wolf Vollprecht <w.vollprecht@gmail.com>\n"
-"# This program is free software: you can redistribute it and/or modify it \n"
-"# under the terms of the GNU General Public License version 3, as "
-"published \n"
-"# by the Free Software Foundation.\n"
-"# \n"
-"# This program is distributed in the hope that it will be useful, but \n"
-"# WITHOUT ANY WARRANTY; without even the implied warranties of \n"
-"# MERCHANTABILITY, SATISFACTORY QUALITY, or FITNESS FOR A PARTICULAR \n"
-"# PURPOSE.  See the GNU General Public License for more details.\n"
-"# \n"
-"# You should have received a copy of the GNU General Public License along \n"
-"# with this program.  If not, see <http://www.gnu.org/licenses/>.\n"
-msgstr ""
-
-#: ../data/ui/AboutUberwriterDialog.ui.h:14
-msgid "Copyright (C) 2012, Wolf Vollprecht <w.vollprecht@gmail.com>"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:1
-msgid "Next Match"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:2
-msgid "Light text on a dark background"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:3
-msgid "Switch to preview mode"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:4
-msgid "Open Search and Replace"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:5
-msgid "Focus Mode"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:6
-msgid "Go into focus mode"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:7
+#: data/ui/Shortcuts.ui:59
+msgctxt "shortcut window"
 msgid "Fullscreen"
 msgstr ""
 
-#: ../data/ui/UberwriterWindow.ui.h:8
-msgid "Go into fullscreen mode"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:9
+#: data/ui/Shortcuts.ui:66
+msgctxt "shortcut window"
 msgid "Preview"
 msgstr ""
 
-#: ../data/ui/UberwriterWindow.ui.h:10
-msgid "Show HTML preview"
+#: data/ui/Shortcuts.ui:73
+msgctxt "shortcut window"
+msgid "Search"
 msgstr ""
 
-#: ../data/ui/UberwriterWindow.ui.h:11
-msgid "Words:"
+#: data/ui/Shortcuts.ui:82
+msgctxt "shortcut window"
+msgid "Editor"
 msgstr ""
 
-#: ../data/ui/UberwriterWindow.ui.h:12
-msgid "Characters:"
+#: data/ui/Shortcuts.ui:86
+msgctxt "shortcut window"
+msgid "Separator"
 msgstr ""
 
-#: ../data/ui/UberwriterWindow.ui.h:13
-msgid "Previous Match"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:14
-msgid "Case Sensitive"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:15
-msgid "Replace"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:16
-msgid "Replace all"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:17
-msgid "Open Replace"
-msgstr ""
-
-#: ../data/ui/UberwriterWindow.ui.h:18
-msgid "Activate Regex"
-msgstr ""
-
-#: ../uberwriter/FormatShortcuts.py:88
-msgid "emphasized text"
-msgstr ""
-
-#: ../uberwriter/FormatShortcuts.py:90
-msgid "strong text"
-msgstr ""
-
-#: ../uberwriter/FormatShortcuts.py:92
-msgid "striked out text"
-msgstr ""
-
-#: ../uberwriter/FormatShortcuts.py:106
+#: data/ui/Shortcuts.ui:93
+msgctxt "shortcut window"
 msgid "List item"
 msgstr ""
 
-#: ../uberwriter/FormatShortcuts.py:187
-msgid "Heading"
+#: data/ui/Shortcuts.ui:100
+msgctxt "shortcut window"
+msgid "Italic"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:1
+#: data/ui/Shortcuts.ui:107
+msgctxt "shortcut window"
+msgid "Bold"
+msgstr ""
+
+#: data/ui/Shortcuts.ui:114
+msgctxt "shortcut window"
+msgid "Header"
+msgstr ""
+
+#: data/ui/Shortcuts.ui:121
+msgctxt "shortcut window"
+msgid "Cut"
+msgstr ""
+
+#: data/ui/Shortcuts.ui:128
+msgctxt "shortcut window"
+msgid "Copy"
+msgstr ""
+
+#: data/ui/Shortcuts.ui:135
+msgctxt "shortcut window"
+msgid "Paste"
+msgstr ""
+
+#: data/ui/Shortcuts.ui:142
+msgctxt "shortcut window"
+msgid "Select all"
+msgstr ""
+
+#: data/ui/UberwriterAdvancedExportDialog.ui:36
 msgid "Export"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:2
+#: data/ui/UberwriterAdvancedExportDialog.ui:98
 msgid "Smart"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:3
+#: data/ui/UberwriterAdvancedExportDialog.ui:103
 msgid "Pandoc can automatically make \"--\" to a long dash and more"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:4
+#: data/ui/UberwriterAdvancedExportDialog.ui:117
 msgid "Normalize"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:5
+#: data/ui/UberwriterAdvancedExportDialog.ui:122
 msgid ""
 "Removes things like double spaces or spaces at the beginning of a paragraph"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:6
+#: data/ui/UberwriterAdvancedExportDialog.ui:135
 msgid "Table of Contents"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:7
+#: data/ui/UberwriterAdvancedExportDialog.ui:152
 msgid "Standalone"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:8
+#: data/ui/UberwriterAdvancedExportDialog.ui:157
 msgid ""
 "Use a header and footer to include things like stylesheets and meta "
 "information"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:9
+#: data/ui/UberwriterAdvancedExportDialog.ui:171
 msgid "Number Sections"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:10
+#: data/ui/UberwriterAdvancedExportDialog.ui:188
 msgid "Strict Markdown"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:11
+#: data/ui/UberwriterAdvancedExportDialog.ui:193
 msgid "Use \"strict\" markdown instead of \"pandoc\" markdown"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:12
+#: data/ui/UberwriterAdvancedExportDialog.ui:206
 msgid "Slideshow incremental bullets"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:13
+#: data/ui/UberwriterAdvancedExportDialog.ui:211
 msgid "Show one bullet point after another in a slideshow"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:14
+#: data/ui/UberwriterAdvancedExportDialog.ui:230
 msgid "<b>General Options</b>"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:15
+#: data/ui/UberwriterAdvancedExportDialog.ui:263
 msgid "Highlight syntax"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:16
+#: data/ui/UberwriterAdvancedExportDialog.ui:287
+#: data/ui/UberwriterAdvancedExportDialog.ui:300
 msgid "Choose a color theme for syntax highlighting"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:17
+#: data/ui/UberwriterAdvancedExportDialog.ui:288
 msgid "Highlight style  "
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:18
+#: data/ui/UberwriterAdvancedExportDialog.ui:337
 msgid "<b>Syntax highlighting</b> (HTML, LaTeX)"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:19
+#: data/ui/UberwriterAdvancedExportDialog.ui:371
 msgid "Self Contained"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:20
+#: data/ui/UberwriterAdvancedExportDialog.ui:376
 msgid ""
 "Produces a HTML that has no external dependencies (all images and "
 "stylesheets are included)"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:21
+#: data/ui/UberwriterAdvancedExportDialog.ui:389
 msgid "HTML 5"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:22
+#: data/ui/UberwriterAdvancedExportDialog.ui:394
 msgid "Use HTML 5 syntax"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:23
+#: data/ui/UberwriterAdvancedExportDialog.ui:413
+#: data/ui/UberwriterAdvancedExportDialog.ui:427
 msgid "Choose a CSS File that you want to use"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:24
+#: data/ui/UberwriterAdvancedExportDialog.ui:415
 msgid "CSS File"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:25
+#: data/ui/UberwriterAdvancedExportDialog.ui:451
 msgid "<b>HTML Options</b>"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:26
+#: data/ui/UberwriterAdvancedExportDialog.ui:491
 msgid "<b>Bibliography File</b>"
 msgstr ""
 
-#: ../data/ui/UberwriterAdvancedExportDialog.ui.h:27
+#: data/ui/UberwriterAdvancedExportDialog.ui:510
 msgid "Commandline Reference"
 msgstr ""
 
-#: ../uberwriter/UberwriterInlinePreview.py:186
+#: data/ui/UberwriterWindow.ui:20
+msgid "Next Match"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:42
+msgid "Open Replace"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:53
+msgid "Activate Regex"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:67
+msgid "_File"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:75
+msgid "_New"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:86
+msgid "_Open"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:99
+msgid "Open Recent File"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:105
+msgid "Open examples"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:117
+msgid "_Quick markdown tutorial"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:134
+msgid "_Save"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:145
+msgid "Save _As"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:162
+msgid "Export as HTML"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:171
+msgid "Export as PDF"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:180
+msgid "Export as ODT"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:191
+msgid "Advanced Export..."
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:206
+msgid "Copy Raw HTML to Clipboard"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:235
+msgid "_View"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:245 data/ui/UberwriterWindow.ui:448
+msgid "Focus Mode"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:254 data/ui/UberwriterWindow.ui:468
+msgid "Fullscreen"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:262
+msgid "Sidebar"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:270
+msgid "Light text on a dark background"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:271
+msgid "Dark Mode"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:279
+msgid "Switch to preview mode"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:280 data/ui/UberwriterWindow.ui:487
+msgid "Preview"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:289
+msgid "Open Search and Replace"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:290
+msgid "Search and Replace ..."
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:318
+msgid "Auto _Spellcheck"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:333
+msgid "_Help"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:343
+msgid "Contents"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:357
+msgid "Short Markdown Tutorial"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:365
+msgid "Open Pandoc Online Markdown Help ..."
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:373
+msgid "Translate This Application..."
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:455 data/ui/UberwriterWindow.ui:456
+msgid "Go into focus mode"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:474 data/ui/UberwriterWindow.ui:475
+msgid "Go into fullscreen mode"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:493 data/ui/UberwriterWindow.ui:494
+msgid "Show HTML preview"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:510
+msgid "Words:"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:553
+msgid "Characters:"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:684
+msgid "Previous Match"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:728
+msgid "Case Sensitive"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:832
+msgid "Replace"
+msgstr ""
+
+#: data/ui/UberwriterWindow.ui:846
+msgid "Replace all"
+msgstr ""
+
+#: uberwriter/FormatShortcuts.py:90
+msgid "emphasized text"
+msgstr ""
+
+#: uberwriter/FormatShortcuts.py:92
+msgid "strong text"
+msgstr ""
+
+#: uberwriter/FormatShortcuts.py:94
+msgid "striked out text"
+msgstr ""
+
+#: uberwriter/FormatShortcuts.py:108
+msgid "List item"
+msgstr ""
+
+#: uberwriter/FormatShortcuts.py:189
+msgid "Heading"
+msgstr ""
+
+#: uberwriter/UberwriterInlinePreview.py:187
 msgid "Website is not available"
 msgstr ""
 
-#: ../uberwriter/UberwriterInlinePreview.py:188
+#: uberwriter/UberwriterInlinePreview.py:189
 msgid "Website is available"
 msgstr ""
 
-#: ../uberwriter/UberwriterInlinePreview.py:432
+#: uberwriter/UberwriterInlinePreview.py:433
 msgid "Open Link in Webbrowser"
 msgstr ""
 
-#: ../uberwriter/UberwriterInlinePreview.py:488
+#: uberwriter/UberwriterInlinePreview.py:489
 msgid "No matching footnote found"
 msgstr ""
 
-#: ../uberwriter_lib/gtkspellcheck/spellcheck.py:507
+#: uberwriter/UberwriterWindow.py:359
+msgid "Save your File"
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:505
+msgid "You can not export to PDF."
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:507
+msgid ""
+"Please install <a href=\"apt:texlive\">texlive</a> from the software center."
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:537
+msgid "MarkDown or Plain Text"
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:540
+msgid "Open a .md-File"
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:562
+msgid "You have not saved your changes."
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:564
+msgid "Close without Saving"
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:565
+msgid "Cancel"
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:566
+msgid "Save now"
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:567
+msgid "Unsaved changes"
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:633
+msgid "You can not enable the Spell Checker."
+msgstr ""
+
+#: uberwriter/UberwriterWindow.py:635
+msgid ""
+"Please install 'hunspell' or 'aspell' dictionarys for your language from the "
+"software center."
+msgstr ""
+
+#: uberwriter/plugins/bibtex/bibtex_item.glade:18
+#: uberwriter/plugins/bibtex/bibtex_item.glade:32
+#: uberwriter/plugins/bibtex/bibtex_item.glade:45
+msgid "label"
+msgstr ""
+
+#: uberwriter_lib/AppWindow.py:154
+msgid "Show debug messages (-vv debugs uberwriter_lib also)"
+msgstr ""
+
+#: uberwriter_lib/AppWindow.py:156
+msgid "Use experimental features"
+msgstr ""
+
+#: uberwriter_lib/gtkspellcheck/spellcheck.py:507
 msgid "(no suggestions)"
 msgstr ""
 
-#: ../uberwriter_lib/gtkspellcheck/spellcheck.py:544
-#: ../uberwriter_lib/gtkspellcheck/spellcheck.py:547
+#: uberwriter_lib/gtkspellcheck/spellcheck.py:544
+#: uberwriter_lib/gtkspellcheck/spellcheck.py:547
 msgid "Add \"{}\" to Dictionary"
 msgstr ""
 
-#: ../uberwriter_lib/gtkspellcheck/spellcheck.py:551
-#: ../uberwriter_lib/gtkspellcheck/spellcheck.py:553
+#: uberwriter_lib/gtkspellcheck/spellcheck.py:551
+#: uberwriter_lib/gtkspellcheck/spellcheck.py:553
 msgid "Ignore All"
 msgstr ""
 
-#: ../uberwriter_lib/gtkspellcheck/spellcheck.py:568
-#: ../uberwriter_lib/gtkspellcheck/spellcheck.py:570
+#: uberwriter_lib/gtkspellcheck/spellcheck.py:568
+#: uberwriter_lib/gtkspellcheck/spellcheck.py:570
 msgid "Languages"
 msgstr ""
 
-#: ../uberwriter_lib/gtkspellcheck/spellcheck.py:586
-#: ../uberwriter_lib/gtkspellcheck/spellcheck.py:589
+#: uberwriter_lib/gtkspellcheck/spellcheck.py:586
+#: uberwriter_lib/gtkspellcheck/spellcheck.py:589
 msgid "Suggestions"
-msgstr ""
-
-#: ../uberwriter/__init__.py:36
-msgid "Show debug messages (-vv debugs uberwriter_lib also)"
 msgstr ""
