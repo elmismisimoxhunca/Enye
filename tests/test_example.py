@@ -20,18 +20,18 @@ import os.path
 import unittest
 sys.path.insert(0, os.path.realpath(os.path.join(os.path.dirname(__file__), "..")))
 
-from uberwriter import AboutUberwriterDialog
+from apostrophe import AboutApostropheDialog
 
 class TestExample(unittest.TestCase):
     def setUp(self):
-        self.AboutUberwriterDialog_members = [
-        'AboutDialog', 'AboutUberwriterDialog', 'gettext', 'logger', 'logging']
+        self.AboutApostropheDialog_members = [
+        'AboutDialog', 'AboutApostropheDialog', 'gettext', 'logger', 'logging']
 
-    def test_AboutUberwriterDialog_members(self):
-        all_members = dir(AboutUberwriterDialog)
+    def test_AboutApostropheDialog_members(self):
+        all_members = dir(AboutApostropheDialog)
         public_members = [x for x in all_members if not x.startswith('_')]
         public_members.sort()
-        self.assertEqual(self.AboutUberwriterDialog_members, public_members)
+        self.assertEqual(self.AboutApostropheDialog_members, public_members)
 
 if __name__ == '__main__':    
     unittest.main()
