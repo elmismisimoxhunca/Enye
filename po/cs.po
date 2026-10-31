@@ -3,21 +3,22 @@
 # Písek Pískovec <pisekpiskovec@gmail.com>, 2023.
 # Vojtěch Perník <translations@pervoj.cz>, 2023.
 # Marek Suchánek <marek.suchanek@canonical.com>, 2025.
+# Patrik Sivek <patriksivek@gnome.org>, 2026.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: Apostrophe\n"
 "Report-Msgid-Bugs-To: https://gitlab.gnome.org/World/apostrophe/issues\n"
-"POT-Creation-Date: 2025-09-25 15:19+0000\n"
-"PO-Revision-Date: 2026-03-25 12:26+0100\n"
-"Last-Translator: Daniel Rusek <mail@asciiwolf.com>\n"
-"Language-Team: \n"
+"POT-Creation-Date: 2026-10-08 17:19+0000\n"
+"PO-Revision-Date: 2026-10-31 20:21+0100\n"
+"Last-Translator: Patrik Sivek <patriksivek@gnome.org>\n"
+"Language-Team: Czech\n"
 "Language: cs\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n>=2 && n<=4 ? 1 : 2);\n"
-"X-Generator: Poedit 3.9\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+"X-Generator: Gtranslator 51.0\n"
 "X-DamnedLies-Scope: partial\n"
 
 #: data/org.gnome.gitlab.somas.Apostrophe.desktop.in.in:2
@@ -44,6 +45,7 @@ msgstr "Upravujte Markdown stylově"
 
 #. developer_name tag deprecated with Appstream 1.0
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:9
+#: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:11
 msgid "Manuel Genovés"
 msgstr "Manuel Genovés"
 
@@ -372,7 +374,7 @@ msgid "Main Menu"
 msgstr "Hlavní nabídka"
 
 #: data/ui/HeaderbarNarrow.ui:51 data/ui/Headerbar.ui:10
-#: apostrophe/main_window.py:891 apostrophe/main_window.py:906
+#: apostrophe/main_window.py:894 apostrophe/main_window.py:909
 msgid "New File"
 msgstr "Nový soubor"
 
@@ -485,7 +487,7 @@ msgstr "Dokumentace varianty Markdown"
 msgid "Desired level of security when rendering the preview"
 msgstr "Požadovaná míra zabezpečení při vykreslování náhledu"
 
-#: data/ui/PreviewLayoutSwitcher.ui:7 apostrophe/preview_handler.py:212
+#: data/ui/PreviewLayoutSwitcher.ui:7 apostrophe/preview_handler.py:214
 #: apostrophe/preview_window.py:32
 msgid "Preview"
 msgstr "Náhled"
@@ -531,163 +533,163 @@ msgstr "Nahradit"
 msgid "Replace All"
 msgstr "Nahradit vše"
 
-#: data/ui/Shortcuts.ui:11
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:6
+msgctxt "shortcuts dialog"
 msgid "General"
 msgstr "Obecné"
 
-#: data/ui/Shortcuts.ui:14
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:9
+msgctxt "shortcuts dialog"
 msgid "New"
 msgstr "Nový"
 
-#: data/ui/Shortcuts.ui:20
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:15
+msgctxt "shortcuts dialog"
 msgid "Open"
 msgstr "Otevřít"
 
-#: data/ui/Shortcuts.ui:26
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:21
+msgctxt "shortcuts dialog"
 msgid "Save"
 msgstr "Uložit"
 
-#: data/ui/Shortcuts.ui:32
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:27
+msgctxt "shortcuts dialog"
 msgid "Save As"
 msgstr "Uložit jako"
 
-#: data/ui/Shortcuts.ui:38
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:33
+msgctxt "shortcuts dialog"
 msgid "Close Document"
 msgstr "Zavřít dokument"
 
-#: data/ui/Shortcuts.ui:44
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:39
+msgctxt "shortcuts dialog"
 msgid "Show Preferences"
-msgstr "Předvolby"
+msgstr "Zobrazit předvolby"
 
-#: data/ui/Shortcuts.ui:50
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:45
+msgctxt "shortcuts dialog"
 msgid "Keyboard Shortcuts"
 msgstr "Klávesové zkratky"
 
-#: data/ui/Shortcuts.ui:56
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:51
+msgctxt "shortcuts dialog"
 msgid "Quit Application"
 msgstr "Ukončit aplikaci"
 
-#: data/ui/Shortcuts.ui:64
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:59
+msgctxt "shortcuts dialog"
 msgid "Modes"
 msgstr "Režimy"
 
-#: data/ui/Shortcuts.ui:67
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:62
+msgctxt "shortcuts dialog"
 msgid "Focus Mode"
 msgstr "Režim soustředění"
 
-#: data/ui/Shortcuts.ui:73
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:68
+msgctxt "shortcuts dialog"
 msgid "Hemingway Mode"
 msgstr "Hemingwayův režim"
 
-#: data/ui/Shortcuts.ui:80
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:74
+msgctxt "shortcuts dialog"
 msgid "Preview"
 msgstr "Náhled"
 
-#: data/ui/Shortcuts.ui:86
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:80
+msgctxt "shortcuts dialog"
 msgid "Fullscreen"
-msgstr "Na celou obrazovku"
+msgstr "Celá obrazovka"
 
-#: data/ui/Shortcuts.ui:94 data/ui/Shortcuts.ui:97
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:88 data/ui/Shortcuts.ui:91
+msgctxt "shortcuts dialog"
 msgid "Find"
-msgstr "Najít"
+msgstr "Hledat"
 
-#: data/ui/Shortcuts.ui:103
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:97
+msgctxt "shortcuts dialog"
 msgid "Find and Replace"
 msgstr "Najít a nahradit"
 
-#: data/ui/Shortcuts.ui:111
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:105
+msgctxt "shortcuts dialog"
 msgid "Markdown"
 msgstr "Markdown"
 
-#: data/ui/Shortcuts.ui:114
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:108
+msgctxt "shortcuts dialog"
 msgid "Separator"
 msgstr "Oddělovač"
 
-#: data/ui/Shortcuts.ui:120
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:114
+msgctxt "shortcuts dialog"
 msgid "Header"
 msgstr "Nadpis"
 
-#: data/ui/Shortcuts.ui:126
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:120
+msgctxt "shortcuts dialog"
 msgid "List Item"
 msgstr "Položka seznamu"
 
-#: data/ui/Shortcuts.ui:133
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:126
+msgctxt "shortcuts dialog"
 msgid "Italic"
 msgstr "Kurzíva"
 
-#: data/ui/Shortcuts.ui:139
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:132
+msgctxt "shortcuts dialog"
 msgid "Bold"
 msgstr "Tučné"
 
-#: data/ui/Shortcuts.ui:145
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:138
+msgctxt "shortcuts dialog"
 msgid "Strikeout"
 msgstr "Přeškrtnuté"
 
-#: data/ui/Shortcuts.ui:153
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:146
+msgctxt "shortcuts dialog"
 msgid "Copy and Paste"
-msgstr "Kopírovat a vložit"
+msgstr "Kopírování a vkládání"
 
-#: data/ui/Shortcuts.ui:156
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:149
+msgctxt "shortcuts dialog"
 msgid "Copy"
 msgstr "Kopírovat"
 
-#: data/ui/Shortcuts.ui:162
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:155
+msgctxt "shortcuts dialog"
 msgid "Cut"
 msgstr "Vyjmout"
 
-#: data/ui/Shortcuts.ui:168
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:161
+msgctxt "shortcuts dialog"
 msgid "Paste"
 msgstr "Vložit"
 
-#: data/ui/Shortcuts.ui:176
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:169
+msgctxt "shortcuts dialog"
 msgid "Undo and Redo"
 msgstr "Zpět a znovu"
 
-#: data/ui/Shortcuts.ui:179
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:172
+msgctxt "shortcuts dialog"
 msgid "Undo Previous Command"
 msgstr "Vrátit zpět předchozí příkaz"
 
-#: data/ui/Shortcuts.ui:185
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:178
+msgctxt "shortcuts dialog"
 msgid "Redo Previous Command"
 msgstr "Znovu provést vrácený příkaz"
 
-#: data/ui/Shortcuts.ui:193
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:186
+msgctxt "shortcuts dialog"
 msgid "Selection"
 msgstr "Výběr"
 
-#: data/ui/Shortcuts.ui:196
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:189
+msgctxt "shortcuts dialog"
 msgid "Select All Text"
 msgstr "Vybrat všechen text"
 
@@ -859,11 +861,11 @@ msgstr "Soubor byl změněn jiným programem"
 msgid "_Discard Changes and Reload"
 msgstr "_Zahodit změny a znovu načíst"
 
-#: apostrophe/application.py:305
+#: apostrophe/application.py:314
 msgid "Donate"
 msgstr "Darujte"
 
-#: apostrophe/application.py:306
+#: apostrophe/application.py:315
 msgid "Translations"
 msgstr "Překlady"
 
@@ -881,8 +883,8 @@ msgid "Export to %s"
 msgstr "Export do %s"
 
 #: apostrophe/export_dialog.py:122 apostrophe/export_dialog.py:324
-#: apostrophe/export_dialog.py:329 apostrophe/main_window.py:446
-#: apostrophe/main_window.py:532 apostrophe/main_window.py:655
+#: apostrophe/export_dialog.py:329 apostrophe/main_window.py:447
+#: apostrophe/main_window.py:533 apostrophe/main_window.py:656
 msgid "Cancel"
 msgstr "Zrušit"
 
@@ -891,6 +893,7 @@ msgid "Apostrophe experienced an error while trying to export:"
 msgstr "Apostrophe zaznamenal chybu při pokusu exportovat:"
 
 #: apostrophe/export_dialog.py:230
+#, python-brace-format
 msgid "Export to {}"
 msgstr "Exportovat do {}"
 
@@ -958,31 +961,31 @@ msgstr "V Hemingwayově režimu nemůžete mazat text"
 msgid "Tell me more"
 msgstr "Zjistit víc"
 
-#: apostrophe/main_window.py:442
+#: apostrophe/main_window.py:443
 msgid "Save your File"
 msgstr "Uložit soubor"
 
-#: apostrophe/main_window.py:445 apostrophe/main_window.py:657
+#: apostrophe/main_window.py:446 apostrophe/main_window.py:658
 msgid "Save"
 msgstr "Uložit"
 
-#: apostrophe/main_window.py:521
+#: apostrophe/main_window.py:522
 msgid "Markdown Files"
 msgstr "Soubory Markdown"
 
-#: apostrophe/main_window.py:525
+#: apostrophe/main_window.py:526
 msgid "Plain Text Files"
 msgstr "Soubory prostého textu"
 
-#: apostrophe/main_window.py:528
+#: apostrophe/main_window.py:529
 msgid "Open a .md file"
 msgstr "Otevřít soubor .md"
 
-#: apostrophe/main_window.py:531
+#: apostrophe/main_window.py:532
 msgid "Open"
 msgstr "Otevřít"
 
-#: apostrophe/main_window.py:609
+#: apostrophe/main_window.py:610
 #, python-brace-format
 msgid ""
 "Failed to detect encoding for file:\n"
@@ -997,11 +1000,11 @@ msgstr ""
 "Chyba:\n"
 "{err_msg}"
 
-#: apostrophe/main_window.py:649
+#: apostrophe/main_window.py:650
 msgid "Save Changes?"
 msgstr "Uložit změny?"
 
-#: apostrophe/main_window.py:650
+#: apostrophe/main_window.py:651
 #, python-format
 msgid ""
 "“%s” contains unsaved changes. If you don’t save, all your changes will be "
@@ -1010,7 +1013,7 @@ msgstr ""
 "„%s“ obsahuje neuložené změny. Bez uložení budou všechny vaše změny "
 "nenávratně ztraceny."
 
-#: apostrophe/main_window.py:656
+#: apostrophe/main_window.py:657
 msgid "Discard"
 msgstr "Zahodit"
 
@@ -1043,10 +1046,12 @@ msgid "Windowed"
 msgstr "Samostatné okno"
 
 #: apostrophe/stats_handler.py:122
+#, python-brace-format
 msgid "{:n} of {:n} Characters"
 msgstr "{:n} znaků z {:n}"
 
 #: apostrophe/stats_handler.py:124
+#, python-brace-format
 msgid "{:n} Character"
 msgid_plural "{:n} Characters"
 msgstr[0] "{:n} znak"
@@ -1054,10 +1059,12 @@ msgstr[1] "{:n} znaky"
 msgstr[2] "{:n} znaků"
 
 #: apostrophe/stats_handler.py:127
+#, python-brace-format
 msgid "{:n} of {:n} Words"
 msgstr "{:n} slov z {:n}"
 
 #: apostrophe/stats_handler.py:129
+#, python-brace-format
 msgid "{:n} Word"
 msgid_plural "{:n} Words"
 msgstr[0] "{:n} slovo"
@@ -1065,10 +1072,12 @@ msgstr[1] "{:n} slova"
 msgstr[2] "{:n} slov"
 
 #: apostrophe/stats_handler.py:132
+#, python-brace-format
 msgid "{:n} of {:n} Sentences"
 msgstr "{:n} vět z {:n}"
 
 #: apostrophe/stats_handler.py:134
+#, python-brace-format
 msgid "{:n} Sentence"
 msgid_plural "{:n} Sentences"
 msgstr[0] "{:n} věta"
@@ -1076,10 +1085,12 @@ msgstr[1] "{:n} věty"
 msgstr[2] "{:n} vět"
 
 #: apostrophe/stats_handler.py:137
+#, python-brace-format
 msgid "{:n} of {:n} Paragraphs"
 msgstr "{:n} odstavců z {:n}"
 
 #: apostrophe/stats_handler.py:139
+#, python-brace-format
 msgid "{:n} Paragraph"
 msgid_plural "{:n} Paragraphs"
 msgstr[0] "{:n} odstavec"
@@ -1087,10 +1098,12 @@ msgstr[1] "{:n} odstavce"
 msgstr[2] "{:n} odstavců"
 
 #: apostrophe/stats_handler.py:142
+#, python-brace-format
 msgid "{:d}:{:02d}:{:02d} of {:d}:{:02d}:{:02d} Read Time"
 msgstr "Doba čtení {:d}:{:02d}:{:02d} z {:d}:{:02d}:{:02d}"
 
 #: apostrophe/stats_handler.py:144
+#, python-brace-format
 msgid "{:d}:{:02d}:{:02d} Read Time"
 msgstr "Doba čtení {:d}:{:02d}:{:02d}"
 
@@ -1153,6 +1166,42 @@ msgstr ""
 msgid "web page"
 msgstr "webová stránka"
 
+#~ msgctxt "shortcut window"
+#~ msgid "New"
+#~ msgstr "Nový"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Open"
+#~ msgstr "Otevřít"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Save"
+#~ msgstr "Uložit"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Hemingway Mode"
+#~ msgstr "Hemingwayův režim"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Preview"
+#~ msgstr "Náhled"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Find"
+#~ msgstr "Najít"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Header"
+#~ msgstr "Nadpis"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Italic"
+#~ msgstr "Kurzíva"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Bold"
+#~ msgstr "Tučné"
+
 #~ msgid "Show More Controls"
 #~ msgstr "Více ovládacích prvků"
 
@@ -1161,12 +1210,6 @@ msgstr "webová stránka"
 
 #~ msgid "Open file paths of the current session"
 #~ msgstr "Cesty k otevřeným souborům aktuální relace"
-
-#~ msgid "New"
-#~ msgstr "Nový"
-
-#~ msgid "Find"
-#~ msgstr "Hledat"
 
 #~ msgid "Autohide headerbar"
 #~ msgstr "Automaticky skrývat záhlaví okna"
