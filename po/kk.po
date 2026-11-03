@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: apostrophe main\n"
 "Report-Msgid-Bugs-To: https://gitlab.gnome.org/World/apostrophe/issues\n"
-"POT-Creation-Date: 2025-09-25 15:19+0000\n"
-"PO-Revision-Date: 2026-01-25 19:58+0500\n"
+"POT-Creation-Date: 2026-10-08 17:19+0000\n"
+"PO-Revision-Date: 2026-11-03 22:50+0500\n"
 "Last-Translator: Baurzhan Muftakhidinov <baurthefirst@gmail.com>\n"
 "Language-Team: Kazakh <Kazakh>\n"
 "Language: kk\n"
@@ -16,15 +16,14 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Poedit 3.8\n"
+"X-Generator: Poedit 3.10\n"
 
-#: data/org.gnome.gitlab.somas.Apostrophe.desktop.in.in:2 data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:4
+#: data/org.gnome.gitlab.somas.Apostrophe.desktop.in.in:2
+#: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:4
 msgid "Apostrophe"
 msgstr "Apostrophe"
 
-#. Translators: Search terms to find this application. Do NOT translate or
-#. localize the semicolons! Do NOT translate "uberwriter" or "apostrophe"! The
-#. list MUST also end with a semicolon!
+#. Translators: Search terms to find this application. Do NOT translate or localize the semicolons! Do NOT translate "uberwriter" or "apostrophe"! The list MUST also end with a semicolon!
 #: data/org.gnome.gitlab.somas.Apostrophe.desktop.in.in:4
 msgid "uberwriter;UberWriter;apostrophe;markdown;editor;text;write;"
 msgstr "uberwriter;UberWriter;apostrophe;markdown;редактор;мәтін;жазу;"
@@ -43,6 +42,7 @@ msgstr "Markdown-ды сәнді түрде түзету"
 
 #. developer_name tag deprecated with Appstream 1.0
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:9
+#: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:11
 msgid "Manuel Genovés"
 msgstr "Manuel Genovés"
 
@@ -67,16 +67,24 @@ msgid "Dark, light and sepia themes"
 msgstr "Қараңғы, ашық және сепия тақырыптары"
 
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:20
-msgid "Everything you expect from a text editor, such as spellchecking or document statistics"
-msgstr "Мәтіндік редактордан күтетін нәрсенің бәрі, мысалы, емлені тексеру немесе құжат статистикасы"
+msgid ""
+"Everything you expect from a text editor, such as spellchecking or document "
+"statistics"
+msgstr ""
+"Мәтіндік редактордан күтетін нәрсенің бәрі, мысалы, емлені тексеру немесе "
+"құжат статистикасы"
 
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:21
 msgid "Live preview of what you write"
 msgstr "Жазып жатқан нәрсені тікелей алдын ала қарау"
 
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:22
-msgid "Export to all kind of formats: PDF, Word/Libreoffice, LaTeX, or even HTML slideshows"
-msgstr "Барлық пішім түрлеріне экспорттау: PDF, Word/Libreoffice, LaTeX немесе тіпті HTML слайдшоулары"
+msgid ""
+"Export to all kind of formats: PDF, Word/Libreoffice, LaTeX, or even HTML "
+"slideshows"
+msgstr ""
+"Барлық пішім түрлеріне экспорттау: PDF, Word/Libreoffice, LaTeX немесе тіпті "
+"HTML слайдшоулары"
 
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:55
 msgid "Main window"
@@ -92,7 +100,8 @@ msgstr "Саймандар панелінің көмегімен кестені 
 
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:67
 msgid "The preview lets you see a live rendered version of your document"
-msgstr "Алдын ала қарау құжаттың тікелей өңделген нұсқасын көруге мүмкіндік береді"
+msgstr ""
+"Алдын ала қарау құжаттың тікелей өңделген нұсқасын көруге мүмкіндік береді"
 
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:71
 msgid "The focus mode allow for a more distraction-free experience"
@@ -128,7 +137,9 @@ msgstr "Енгізу пішімі"
 
 #: data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:69
 msgid "Input format to use when previewing and exporting using Pandoc."
-msgstr "Pandoc арқылы алдын ала қарау және экспорттау кезінде қолданылатын енгізу пішімі."
+msgstr ""
+"Pandoc арқылы алдын ала қарау және экспорттау кезінде қолданылатын енгізу "
+"пішімі."
 
 #: data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:75
 msgid "Autohide Headerbar"
@@ -154,7 +165,8 @@ msgstr "Бір жолдағы таңбалар саны"
 msgid "Maximum number of characters per line within the editor."
 msgstr "Редактордағы бір жолдағы таңбалардың максималды саны."
 
-#: data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:96 data/ui/AboutHemingway.ui:6
+#: data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:96
+#: data/ui/AboutHemingway.ui:6
 msgid "Hemingway Mode"
 msgstr "Хемингуэй режимі"
 
@@ -178,7 +190,8 @@ msgstr "Алдын ала қарау режимі"
 msgid "How to display the preview."
 msgstr "Алдын ала қарауды қалай көрсету керек."
 
-#: data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:117 data/ui/Preferences.ui:64
+#: data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:117
+#: data/ui/Preferences.ui:64
 msgid "Preview Security"
 msgstr "Алдын ала қарау қауіпсіздігі"
 
@@ -210,7 +223,8 @@ msgstr "Саймандар панелі"
 msgid "Whether the toolbar is shown or not."
 msgstr "Саймандар панелінің көрсетілу-көрсетілмеуі."
 
-#: data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:145 data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:146
+#: data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:145
+#: data/org.gnome.gitlab.somas.Apostrophe.gschema.xml:146
 msgid "Number of seconds between autosaves"
 msgstr "Автоматты сақтаулар арасындағы секундтар саны"
 
@@ -226,16 +240,20 @@ msgstr "Baurzhan Muftakhidinov <baurthefirst@gmail.com>"
 
 #: data/ui/AboutHemingway.ui:7
 msgid ""
-"The Hemingway Mode mimics the experience of writing on a typewriter, not allowing you to delete any text or doing any kind of editing. \n"
+"The Hemingway Mode mimics the experience of writing on a typewriter, not "
+"allowing you to delete any text or doing any kind of editing. \n"
 "\n"
-"Only being able to move forward may be frustrating, but can be an interesting exercise for improving your writing skills, gaining focus or facing the task on hand with a "
-"different mindset.\n"
+"Only being able to move forward may be frustrating, but can be an "
+"interesting exercise for improving your writing skills, gaining focus or "
+"facing the task on hand with a different mindset.\n"
 "  "
 msgstr ""
-"Хемингуэй режимі жазу машинкасында жазу тәжірибесіне еліктейді, мәтінді өшіруге немесе қандай да бір түзетулер жасауға мүмкіндік бермейді. \n"
+"Хемингуэй режимі жазу машинкасында жазу тәжірибесіне еліктейді, мәтінді "
+"өшіруге немесе қандай да бір түзетулер жасауға мүмкіндік бермейді. \n"
 "\n"
-"Тек алға жылжу мүмкіндігі көңілді қалдыруы мүмкін, бірақ бұл жазу дағдыларын жақсарту, зейін қою немесе тапсырманы басқа көзқараспен орындау үшін қызықты жаттығу болуы "
-"мүмкін.\n"
+"Тек алға жылжу мүмкіндігі көңілді қалдыруы мүмкін, бірақ бұл жазу дағдыларын "
+"жақсарту, зейін қою немесе тапсырманы басқа көзқараспен орындау үшін қызықты "
+"жаттығу болуы мүмкін.\n"
 "  "
 
 #: data/ui/AboutHemingway.ui:13
@@ -266,7 +284,8 @@ msgstr "_Мәселе туралы хабарлау"
 msgid "Formats"
 msgstr "Пішімдер"
 
-#: data/ui/Export.ui:67 apostrophe/export_dialog.py:117 apostrophe/export_dialog.py:323 apostrophe/export_dialog.py:327
+#: data/ui/Export.ui:67 apostrophe/export_dialog.py:117
+#: apostrophe/export_dialog.py:323 apostrophe/export_dialog.py:327
 msgid "Export"
 msgstr "Экспорттау"
 
@@ -279,8 +298,12 @@ msgid "Standalone"
 msgstr "Автономды"
 
 #: data/ui/Export.ui:90
-msgid "Use a header and footer to include things like stylesheets and meta information"
-msgstr "Стильдер кестелері мен мета ақпарат сияқты нәрселерді қосу үшін жоғарғы және төменгі колонтитулдарды қолдану"
+msgid ""
+"Use a header and footer to include things like stylesheets and meta "
+"information"
+msgstr ""
+"Стильдер кестелері мен мета ақпарат сияқты нәрселерді қосу үшін жоғарғы және "
+"төменгі колонтитулдарды қолдану"
 
 #: data/ui/Export.ui:96
 msgid "Relative to Absolute"
@@ -288,7 +311,8 @@ msgstr "Салыстырмалы орналасудан абсолюттіге"
 
 #: data/ui/Export.ui:97
 msgid "Replace relative path with absolute for images and links"
-msgstr "Суреттер мен сілтемелер үшін салыстырмалы жолды абсолютті жолмен алмастыру"
+msgstr ""
+"Суреттер мен сілтемелер үшін салыстырмалы жолды абсолютті жолмен алмастыру"
 
 #: data/ui/Export.ui:103
 msgid "Table of Contents"
@@ -298,7 +322,8 @@ msgstr "Мазмұны"
 msgid "Number Sections"
 msgstr "Бөлімдерді нөмірлеу"
 
-#: data/ui/Export.ui:119 data/ui/Export.ui:122 data/ui/Export.ui:133 data/ui/Export.ui:137
+#: data/ui/Export.ui:119 data/ui/Export.ui:122 data/ui/Export.ui:133
+#: data/ui/Export.ui:137
 msgid "Page Size"
 msgstr "Бет өлшемі"
 
@@ -342,7 +367,8 @@ msgstr "Слайдшоуда маркерлерді бірінен соң бір
 msgid "Main Menu"
 msgstr "Негізгі мәзір"
 
-#: data/ui/HeaderbarNarrow.ui:51 data/ui/Headerbar.ui:10 apostrophe/main_window.py:891 apostrophe/main_window.py:906
+#: data/ui/HeaderbarNarrow.ui:51 data/ui/Headerbar.ui:10
+#: apostrophe/main_window.py:894 apostrophe/main_window.py:909
 msgid "New File"
 msgstr "Жаңа файл"
 
@@ -350,7 +376,8 @@ msgstr "Жаңа файл"
 msgid "_Open"
 msgstr "_Ашу"
 
-#: data/ui/HeaderbarNarrow.ui:59 data/ui/HeaderbarNarrow.ui:63 data/ui/Headerbar.ui:26
+#: data/ui/HeaderbarNarrow.ui:59 data/ui/HeaderbarNarrow.ui:63
+#: data/ui/Headerbar.ui:26
 msgid "_Save"
 msgstr "_Сақтау"
 
@@ -454,7 +481,8 @@ msgstr "Markdown нұсқасының құжаттамасы"
 msgid "Desired level of security when rendering the preview"
 msgstr "Алдын ала қарауды рендерингтеу кезіндегі қажетті қауіпсіздік деңгейі"
 
-#: data/ui/PreviewLayoutSwitcher.ui:7 apostrophe/preview_handler.py:212 apostrophe/preview_window.py:32
+#: data/ui/PreviewLayoutSwitcher.ui:7 apostrophe/preview_handler.py:214
+#: apostrophe/preview_window.py:32
 msgid "Preview"
 msgstr "Алдын ала қарау"
 
@@ -478,8 +506,7 @@ msgstr "Алдыңғы сәйкестік"
 msgid "Next Match"
 msgstr "Келесі сәйкестік"
 
-#. Translators: This indicates case sensitivity, so it should be the first
-#. vowel of the language in lowercase and uppercase
+#. Translators: This indicates case sensitivity, so it should be the first vowel of the language in lowercase and uppercase
 #: data/ui/SearchBar.ui:55
 msgid "aA"
 msgstr "aA"
@@ -500,163 +527,163 @@ msgstr "Алмастыру"
 msgid "Replace All"
 msgstr "Барлығын алмастыру"
 
-#: data/ui/Shortcuts.ui:11
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:6
+msgctxt "shortcuts dialog"
 msgid "General"
 msgstr "Жалпы"
 
-#: data/ui/Shortcuts.ui:14
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:9
+msgctxt "shortcuts dialog"
 msgid "New"
 msgstr "Жаңа"
 
-#: data/ui/Shortcuts.ui:20
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:15
+msgctxt "shortcuts dialog"
 msgid "Open"
 msgstr "Ашу"
 
-#: data/ui/Shortcuts.ui:26
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:21
+msgctxt "shortcuts dialog"
 msgid "Save"
 msgstr "Сақтау"
 
-#: data/ui/Shortcuts.ui:32
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:27
+msgctxt "shortcuts dialog"
 msgid "Save As"
 msgstr "Қалайша сақтау"
 
-#: data/ui/Shortcuts.ui:38
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:33
+msgctxt "shortcuts dialog"
 msgid "Close Document"
 msgstr "Құжатты жабу"
 
-#: data/ui/Shortcuts.ui:44
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:39
+msgctxt "shortcuts dialog"
 msgid "Show Preferences"
-msgstr "Қалауларды көрсету"
+msgstr "Баптауларды көрсету"
 
-#: data/ui/Shortcuts.ui:50
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:45
+msgctxt "shortcuts dialog"
 msgid "Keyboard Shortcuts"
 msgstr "Пернетақта жарлықтары"
 
-#: data/ui/Shortcuts.ui:56
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:51
+msgctxt "shortcuts dialog"
 msgid "Quit Application"
 msgstr "Қолданбадан шығу"
 
-#: data/ui/Shortcuts.ui:64
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:59
+msgctxt "shortcuts dialog"
 msgid "Modes"
 msgstr "Режимдер"
 
-#: data/ui/Shortcuts.ui:67
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:62
+msgctxt "shortcuts dialog"
 msgid "Focus Mode"
 msgstr "Фокус режимі"
 
-#: data/ui/Shortcuts.ui:73
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:68
+msgctxt "shortcuts dialog"
 msgid "Hemingway Mode"
 msgstr "Хемингуэй режимі"
 
-#: data/ui/Shortcuts.ui:80
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:74
+msgctxt "shortcuts dialog"
 msgid "Preview"
 msgstr "Алдын ала қарау"
 
-#: data/ui/Shortcuts.ui:86
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:80
+msgctxt "shortcuts dialog"
 msgid "Fullscreen"
 msgstr "Толық экран"
 
-#: data/ui/Shortcuts.ui:94 data/ui/Shortcuts.ui:97
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:88 data/ui/Shortcuts.ui:91
+msgctxt "shortcuts dialog"
 msgid "Find"
 msgstr "Табу"
 
-#: data/ui/Shortcuts.ui:103
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:97
+msgctxt "shortcuts dialog"
 msgid "Find and Replace"
 msgstr "Табу және алмастыру"
 
-#: data/ui/Shortcuts.ui:111
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:105
+msgctxt "shortcuts dialog"
 msgid "Markdown"
 msgstr "Markdown"
 
-#: data/ui/Shortcuts.ui:114
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:108
+msgctxt "shortcuts dialog"
 msgid "Separator"
 msgstr "Ажыратқыш"
 
-#: data/ui/Shortcuts.ui:120
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:114
+msgctxt "shortcuts dialog"
 msgid "Header"
 msgstr "Тақырыптама"
 
-#: data/ui/Shortcuts.ui:126
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:120
+msgctxt "shortcuts dialog"
 msgid "List Item"
 msgstr "Тізім элементі"
 
-#: data/ui/Shortcuts.ui:133
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:126
+msgctxt "shortcuts dialog"
 msgid "Italic"
 msgstr "Курсив"
 
-#: data/ui/Shortcuts.ui:139
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:132
+msgctxt "shortcuts dialog"
 msgid "Bold"
 msgstr "Жуан"
 
-#: data/ui/Shortcuts.ui:145
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:138
+msgctxt "shortcuts dialog"
 msgid "Strikeout"
 msgstr "Сызылған"
 
-#: data/ui/Shortcuts.ui:153
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:146
+msgctxt "shortcuts dialog"
 msgid "Copy and Paste"
 msgstr "Көшіру және кірістіру"
 
-#: data/ui/Shortcuts.ui:156
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:149
+msgctxt "shortcuts dialog"
 msgid "Copy"
 msgstr "Көшіру"
 
-#: data/ui/Shortcuts.ui:162
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:155
+msgctxt "shortcuts dialog"
 msgid "Cut"
 msgstr "Қиып алу"
 
-#: data/ui/Shortcuts.ui:168
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:161
+msgctxt "shortcuts dialog"
 msgid "Paste"
 msgstr "Кірістіру"
 
-#: data/ui/Shortcuts.ui:176
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:169
+msgctxt "shortcuts dialog"
 msgid "Undo and Redo"
 msgstr "Болдырмау және қайталау"
 
-#: data/ui/Shortcuts.ui:179
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:172
+msgctxt "shortcuts dialog"
 msgid "Undo Previous Command"
 msgstr "Алдыңғы команданы болдырмау"
 
-#: data/ui/Shortcuts.ui:185
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:178
+msgctxt "shortcuts dialog"
 msgid "Redo Previous Command"
 msgstr "Алдыңғы команданы қайталау"
 
-#: data/ui/Shortcuts.ui:193
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:186
+msgctxt "shortcuts dialog"
 msgid "Selection"
 msgstr "Ерекшелеу"
 
-#: data/ui/Shortcuts.ui:196
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:189
+msgctxt "shortcuts dialog"
 msgid "Select All Text"
 msgstr "Барлық мәтінді таңдау"
 
@@ -680,9 +707,11 @@ msgid ""
 "Install it from Apostrophe's page in Software\n"
 "or by running the following command in a terminal:"
 msgstr ""
-"Apostrophe PDF немесе LaTeX файлдарын экспорттау үшін TeXLive кеңейтуін қажет етеді.\n"
+"Apostrophe PDF немесе LaTeX файлдарын экспорттау үшін TeXLive кеңейтуін "
+"қажет етеді.\n"
 "\n"
-"Оны \"Бағдарламалық қамтама\" ішіндегі Apostrophe бетінен немесе терминалда келесі команданы орындау арқылы орнатыңыз:"
+"Оны \"Бағдарламалық қамтама\" ішіндегі Apostrophe бетінен немесе терминалда "
+"келесі команданы орындау арқылы орнатыңыз:"
 
 #: data/ui/TexliveWarning.ui:53
 msgid "Copy to Clipboard"
@@ -767,7 +796,8 @@ msgstr "Код"
 msgid "Link"
 msgstr "Сілтеме"
 
-#: data/ui/ToolbarNarrow.ui:242 data/ui/Toolbar.ui:128 apostrophe/text_view_format_inserter.py:435
+#: data/ui/ToolbarNarrow.ui:242 data/ui/Toolbar.ui:128
+#: apostrophe/text_view_format_inserter.py:435
 msgid "Image"
 msgstr "Сурет"
 
@@ -790,10 +820,12 @@ msgstr "Бұл файл қауіпті болуы мүмкін"
 #: data/ui/Window.ui:65
 msgid ""
 "Previewing files from untrusted sources can be dangerous.\n"
-"If you're unsure about the contents of this file, open it in the Restricted Preview where javascript and HTML are disabled."
+"If you're unsure about the contents of this file, open it in the Restricted "
+"Preview where javascript and HTML are disabled."
 msgstr ""
 "Сенімсіз көздерден алынған файлдарды алдын ала қарау қауіпті болуы мүмкін.\n"
-"Егер осы файлдың мазмұнына сенімді болмасаңыз, оны Javascript және HTML сөндірілген шектеулі алдын ала қарау режимінде ашыңыз."
+"Егер осы файлдың мазмұнына сенімді болмасаңыз, оны Javascript және HTML "
+"сөндірілген шектеулі алдын ала қарау режимінде ашыңыз."
 
 #: data/ui/Window.ui:75
 msgid "Load Preview"
@@ -804,8 +836,10 @@ msgid "Load Restricted Preview"
 msgstr "Шектеулі алдын ала қарауды жүктеу"
 
 #: data/ui/Window.ui:180
-msgid "Apostrophe closed unexpectedly. This file has been recovered from an autosave"
-msgstr "Apostrophe күтпеген жерден жабылды. Бұл файл автосақтаудан қалпына келтірілді"
+msgid ""
+"Apostrophe closed unexpectedly. This file has been recovered from an autosave"
+msgstr ""
+"Apostrophe күтпеген жерден жабылды. Бұл файл автосақтаудан қалпына келтірілді"
 
 #: data/ui/Window.ui:196
 msgid "File Has Changed on Disk"
@@ -819,11 +853,11 @@ msgstr "Файлды басқа бағдарлама өзгертті"
 msgid "_Discard Changes and Reload"
 msgstr "Өзгерістерді _тастап, қайта жүктеу"
 
-#: apostrophe/application.py:305
+#: apostrophe/application.py:314
 msgid "Donate"
 msgstr "Демеушілік ету"
 
-#: apostrophe/application.py:306
+#: apostrophe/application.py:315
 msgid "Translations"
 msgstr "Аудармалар"
 
@@ -840,8 +874,9 @@ msgstr "Сайман панелін көрсету"
 msgid "Export to %s"
 msgstr "%s пішіміне экспорттау"
 
-#: apostrophe/export_dialog.py:122 apostrophe/export_dialog.py:324 apostrophe/export_dialog.py:329 apostrophe/main_window.py:446 apostrophe/main_window.py:532
-#: apostrophe/main_window.py:655
+#: apostrophe/export_dialog.py:122 apostrophe/export_dialog.py:324
+#: apostrophe/export_dialog.py:329 apostrophe/main_window.py:447
+#: apostrophe/main_window.py:533 apostrophe/main_window.py:656
 msgid "Cancel"
 msgstr "Бас тарту"
 
@@ -850,6 +885,7 @@ msgid "Apostrophe experienced an error while trying to export:"
 msgstr "Apostrophe экспорттау кезінде қатеге тап болды:"
 
 #: apostrophe/export_dialog.py:230
+#, python-brace-format
 msgid "Export to {}"
 msgstr "{} пішіміне экспорттау"
 
@@ -917,31 +953,31 @@ msgstr "Хэмингуэй режимінде мәтінді өшіру мүмк
 msgid "Tell me more"
 msgstr "Толығырақ мәлімет"
 
-#: apostrophe/main_window.py:442
+#: apostrophe/main_window.py:443
 msgid "Save your File"
 msgstr "Файлыңызды сақтау"
 
-#: apostrophe/main_window.py:445 apostrophe/main_window.py:657
+#: apostrophe/main_window.py:446 apostrophe/main_window.py:658
 msgid "Save"
 msgstr "Сақтау"
 
-#: apostrophe/main_window.py:521
+#: apostrophe/main_window.py:522
 msgid "Markdown Files"
 msgstr "Markdown файлдары"
 
-#: apostrophe/main_window.py:525
+#: apostrophe/main_window.py:526
 msgid "Plain Text Files"
 msgstr "Жай мәтіндік файлдар"
 
-#: apostrophe/main_window.py:528
+#: apostrophe/main_window.py:529
 msgid "Open a .md file"
 msgstr ".md файлын ашу"
 
-#: apostrophe/main_window.py:531
+#: apostrophe/main_window.py:532
 msgid "Open"
 msgstr "Ашу"
 
-#: apostrophe/main_window.py:609
+#: apostrophe/main_window.py:610
 #, python-brace-format
 msgid ""
 "Failed to detect encoding for file:\n"
@@ -956,16 +992,20 @@ msgstr ""
 "Қате:\n"
 "{err_msg}"
 
-#: apostrophe/main_window.py:649
+#: apostrophe/main_window.py:650
 msgid "Save Changes?"
 msgstr "Өзгерістерді сақтау керек пе?"
 
-#: apostrophe/main_window.py:650
+#: apostrophe/main_window.py:651
 #, python-format
-msgid "“%s” contains unsaved changes. If you don’t save, all your changes will be permanently lost."
-msgstr "“%s” ішінде сақталмаған өзгерістер бар. Егер сақтамасаңыз, барлық өзгерістеріңіз біржола жоғалады."
+msgid ""
+"“%s” contains unsaved changes. If you don’t save, all your changes will be "
+"permanently lost."
+msgstr ""
+"“%s” ішінде сақталмаған өзгерістер бар. Егер сақтамасаңыз, барлық "
+"өзгерістеріңіз біржола жоғалады."
 
-#: apostrophe/main_window.py:656
+#: apostrophe/main_window.py:657
 msgid "Discard"
 msgstr "Тастау"
 
@@ -998,46 +1038,56 @@ msgid "Windowed"
 msgstr "Терезелі"
 
 #: apostrophe/stats_handler.py:122
+#, python-brace-format
 msgid "{:n} of {:n} Characters"
 msgstr "{:n} / {:n} таңба"
 
 #: apostrophe/stats_handler.py:124
+#, python-brace-format
 msgid "{:n} Character"
 msgid_plural "{:n} Characters"
 msgstr[0] "{:n} таңба"
 
 #: apostrophe/stats_handler.py:127
+#, python-brace-format
 msgid "{:n} of {:n} Words"
 msgstr "{:n} / {:n} сөз"
 
 #: apostrophe/stats_handler.py:129
+#, python-brace-format
 msgid "{:n} Word"
 msgid_plural "{:n} Words"
 msgstr[0] "{:n} сөз"
 
 #: apostrophe/stats_handler.py:132
+#, python-brace-format
 msgid "{:n} of {:n} Sentences"
 msgstr "{:n} / {:n} сөйлем"
 
 #: apostrophe/stats_handler.py:134
+#, python-brace-format
 msgid "{:n} Sentence"
 msgid_plural "{:n} Sentences"
 msgstr[0] "{:n} сөйлем"
 
 #: apostrophe/stats_handler.py:137
+#, python-brace-format
 msgid "{:n} of {:n} Paragraphs"
 msgstr "{:n} / {:n} абзац"
 
 #: apostrophe/stats_handler.py:139
+#, python-brace-format
 msgid "{:n} Paragraph"
 msgid_plural "{:n} Paragraphs"
 msgstr[0] "{:n} абзац"
 
 #: apostrophe/stats_handler.py:142
+#, python-brace-format
 msgid "{:d}:{:02d}:{:02d} of {:d}:{:02d}:{:02d} Read Time"
 msgstr "{:d}:{:02d}:{:02d} / {:d}:{:02d}:{:02d} оқу уақыты"
 
 #: apostrophe/stats_handler.py:144
+#, python-brace-format
 msgid "{:d}:{:02d}:{:02d} Read Time"
 msgstr "{:d}:{:02d}:{:02d} оқу уақыты"
 
@@ -1053,7 +1103,9 @@ msgstr "жуан мәтін"
 msgid "strikethrough text"
 msgstr "сызылған мәтін"
 
-#: apostrophe/text_view_format_inserter.py:49 apostrophe/text_view_format_inserter.py:117 apostrophe/text_view_format_inserter.py:187
+#: apostrophe/text_view_format_inserter.py:49
+#: apostrophe/text_view_format_inserter.py:117
+#: apostrophe/text_view_format_inserter.py:187
 msgid "Item"
 msgstr "Элемент"
 
@@ -1077,7 +1129,8 @@ msgstr "https://www.example.com"
 msgid "link text"
 msgstr "сілтеме мәтіні"
 
-#: apostrophe/text_view_format_inserter.py:429 apostrophe/text_view_format_inserter.py:464
+#: apostrophe/text_view_format_inserter.py:429
+#: apostrophe/text_view_format_inserter.py:464
 msgid "image caption"
 msgstr "сурет тақырыбы"
 
@@ -1096,3 +1149,31 @@ msgstr ""
 #: apostrophe/text_view.py:212 apostrophe/text_view.py:214
 msgid "web page"
 msgstr "веб-бет"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Open"
+#~ msgstr "Ашу"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Save"
+#~ msgstr "Сақтау"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Hemingway Mode"
+#~ msgstr "Хемингуэй режимі"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Preview"
+#~ msgstr "Алдын ала қарау"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Header"
+#~ msgstr "Тақырыптама"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Italic"
+#~ msgstr "Курсив"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Bold"
+#~ msgstr "Жуан"
