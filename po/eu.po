@@ -1,13 +1,13 @@
 # Basque translation for apostrophe.
 # Copyright (C) 2019 apostrophe's COPYRIGHT HOLDER
 # This file is distributed under the same license as the apostrophe package.
-# Asier Saratsua Garmendia <asiersarasua@ni.eus>, 2021, 2022, 2023, 2024, 2025.
+# Asier Saratsua Garmendia <asiersarasua@ni.eus>, 2021, 2022, 2023, 2024, 2025, 2026.
 #
 msgid ""
 msgstr "Project-Id-Version: Apostrophe\n"
 "Report-Msgid-Bugs-To: https://gitlab.gnome.org/World/apostrophe/issues\n"
-"POT-Creation-Date: 2025-09-12 19:43+0000\n"
-"PO-Revision-Date: 2025-09-14 17:00+0100\n"
+"POT-Creation-Date: 2026-10-08 17:19+0000\n"
+"PO-Revision-Date: 2026-11-15 17:00+0100\n"
 "Last-Translator: Asier Saratsua Garmendia <asiersarasua@ni.eus>\n"
 "Language-Team: Basque <librezale@librezale.eus>\n"
 "Language: eu\n"
@@ -40,6 +40,7 @@ msgstr "Editatu markdown formatuko testua estiloarekin"
 
 #. developer_name tag deprecated with Appstream 1.0
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:9
+#: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:11
 msgid "Manuel Genovés"
 msgstr "Manuel Genovés"
 
@@ -346,12 +347,12 @@ msgstr "Bulet inkrementalak"
 msgid "Show one bullet point after another in a slideshow"
 msgstr "Erakutsi buleta bat bestearen atzetik diapositiba-aurkezpenetan"
 
-#: data/ui/HeaderbarNarrow.ui:26 data/ui/Headerbar.ui:43
+#: data/ui/HeaderbarNarrow.ui:26 data/ui/Headerbar.ui:45
 msgid "Main Menu"
 msgstr "Menu nagusia"
 
 #: data/ui/HeaderbarNarrow.ui:51 data/ui/Headerbar.ui:10
-#: apostrophe/main_window.py:891 apostrophe/main_window.py:906
+#: apostrophe/main_window.py:894 apostrophe/main_window.py:909
 msgid "New File"
 msgstr "Fitxategi berria"
 
@@ -360,59 +361,59 @@ msgid "_Open"
 msgstr "_Ireki"
 
 #: data/ui/HeaderbarNarrow.ui:59 data/ui/HeaderbarNarrow.ui:63
-#: data/ui/Headerbar.ui:25
+#: data/ui/Headerbar.ui:26
 msgid "_Save"
 msgstr "_Gorde"
 
-#: data/ui/HeaderbarNarrow.ui:67 data/ui/Headerbar.ui:119
+#: data/ui/HeaderbarNarrow.ui:67 data/ui/Headerbar.ui:121
 msgid "_Save As..."
 msgstr "_Gorde honela..."
 
-#: data/ui/HeaderbarNarrow.ui:90 data/ui/Headerbar.ui:142
+#: data/ui/HeaderbarNarrow.ui:90 data/ui/Headerbar.ui:144
 msgid "Advanced _Export…"
 msgstr "_Esportazio aurreratua…"
 
-#: data/ui/HeaderbarNarrow.ui:96 data/ui/Headerbar.ui:148
+#: data/ui/HeaderbarNarrow.ui:96 data/ui/Headerbar.ui:150
 msgid "_Copy HTML"
 msgstr "_Kopiatu HTMLa"
 
-#: data/ui/HeaderbarNarrow.ui:104 data/ui/Headerbar.ui:77
+#: data/ui/HeaderbarNarrow.ui:104 data/ui/Headerbar.ui:79
 msgid "_Hemingway Mode"
 msgstr "He_mingway modua"
 
-#: data/ui/HeaderbarNarrow.ui:108 data/ui/Headerbar.ui:81
+#: data/ui/HeaderbarNarrow.ui:108 data/ui/Headerbar.ui:83
 msgid "_Focus Mode"
 msgstr "_Fokuratze modua"
 
-#: data/ui/HeaderbarNarrow.ui:114 data/ui/Headerbar.ui:54
+#: data/ui/HeaderbarNarrow.ui:114 data/ui/Headerbar.ui:56
 msgid "Search in the File"
 msgstr "Bilatu fitxategian"
 
-#: data/ui/HeaderbarNarrow.ui:118 data/ui/Headerbar.ui:87
+#: data/ui/HeaderbarNarrow.ui:118 data/ui/Headerbar.ui:89
 msgid "Find and _Replace"
 msgstr "Bilatu eta _ordeztu"
 
-#: data/ui/HeaderbarNarrow.ui:124 data/ui/Headerbar.ui:93
+#: data/ui/HeaderbarNarrow.ui:124 data/ui/Headerbar.ui:95
 msgid "_Preferences"
 msgstr "_Hobespenak"
 
-#: data/ui/HeaderbarNarrow.ui:130 data/ui/Headerbar.ui:99
+#: data/ui/HeaderbarNarrow.ui:130 data/ui/Headerbar.ui:101
 msgid "Open _Tutorial"
 msgstr "Ireki t_utoriala"
 
-#: data/ui/HeaderbarNarrow.ui:135 data/ui/Headerbar.ui:104
+#: data/ui/HeaderbarNarrow.ui:135 data/ui/Headerbar.ui:106
 msgid "_Keyboard Shortcuts"
 msgstr "Las_ter-teklak"
 
-#: data/ui/HeaderbarNarrow.ui:139 data/ui/Headerbar.ui:108
+#: data/ui/HeaderbarNarrow.ui:139 data/ui/Headerbar.ui:110
 msgid "_About Apostrophe"
 msgstr "Apostrophe aplikazioari _buruz"
 
-#: data/ui/Headerbar.ui:19
+#: data/ui/Headerbar.ui:20
 msgid "Open Markdown File"
 msgstr "Ireki markdown fitxategia"
 
-#: data/ui/Headerbar.ui:27
+#: data/ui/Headerbar.ui:29
 msgid "Save Markdown File"
 msgstr "Gorde markdown fitxategia"
 
@@ -464,7 +465,7 @@ msgstr "Markdown aldaeraren dokumentazioa"
 msgid "Desired level of security when rendering the preview"
 msgstr "Aurrebista errendatzean eduki nahi den segurtasun-maila"
 
-#: data/ui/PreviewLayoutSwitcher.ui:7 apostrophe/preview_handler.py:212
+#: data/ui/PreviewLayoutSwitcher.ui:7 apostrophe/preview_handler.py:214
 #: apostrophe/preview_window.py:32
 msgid "Preview"
 msgstr "Aurrebista"
@@ -510,163 +511,163 @@ msgstr "Ordeztu"
 msgid "Replace All"
 msgstr "Ordeztu denak"
 
-#: data/ui/Shortcuts.ui:11
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:6
+msgctxt "shortcuts dialog"
 msgid "General"
 msgstr "Orokorra"
 
-#: data/ui/Shortcuts.ui:14
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:9
+msgctxt "shortcuts dialog"
 msgid "New"
 msgstr "Berria"
 
-#: data/ui/Shortcuts.ui:20
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:15
+msgctxt "shortcuts dialog"
 msgid "Open"
 msgstr "Ireki"
 
-#: data/ui/Shortcuts.ui:26
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:21
+msgctxt "shortcuts dialog"
 msgid "Save"
 msgstr "Gorde"
 
-#: data/ui/Shortcuts.ui:32
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:27
+msgctxt "shortcuts dialog"
 msgid "Save As"
 msgstr "Gorde honela"
 
-#: data/ui/Shortcuts.ui:38
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:33
+msgctxt "shortcuts dialog"
 msgid "Close Document"
 msgstr "Itxi dokumentua"
 
-#: data/ui/Shortcuts.ui:44
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:39
+msgctxt "shortcuts dialog"
 msgid "Show Preferences"
 msgstr "Erakutsi hobespenak"
 
-#: data/ui/Shortcuts.ui:50
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:45
+msgctxt "shortcuts dialog"
 msgid "Keyboard Shortcuts"
 msgstr "Laster-teklak"
 
-#: data/ui/Shortcuts.ui:56
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:51
+msgctxt "shortcuts dialog"
 msgid "Quit Application"
 msgstr "Irten aplikaziotik"
 
-#: data/ui/Shortcuts.ui:64
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:59
+msgctxt "shortcuts dialog"
 msgid "Modes"
 msgstr "Moduak"
 
-#: data/ui/Shortcuts.ui:67
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:62
+msgctxt "shortcuts dialog"
 msgid "Focus Mode"
 msgstr "Fokuratze-modua"
 
-#: data/ui/Shortcuts.ui:73
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:68
+msgctxt "shortcuts dialog"
 msgid "Hemingway Mode"
 msgstr "Hemingway modua"
 
-#: data/ui/Shortcuts.ui:80
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:74
+msgctxt "shortcuts dialog"
 msgid "Preview"
 msgstr "Aurrebista"
 
-#: data/ui/Shortcuts.ui:86
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:80
+msgctxt "shortcuts dialog"
 msgid "Fullscreen"
 msgstr "Pantaila osoa"
 
-#: data/ui/Shortcuts.ui:94 data/ui/Shortcuts.ui:97
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:88 data/ui/Shortcuts.ui:91
+msgctxt "shortcuts dialog"
 msgid "Find"
 msgstr "Aurkitu"
 
-#: data/ui/Shortcuts.ui:103
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:97
+msgctxt "shortcuts dialog"
 msgid "Find and Replace"
 msgstr "Bilatu eta ordeztu"
 
-#: data/ui/Shortcuts.ui:111
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:105
+msgctxt "shortcuts dialog"
 msgid "Markdown"
 msgstr "Markdown-a"
 
-#: data/ui/Shortcuts.ui:114
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:108
+msgctxt "shortcuts dialog"
 msgid "Separator"
 msgstr "Bereizlea"
 
-#: data/ui/Shortcuts.ui:120
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:114
+msgctxt "shortcuts dialog"
 msgid "Header"
 msgstr "Goiburua"
 
-#: data/ui/Shortcuts.ui:126
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:120
+msgctxt "shortcuts dialog"
 msgid "List Item"
 msgstr "Zerrendako elementua"
 
-#: data/ui/Shortcuts.ui:133
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:126
+msgctxt "shortcuts dialog"
 msgid "Italic"
 msgstr "Etzana"
 
-#: data/ui/Shortcuts.ui:139
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:132
+msgctxt "shortcuts dialog"
 msgid "Bold"
 msgstr "Lodia"
 
-#: data/ui/Shortcuts.ui:145
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:138
+msgctxt "shortcuts dialog"
 msgid "Strikeout"
 msgstr "Marratua"
 
-#: data/ui/Shortcuts.ui:153
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:146
+msgctxt "shortcuts dialog"
 msgid "Copy and Paste"
 msgstr "Kopiatu eta itsatsi"
 
-#: data/ui/Shortcuts.ui:156
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:149
+msgctxt "shortcuts dialog"
 msgid "Copy"
 msgstr "Kopiatu"
 
-#: data/ui/Shortcuts.ui:162
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:155
+msgctxt "shortcuts dialog"
 msgid "Cut"
 msgstr "Ebaki"
 
-#: data/ui/Shortcuts.ui:168
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:161
+msgctxt "shortcuts dialog"
 msgid "Paste"
 msgstr "Itsatsi"
 
-#: data/ui/Shortcuts.ui:176
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:169
+msgctxt "shortcuts dialog"
 msgid "Undo and Redo"
 msgstr "Desegin eta berregin"
 
-#: data/ui/Shortcuts.ui:179
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:172
+msgctxt "shortcuts dialog"
 msgid "Undo Previous Command"
 msgstr "Desegin aurreko komandoa"
 
-#: data/ui/Shortcuts.ui:185
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:178
+msgctxt "shortcuts dialog"
 msgid "Redo Previous Command"
 msgstr "Berregin aurreko komandoa"
 
-#: data/ui/Shortcuts.ui:193
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:186
+msgctxt "shortcuts dialog"
 msgid "Selection"
 msgstr "Hautapena"
 
-#: data/ui/Shortcuts.ui:196
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:189
+msgctxt "shortcuts dialog"
 msgid "Select All Text"
 msgstr "Hautatu testu guztia"
 
@@ -832,11 +833,11 @@ msgstr "Fitxategia beste programa batek aldatu du"
 msgid "_Discard Changes and Reload"
 msgstr "_Baztertu aldaketak eta birkargatu"
 
-#: apostrophe/application.py:303
+#: apostrophe/application.py:314
 msgid "Donate"
 msgstr "Lagundu diruz"
 
-#: apostrophe/application.py:304
+#: apostrophe/application.py:315
 msgid "Translations"
 msgstr "Itzulpenak"
 
@@ -854,8 +855,8 @@ msgid "Export to %s"
 msgstr "Esportatu hona: %s"
 
 #: apostrophe/export_dialog.py:122 apostrophe/export_dialog.py:324
-#: apostrophe/export_dialog.py:329 apostrophe/main_window.py:446
-#: apostrophe/main_window.py:532 apostrophe/main_window.py:655
+#: apostrophe/export_dialog.py:329 apostrophe/main_window.py:447
+#: apostrophe/main_window.py:533 apostrophe/main_window.py:656
 msgid "Cancel"
 msgstr "Utzi"
 
@@ -864,6 +865,7 @@ msgid "Apostrophe experienced an error while trying to export:"
 msgstr "Apostrophek errore bat izan du esportatzen saiatzean:"
 
 #: apostrophe/export_dialog.py:230
+#, python-brace-format
 msgid "Export to {}"
 msgstr "Esportatu hone: {}"
 
@@ -930,31 +932,31 @@ msgstr "Testua ezin da aldatu Hemingway moduan"
 msgid "Tell me more"
 msgstr "Zergatik?"
 
-#: apostrophe/main_window.py:442
+#: apostrophe/main_window.py:443
 msgid "Save your File"
 msgstr "Gorde zure fitxategia"
 
-#: apostrophe/main_window.py:445 apostrophe/main_window.py:657
+#: apostrophe/main_window.py:446 apostrophe/main_window.py:658
 msgid "Save"
 msgstr "Gorde"
 
-#: apostrophe/main_window.py:521
+#: apostrophe/main_window.py:522
 msgid "Markdown Files"
 msgstr "Markdown fitxategiak"
 
-#: apostrophe/main_window.py:525
+#: apostrophe/main_window.py:526
 msgid "Plain Text Files"
 msgstr "Testu soileko fitxategiak"
 
-#: apostrophe/main_window.py:528
+#: apostrophe/main_window.py:529
 msgid "Open a .md file"
 msgstr "Ireki .md fitxategia"
 
-#: apostrophe/main_window.py:531
+#: apostrophe/main_window.py:532
 msgid "Open"
 msgstr "Ireki"
 
-#: apostrophe/main_window.py:609
+#: apostrophe/main_window.py:610
 #, python-brace-format
 msgid ""
 "Failed to detect encoding for file:\n"
@@ -968,18 +970,18 @@ msgstr "Huts egin du kodeketa detektatzeak honako fitxategian:\n"
 "Errorea honakoa izan da:\n"
 "{err_msg}"
 
-#: apostrophe/main_window.py:649
+#: apostrophe/main_window.py:650
 msgid "Save Changes?"
 msgstr "Gorde aldaketak?"
 
-#: apostrophe/main_window.py:650
+#: apostrophe/main_window.py:651
 #, python-format
 msgid ""
 "“%s” contains unsaved changes. If you don’t save, all your changes will be "
 "permanently lost."
 msgstr "“%s” dokumentuak gorde gabeko aldaketak ditu. Gordetzen ez baduzu, aldaketa guztiak betiko galduko dira."
 
-#: apostrophe/main_window.py:656
+#: apostrophe/main_window.py:657
 msgid "Discard"
 msgstr "Baztertu"
 
@@ -1012,50 +1014,60 @@ msgid "Windowed"
 msgstr "Leihoduna"
 
 #: apostrophe/stats_handler.py:122
+#, python-brace-format
 msgid "{:n} of {:n} Characters"
 msgstr "{:n} / {:n} karaktere"
 
 #: apostrophe/stats_handler.py:124
+#, python-brace-format
 msgid "{:n} Character"
 msgid_plural "{:n} Characters"
 msgstr[0] "Karaktere {:n}"
 msgstr[1] "{:n} karektere"
 
 #: apostrophe/stats_handler.py:127
+#, python-brace-format
 msgid "{:n} of {:n} Words"
 msgstr "{:n} / {:n} hitz"
 
 #: apostrophe/stats_handler.py:129
+#, python-brace-format
 msgid "{:n} Word"
 msgid_plural "{:n} Words"
 msgstr[0] "Hitz {:n}"
 msgstr[1] "{:n} hitz"
 
 #: apostrophe/stats_handler.py:132
+#, python-brace-format
 msgid "{:n} of {:n} Sentences"
 msgstr "{:n} / {:n} esaldi"
 
 #: apostrophe/stats_handler.py:134
+#, python-brace-format
 msgid "{:n} Sentence"
 msgid_plural "{:n} Sentences"
 msgstr[0] "Esaldi {:n}"
 msgstr[1] "{:n} esaldi"
 
 #: apostrophe/stats_handler.py:137
+#, python-brace-format
 msgid "{:n} of {:n} Paragraphs"
 msgstr "{:n} / {:n} paragrafo"
 
 #: apostrophe/stats_handler.py:139
+#, python-brace-format
 msgid "{:n} Paragraph"
 msgid_plural "{:n} Paragraphs"
 msgstr[0] "Paragrafo {:n}"
 msgstr[1] "{:n} paragrafo"
 
 #: apostrophe/stats_handler.py:142
+#, python-brace-format
 msgid "{:d}:{:02d}:{:02d} of {:d}:{:02d}:{:02d} Read Time"
 msgstr "{:d}:{:02d}:{:02d} of {:d}:{:02d}:{:02d} irakurtzeko denbora"
 
 #: apostrophe/stats_handler.py:144
+#, python-brace-format
 msgid "{:d}:{:02d}:{:02d} Read Time"
 msgstr "{:d}:{:02d}:{:02d} irakurtzeko denbora"
 
@@ -1117,6 +1129,38 @@ msgstr "\n"
 msgid "web page"
 msgstr "web-orria"
 
+#~ msgctxt "shortcut window"
+#~ msgid "New"
+#~ msgstr "Berria"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Open"
+#~ msgstr "Ireki"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Save"
+#~ msgstr "Gorde"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Hemingway Mode"
+#~ msgstr "Hemingway modua"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Preview"
+#~ msgstr "Aurrebista"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Header"
+#~ msgstr "Goiburua"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Italic"
+#~ msgstr "Etzana"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Bold"
+#~ msgstr "Lodia"
+
 #~ msgid "Open file base path"
 #~ msgstr "Ireki fitxategiaren oinarrizko bide-izena"
 
@@ -1125,9 +1169,6 @@ msgstr "web-orria"
 
 #~ msgid "Show More Controls"
 #~ msgstr "Erakutsi kontrol gehiago"
-
-#~ msgid "New"
-#~ msgstr "Berria"
 
 #~ msgid "_Find"
 #~ msgstr "A_urkitu"
