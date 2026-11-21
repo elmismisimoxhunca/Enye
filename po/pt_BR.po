@@ -9,24 +9,24 @@
 # Leônidas Araújo <leorusvellt@hotmail.com>, 2022.
 # Alex Jr <alexalencarjr@outlook.com>, 2023.
 # Rafael Fontenelle <rafaelff@gnome.org>, 2022-2025.
-# Álvaro Burns <>, 2025.
 # Juliano de Souza Camargo <julianosc@pm.me>, 2024-2025.
+# Álvaro Burns <(null)>, 2025-2026.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: Apostrophe\n"
 "Report-Msgid-Bugs-To: https://gitlab.gnome.org/World/apostrophe/issues\n"
-"POT-Creation-Date: 2025-09-09 14:50+0000\n"
-"PO-Revision-Date: 2025-09-09 12:49-0300\n"
-"Last-Translator: Juliano de Souza Camargo <julianosc@pm.me>\n"
-"Language-Team: Brazilian Portuguese <https://br.gnome.org/traducao>\n"
+"POT-Creation-Date: 2026-10-08 17:19+0000\n"
+"PO-Revision-Date: 2026-11-14 13:39-0300\n"
+"Last-Translator: Álvaro Burns <\n"
+"Language-Team: Brazilian Portuguese <https://br.gnome.org/traducao/>\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Poedit-SourceCharset: utf-8\n"
-"X-Generator: Gtranslator 48.0\n"
+"X-Generator: Gtranslator 51.0\n"
 "X-DL-Team: pt_BR\n"
 "X-DL-Module: apostrophe\n"
 "X-DL-Branch: main\n"
@@ -41,9 +41,7 @@ msgstr "Apostrophe"
 #. Translators: Search terms to find this application. Do NOT translate or localize the semicolons! Do NOT translate "uberwriter" or "apostrophe"! The list MUST also end with a semicolon!
 #: data/org.gnome.gitlab.somas.Apostrophe.desktop.in.in:4
 msgid "uberwriter;UberWriter;apostrophe;markdown;editor;text;write;"
-msgstr ""
-"uberwriter;UberWriter;apostrophe;markdown;marcação;editor;edição;texto;"
-"writer;escrever;"
+msgstr "uberwriter;UberWriter;apostrophe;markdown;marcação;editor;edição;texto;writer;escrever;"
 
 #: data/org.gnome.gitlab.somas.Apostrophe.desktop.in.in:5
 msgid "Apostrophe, an elegant, distraction-free markdown editor"
@@ -59,6 +57,7 @@ msgstr "Editar Markdown em estilo"
 
 #. developer_name tag deprecated with Appstream 1.0
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:9
+#: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:11
 msgid "Manuel Genovés"
 msgstr "Manuel Genovés"
 
@@ -392,12 +391,12 @@ msgstr "Marcadores incrementais"
 msgid "Show one bullet point after another in a slideshow"
 msgstr "Mostra um marcador após o outro em uma apresentação de slides"
 
-#: data/ui/HeaderbarNarrow.ui:26 data/ui/Headerbar.ui:43
+#: data/ui/HeaderbarNarrow.ui:26 data/ui/Headerbar.ui:45
 msgid "Main Menu"
 msgstr "Menu principal"
 
 #: data/ui/HeaderbarNarrow.ui:51 data/ui/Headerbar.ui:10
-#: apostrophe/main_window.py:891 apostrophe/main_window.py:906
+#: apostrophe/main_window.py:894 apostrophe/main_window.py:909
 msgid "New File"
 msgstr "Novo arquivo"
 
@@ -406,59 +405,59 @@ msgid "_Open"
 msgstr "_Abrir"
 
 #: data/ui/HeaderbarNarrow.ui:59 data/ui/HeaderbarNarrow.ui:63
-#: data/ui/Headerbar.ui:25
+#: data/ui/Headerbar.ui:26
 msgid "_Save"
 msgstr "_Salvar"
 
-#: data/ui/HeaderbarNarrow.ui:67 data/ui/Headerbar.ui:119
+#: data/ui/HeaderbarNarrow.ui:67 data/ui/Headerbar.ui:121
 msgid "_Save As..."
 msgstr "_Salvar como…"
 
-#: data/ui/HeaderbarNarrow.ui:90 data/ui/Headerbar.ui:142
+#: data/ui/HeaderbarNarrow.ui:90 data/ui/Headerbar.ui:144
 msgid "Advanced _Export…"
 msgstr "_Exportação avançada…"
 
-#: data/ui/HeaderbarNarrow.ui:96 data/ui/Headerbar.ui:148
+#: data/ui/HeaderbarNarrow.ui:96 data/ui/Headerbar.ui:150
 msgid "_Copy HTML"
 msgstr "_Copiar HTML"
 
-#: data/ui/HeaderbarNarrow.ui:104 data/ui/Headerbar.ui:77
+#: data/ui/HeaderbarNarrow.ui:104 data/ui/Headerbar.ui:79
 msgid "_Hemingway Mode"
 msgstr "Modo _Hemingway"
 
-#: data/ui/HeaderbarNarrow.ui:108 data/ui/Headerbar.ui:81
+#: data/ui/HeaderbarNarrow.ui:108 data/ui/Headerbar.ui:83
 msgid "_Focus Mode"
 msgstr "Modo _Foco"
 
-#: data/ui/HeaderbarNarrow.ui:114 data/ui/Headerbar.ui:54
+#: data/ui/HeaderbarNarrow.ui:114 data/ui/Headerbar.ui:56
 msgid "Search in the File"
 msgstr "Procurar no Arquivo"
 
-#: data/ui/HeaderbarNarrow.ui:118 data/ui/Headerbar.ui:87
+#: data/ui/HeaderbarNarrow.ui:118 data/ui/Headerbar.ui:89
 msgid "Find and _Replace"
 msgstr "Localiza_r e substituir"
 
-#: data/ui/HeaderbarNarrow.ui:124 data/ui/Headerbar.ui:93
+#: data/ui/HeaderbarNarrow.ui:124 data/ui/Headerbar.ui:95
 msgid "_Preferences"
 msgstr "_Preferências"
 
-#: data/ui/HeaderbarNarrow.ui:130 data/ui/Headerbar.ui:99
+#: data/ui/HeaderbarNarrow.ui:130 data/ui/Headerbar.ui:101
 msgid "Open _Tutorial"
 msgstr "Abrir _tutorial"
 
-#: data/ui/HeaderbarNarrow.ui:135 data/ui/Headerbar.ui:104
+#: data/ui/HeaderbarNarrow.ui:135 data/ui/Headerbar.ui:106
 msgid "_Keyboard Shortcuts"
 msgstr "Atalhos de _teclado"
 
-#: data/ui/HeaderbarNarrow.ui:139 data/ui/Headerbar.ui:108
+#: data/ui/HeaderbarNarrow.ui:139 data/ui/Headerbar.ui:110
 msgid "_About Apostrophe"
 msgstr "Sobre _Apostrophe"
 
-#: data/ui/Headerbar.ui:19
+#: data/ui/Headerbar.ui:20
 msgid "Open Markdown File"
 msgstr "Abrir arquivo markdown"
 
-#: data/ui/Headerbar.ui:27
+#: data/ui/Headerbar.ui:29
 msgid "Save Markdown File"
 msgstr "Salvar arquivo markdown"
 
@@ -513,7 +512,7 @@ msgstr "Documentação da opção de markdown"
 msgid "Desired level of security when rendering the preview"
 msgstr "Nível de segurança desejado ao renderizar a visualização"
 
-#: data/ui/PreviewLayoutSwitcher.ui:7 apostrophe/preview_handler.py:212
+#: data/ui/PreviewLayoutSwitcher.ui:7 apostrophe/preview_handler.py:214
 #: apostrophe/preview_window.py:32
 msgid "Preview"
 msgstr "Pré-visualizar"
@@ -559,163 +558,163 @@ msgstr "Substituir"
 msgid "Replace All"
 msgstr "Substituir todas"
 
-#: data/ui/Shortcuts.ui:11
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:6
+msgctxt "shortcuts dialog"
 msgid "General"
 msgstr "Geral"
 
-#: data/ui/Shortcuts.ui:14
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:9
+msgctxt "shortcuts dialog"
 msgid "New"
 msgstr "Novo"
 
-#: data/ui/Shortcuts.ui:20
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:15
+msgctxt "shortcuts dialog"
 msgid "Open"
 msgstr "Abre"
 
-#: data/ui/Shortcuts.ui:26
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:21
+msgctxt "shortcuts dialog"
 msgid "Save"
 msgstr "Salva"
 
-#: data/ui/Shortcuts.ui:32
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:27
+msgctxt "shortcuts dialog"
 msgid "Save As"
 msgstr "Salva como"
 
-#: data/ui/Shortcuts.ui:38
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:33
+msgctxt "shortcuts dialog"
 msgid "Close Document"
 msgstr "Fecha o documento"
 
-#: data/ui/Shortcuts.ui:44
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:39
+msgctxt "shortcuts dialog"
 msgid "Show Preferences"
 msgstr "Mostra as preferências"
 
-#: data/ui/Shortcuts.ui:50
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:45
+msgctxt "shortcuts dialog"
 msgid "Keyboard Shortcuts"
 msgstr "Atalhos de teclado"
 
-#: data/ui/Shortcuts.ui:56
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:51
+msgctxt "shortcuts dialog"
 msgid "Quit Application"
 msgstr "Sai do aplicativo"
 
-#: data/ui/Shortcuts.ui:64
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:59
+msgctxt "shortcuts dialog"
 msgid "Modes"
 msgstr "Modos"
 
-#: data/ui/Shortcuts.ui:67
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:62
+msgctxt "shortcuts dialog"
 msgid "Focus Mode"
 msgstr "Modo Foco"
 
-#: data/ui/Shortcuts.ui:73
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:68
+msgctxt "shortcuts dialog"
 msgid "Hemingway Mode"
 msgstr "Modo Hemingway"
 
-#: data/ui/Shortcuts.ui:80
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:74
+msgctxt "shortcuts dialog"
 msgid "Preview"
-msgstr "Pré-visualiza"
+msgstr "Pré-visualizar"
 
-#: data/ui/Shortcuts.ui:86
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:80
+msgctxt "shortcuts dialog"
 msgid "Fullscreen"
 msgstr "Tela cheia"
 
-#: data/ui/Shortcuts.ui:94 data/ui/Shortcuts.ui:97
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:88 data/ui/Shortcuts.ui:91
+msgctxt "shortcuts dialog"
 msgid "Find"
 msgstr "Localiza"
 
-#: data/ui/Shortcuts.ui:103
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:97
+msgctxt "shortcuts dialog"
 msgid "Find and Replace"
 msgstr "Localiza e substitui"
 
-#: data/ui/Shortcuts.ui:111
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:105
+msgctxt "shortcuts dialog"
 msgid "Markdown"
 msgstr "Markdown"
 
-#: data/ui/Shortcuts.ui:114
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:108
+msgctxt "shortcuts dialog"
 msgid "Separator"
 msgstr "Separador"
 
-#: data/ui/Shortcuts.ui:120
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:114
+msgctxt "shortcuts dialog"
 msgid "Header"
 msgstr "Cabeçalho"
 
-#: data/ui/Shortcuts.ui:126
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:120
+msgctxt "shortcuts dialog"
 msgid "List Item"
 msgstr "Item da lista"
 
-#: data/ui/Shortcuts.ui:133
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:126
+msgctxt "shortcuts dialog"
 msgid "Italic"
 msgstr "Itálico"
 
-#: data/ui/Shortcuts.ui:139
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:132
+msgctxt "shortcuts dialog"
 msgid "Bold"
 msgstr "Negrito"
 
-#: data/ui/Shortcuts.ui:145
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:138
+msgctxt "shortcuts dialog"
 msgid "Strikeout"
 msgstr "Riscado"
 
-#: data/ui/Shortcuts.ui:153
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:146
+msgctxt "shortcuts dialog"
 msgid "Copy and Paste"
 msgstr "Copia e cola"
 
-#: data/ui/Shortcuts.ui:156
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:149
+msgctxt "shortcuts dialog"
 msgid "Copy"
 msgstr "Copia"
 
-#: data/ui/Shortcuts.ui:162
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:155
+msgctxt "shortcuts dialog"
 msgid "Cut"
 msgstr "Recorta"
 
-#: data/ui/Shortcuts.ui:168
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:161
+msgctxt "shortcuts dialog"
 msgid "Paste"
 msgstr "Cola"
 
-#: data/ui/Shortcuts.ui:176
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:169
+msgctxt "shortcuts dialog"
 msgid "Undo and Redo"
 msgstr "Desfaz e refaz"
 
-#: data/ui/Shortcuts.ui:179
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:172
+msgctxt "shortcuts dialog"
 msgid "Undo Previous Command"
 msgstr "Desfaz o comando anterior"
 
-#: data/ui/Shortcuts.ui:185
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:178
+msgctxt "shortcuts dialog"
 msgid "Redo Previous Command"
 msgstr "Refaz o comando anterior"
 
-#: data/ui/Shortcuts.ui:193
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:186
+msgctxt "shortcuts dialog"
 msgid "Selection"
 msgstr "Seleção"
 
-#: data/ui/Shortcuts.ui:196
-msgctxt "shortcut window"
+#: data/ui/Shortcuts.ui:189
+msgctxt "shortcuts dialog"
 msgid "Select All Text"
 msgstr "Seleciona todo o texto"
 
@@ -885,15 +884,15 @@ msgstr "O arquivo foi alterado no disco"
 msgid "The file has been changed by another program"
 msgstr "O arquivo foi alterado por outro programa"
 
-#: data/ui/Window.ui:214
+#: data/ui/Window.ui:218
 msgid "_Discard Changes and Reload"
 msgstr "_Descartar alterações e recarregar"
 
-#: apostrophe/application.py:303
+#: apostrophe/application.py:314
 msgid "Donate"
 msgstr "Doar"
 
-#: apostrophe/application.py:304
+#: apostrophe/application.py:315
 msgid "Translations"
 msgstr "Traduções"
 
@@ -911,8 +910,8 @@ msgid "Export to %s"
 msgstr "Exportar para %s"
 
 #: apostrophe/export_dialog.py:122 apostrophe/export_dialog.py:324
-#: apostrophe/export_dialog.py:329 apostrophe/main_window.py:446
-#: apostrophe/main_window.py:532 apostrophe/main_window.py:655
+#: apostrophe/export_dialog.py:329 apostrophe/main_window.py:447
+#: apostrophe/main_window.py:533 apostrophe/main_window.py:656
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -921,6 +920,7 @@ msgid "Apostrophe experienced an error while trying to export:"
 msgstr "Um erro ocorreu ao tentar exportar:"
 
 #: apostrophe/export_dialog.py:230
+#, python-brace-format
 msgid "Export to {}"
 msgstr "Exportar para {}"
 
@@ -988,31 +988,31 @@ msgstr "O texto não pode ser excluído no Modo Hemingway"
 msgid "Tell me more"
 msgstr "Conte-me mais"
 
-#: apostrophe/main_window.py:442
+#: apostrophe/main_window.py:443
 msgid "Save your File"
 msgstr "Salvar seu arquivo"
 
-#: apostrophe/main_window.py:445 apostrophe/main_window.py:657
+#: apostrophe/main_window.py:446 apostrophe/main_window.py:658
 msgid "Save"
 msgstr "Salvar"
 
-#: apostrophe/main_window.py:521
+#: apostrophe/main_window.py:522
 msgid "Markdown Files"
 msgstr "Arquivos Markdown"
 
-#: apostrophe/main_window.py:525
+#: apostrophe/main_window.py:526
 msgid "Plain Text Files"
 msgstr "Arquivos em texto puro"
 
-#: apostrophe/main_window.py:528
+#: apostrophe/main_window.py:529
 msgid "Open a .md file"
 msgstr "Abrir um arquivo .md"
 
-#: apostrophe/main_window.py:531
+#: apostrophe/main_window.py:532
 msgid "Open"
 msgstr "Abrir"
 
-#: apostrophe/main_window.py:609
+#: apostrophe/main_window.py:610
 #, python-brace-format
 msgid ""
 "Failed to detect encoding for file:\n"
@@ -1027,11 +1027,11 @@ msgstr ""
 "O erro foi:\n"
 "{err_msg}"
 
-#: apostrophe/main_window.py:649
+#: apostrophe/main_window.py:650
 msgid "Save Changes?"
 msgstr "Salvar alterações?"
 
-#: apostrophe/main_window.py:650
+#: apostrophe/main_window.py:651
 #, python-format
 msgid ""
 "“%s” contains unsaved changes. If you don’t save, all your changes will be "
@@ -1040,7 +1040,7 @@ msgstr ""
 "“%s” contém alterações não salvas. Se você não salvar, todas as suas "
 "alterações serão perdidas permanentemente."
 
-#: apostrophe/main_window.py:656
+#: apostrophe/main_window.py:657
 msgid "Discard"
 msgstr "Descartar"
 
@@ -1073,50 +1073,60 @@ msgid "Windowed"
 msgstr "Janelado"
 
 #: apostrophe/stats_handler.py:122
+#, python-brace-format
 msgid "{:n} of {:n} Characters"
 msgstr "{:n} de {:n} caracteres"
 
 #: apostrophe/stats_handler.py:124
+#, python-brace-format
 msgid "{:n} Character"
 msgid_plural "{:n} Characters"
 msgstr[0] "{:n} caractere"
 msgstr[1] "{:n} caracteres"
 
 #: apostrophe/stats_handler.py:127
+#, python-brace-format
 msgid "{:n} of {:n} Words"
 msgstr "{:n} de {:n} palavras"
 
 #: apostrophe/stats_handler.py:129
+#, python-brace-format
 msgid "{:n} Word"
 msgid_plural "{:n} Words"
 msgstr[0] "{:n} palavra"
 msgstr[1] "{:n} palavras"
 
 #: apostrophe/stats_handler.py:132
+#, python-brace-format
 msgid "{:n} of {:n} Sentences"
 msgstr "{:n} de {:n} frases"
 
 #: apostrophe/stats_handler.py:134
+#, python-brace-format
 msgid "{:n} Sentence"
 msgid_plural "{:n} Sentences"
 msgstr[0] "{:n} sentença"
 msgstr[1] "{:n} sentenças"
 
 #: apostrophe/stats_handler.py:137
+#, python-brace-format
 msgid "{:n} of {:n} Paragraphs"
 msgstr "{:n} de {:n} parágrafos"
 
 #: apostrophe/stats_handler.py:139
+#, python-brace-format
 msgid "{:n} Paragraph"
 msgid_plural "{:n} Paragraphs"
 msgstr[0] "{:n} parágrafo"
 msgstr[1] "{:n} parágrafos"
 
 #: apostrophe/stats_handler.py:142
+#, python-brace-format
 msgid "{:d}:{:02d}:{:02d} of {:d}:{:02d}:{:02d} Read Time"
 msgstr "{:d}:{:02d}:{:02d} de {:d}:{:02d}:{:02d} tempo de leitura"
 
 #: apostrophe/stats_handler.py:144
+#, python-brace-format
 msgid "{:d}:{:02d}:{:02d} Read Time"
 msgstr "{:d}:{:02d}:{:02d} Tempo de leitura"
 
@@ -1179,6 +1189,38 @@ msgstr ""
 msgid "web page"
 msgstr "página web"
 
+#~ msgctxt "shortcut window"
+#~ msgid "New"
+#~ msgstr "Novo"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Open"
+#~ msgstr "Abre"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Save"
+#~ msgstr "Salva"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Hemingway Mode"
+#~ msgstr "Modo Hemingway"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Preview"
+#~ msgstr "Pré-visualiza"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Header"
+#~ msgstr "Cabeçalho"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Italic"
+#~ msgstr "Itálico"
+
+#~ msgctxt "shortcut window"
+#~ msgid "Bold"
+#~ msgstr "Negrito"
+
 #~ msgid "Show More Controls"
 #~ msgstr "Mostrar mais controles"
 
@@ -1187,9 +1229,6 @@ msgstr "página web"
 
 #~ msgid "Open file paths of the current session"
 #~ msgstr "Caminhos dos arquivos abertos na sessão atual"
-
-#~ msgid "New"
-#~ msgstr "Novo"
 
 #~ msgid "_Find"
 #~ msgstr "_Localizar"
