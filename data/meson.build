@@ -3,6 +3,11 @@ desktop_conf = configuration_data()
 desktop_conf.set('icon', application_id)
 desktop_conf.set('app-name', get_option('app_name'))
 desktop_conf.set('bindir', bindir)
+# Without MimeType, installing Enye never changes which application opens
+# Markdown files (a desktop file in ~/.local/share/applications takes
+# precedence over system ones when no default is configured).
+desktop_conf.set('mime-type-line', get_option('register_mime_types')
+  ? 'MimeType=text/markdown;text/x-markdown;text/plain;' : '')
 desktop_file = i18n.merge_file(
   input: configure_file(
     input: 'enye.desktop.in.in',

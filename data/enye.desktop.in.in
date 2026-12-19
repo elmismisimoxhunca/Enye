@@ -14,7 +14,7 @@ Type=Application
 StartupNotify=true
 StartupWMClass=@icon@
 DBusActivatable=true
-MimeType=text/markdown;text/x-markdown;text/plain;
+@mime-type-line@
 Actions=new-window;
 
 [Desktop Action new-window]

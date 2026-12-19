@@ -163,6 +163,7 @@ GLib does not find it when Enye starts, add `~/.local/share` to
 | `profile` | `default`       | `development` adds a `.Devel` suffix to the app ID, so a development build can be installed next to a stable one |
 | `app_id`  | `app.enye.Enye` | Application ID (placeholder until publication). Settings, desktop file, D-Bus name and icon names all derive from it |
 | `app_name`| `Enye`          | The name shown to users                              |
+| `register_mime_types` | `true` | Declare Markdown and plain-text MIME types in the desktop file. A user-local install that declares them can become the default application for `.md` files when none is configured; use `false` to leave file associations alone |
 
 For example: `meson setup build -Dprofile=development`.
 

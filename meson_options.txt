@@ -17,3 +17,7 @@ option('app_name', type: 'string', value: 'Enye')
 # Optional links shown in the About dialog (empty = no link).
 option('website', type: 'string', value: '')
 option('issue_url', type: 'string', value: '')
+# Declare the Markdown/plain-text MIME types in the desktop file. With no
+# default configured in mimeapps.list, a user-local install that declares
+# them becomes the default handler; set to false to leave associations alone.
+option('register_mime_types', type: 'boolean', value: true)
