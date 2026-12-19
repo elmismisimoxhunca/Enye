@@ -97,7 +97,10 @@ on expiry all threads' stacks are dumped and the process tree is killed),
 HOME/XDG profile between runs: `home = editor.new_home()`), `raw=True`
 (keep per-keystroke records), `profile=True` (cProfile of the main thread),
 `doc_label=` (name shown in reports instead of the file name),
-`env={...}` (extra environment variables).
+`env={...}` (extra environment variables; `None` removes one, e.g.
+`{"GSK_RENDERER": None}` for GTK's default renderer),
+`settings={...}` (GSettings keys of the editor, set in memory before the
+application is created, e.g. `{"spellcheck": False}`).
 
 ### Fixtures (tests/conftest.py)
 
@@ -166,6 +169,16 @@ Waiting and reporting:
 * `yield None`: park the scenario. Results are written, the editor keeps
   running until the test signals or kills it.
 * `s.mark_unmodified()`: so quitting won't ask to save.
+* `s.phases`: startup timings measured so far (see below), e.g. wait for
+  `"process_to_first_frame_ms" in s.phases`.
+
+In-editor helpers (`from enye_harness import inapp`): `stall_mark()` /
+`stalls_since(mark)` (events of Enye's own stall recorder, `enye.watchdog`,
+recorded after the mark: the oracle of the watchdog and spell tests),
+`stall_durations(events)`, `recorder_total()`, `wait_until(cond, timeout)`
+(generator, returns False on timeout instead of raising), `type_text(win,
+text, interval)`, `doc_loaded(win, n)`, `tagged_processes()` ((pid, comm)
+of every live process of this run).
 
 ### Controlling the process (`editor.start`)
 
@@ -236,8 +249,14 @@ for Apostrophe baselines).
 ### Scenarios in the `steps(app, out)` style
 
 A scenario with two parameters is called as `steps(app, out)`, where
-`out(**event)` is `s.emit`; `done`/`error` events are emitted at the end,
-as `tests/save/app_harness.py` did. Read them with `running.read_until`.
+`out(**event)` is `s.emit`; `done`/`error` events are emitted at the end.
+Read them with `running.read_until`. tests/save uses this style (the
+`start_app` fixture in tests/save/conftest.py writes the scenario source to
+a file and calls `editor.start("<file>.py:steps", doc, copy_doc=False)`).
+
+When the scenario ends, every window of the app is closed without the
+"save changes?" dialog (`close_anyway`); only the main window is also
+marked unmodified.
 
 ### Authoritative performance numbers
 
@@ -250,11 +269,27 @@ that display; the bus, HOME/XDG dirs and settings stay private).
 `~/.cache/enye-tests/mesa-shader-cache`, so GL first frames don't pay a
 shader compile that real users see only once after a Mesa upgrade.
 
-Startup is measured in every run: `phases.process_to_window_ms`,
-`phases.process_to_first_frame_ms` (from process start, first
-`after-paint`), and `phases.main_blocked_before_window` (intervals >= 20 ms
-in which the main thread was in uninterruptible sleep, with wchan and
-syscall, sampled from before Gtk is imported).
+Startup is measured in every run, from before Gtk is imported:
+
+* `phases.process_to_window_ms`, `phases.process_to_first_frame_ms` (from
+  process start to the first `after-paint` of the first window, hooked when
+  it is realized), `phases.first_frame_t_s` (on the heartbeat's clock);
+* `heartbeat_before_first_frame` / `heartbeat_after_first_frame`: the
+  heartbeat summary split at the first frame (after = until the scenario
+  ends; quitting is not included);
+* `phases.main_blocked_startup`: every interval >= 20 ms until the first
+  frame in which the main thread was blocked in the kernel -- in
+  uninterruptible sleep (state D) or continuously inside one system call
+  other than the main loop's poll -- with `start_ms`, `duration_ms`,
+  `states`, `wchan` (all seen), `syscall` and the Python `stack`. Opening a
+  runtime-suspended GPU's render node shows up as one long `openat` with
+  wchans like `rpm_resume`. `phases.main_blocked_before_window` is the
+  subset in state D that started before the window was found;
+* `gpus.process_start` / `gpus.first_frame` / `gpus.end`: the runtime PM
+  state (`/sys/bus/pci/devices/*/power/runtime_status`) of every display
+  PCI device, to check that starting does not wake a suspended dGPU
+  (`procfs.gpu_runtime_states()`, `procfs.wait_for_suspended_gpu(t)` on
+  the test side). tests/startup asserts on all of these.
 
 ## Other editors (baselines)
 

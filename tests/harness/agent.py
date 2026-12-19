@@ -50,7 +50,8 @@ DUMP_SIGNAL = signal.SIGRTMIN + 6
 tcpu = time.thread_time
 
 SYSCALLS_X86_64 = {"0": "read", "1": "write", "7": "poll", "23": "select",
-                   "61": "wait4", "202": "futex", "232": "epoll_wait",
+                   "2": "open", "3": "close", "9": "mmap", "16": "ioctl",
+                   "61": "wait4", "202": "futex", "232": "epoll_wait", "230": "clock_nanosleep", "257": "openat",
                    "270": "pselect6", "271": "ppoll", "281": "epoll_pwait",
                    "running": "running"}
 
@@ -312,6 +313,12 @@ class Session:
     @property
     def cursor(self):
         return self.buffer.get_iter_at_mark(self.buffer.get_insert()).get_offset()
+
+    @property
+    def phases(self):
+        """Startup timings measured so far (``result["phases"]``), e.g.
+        ``process_to_first_frame_ms`` once the first frame is painted."""
+        return self._agent.result["phases"]
 
     def emit(self, **data):
         """Send an event to the test while the scenario runs (the test reads
@@ -627,6 +634,8 @@ class Agent:
             "ok": False, "error": None, "target": spec["target"],
             "doc": dict(spec.get("doc_info", {})), "params": spec.get("params", {}),
             "scenario": spec["scenario"], "phases": {},
+            # runtime PM state of the display PCI devices (see procfs)
+            "gpus": {"process_start": _GPUS_AT_START},
         }
         self.app = self.window = self.probes = None
         self.session = None
@@ -649,6 +658,7 @@ class Agent:
         except ImportError:
             app_id = None
         app_id = app_id or "org.gnome.gitlab.somas.Apostrophe"
+        self._apply_settings(Gio, GLib, app_id)
         self.app = appmod.Application(app_id)
         self.app.set_flags(self.app.get_flags() | Gio.ApplicationFlags.NON_UNIQUE)
         self.probes = Probes(GLib, stall_ms=self.spec.get("stall_ms", 250),
@@ -663,9 +673,23 @@ class Agent:
             "pid": os.getpid(),
         }
 
+    def _apply_settings(self, Gio, GLib, schema_id):
+        """spec["settings"]: {key: value} set before the application exists
+        (GSettings uses the in-memory backend: only this process sees it)."""
+        values = self.spec.get("settings") or {}
+        if not values:
+            return
+        settings = Gio.Settings.new(schema_id)
+        for key, value in values.items():
+            vtype = settings.get_value(key).get_type_string()
+            settings.set_value(key, GLib.Variant(vtype, value))
+        Gio.Settings.sync()
+
     def run(self):
         self.boot()
         self.probes.start()
+        self._frame_hooked = False
+        self.app.connect("window-added", self._on_window_added)
         self.GLib.timeout_add(50, self._wait_window)
         argv = [self.spec["target"]["package"]]
         if self.spec.get("doc"):
@@ -689,25 +713,50 @@ class Agent:
         self.result["phases"]["startup_ms"] = round((perf() - self._t_start) * 1000)
         self.result["phases"]["process_to_window_ms"] = round(
             (time.clock_gettime(time.CLOCK_BOOTTIME) - _process_start()) * 1000)
-        self._connect_first_frame(win)
-        _EARLY.stop()
-        self.result["phases"]["main_blocked_before_window"] = _EARLY.blocked
+        _EARLY.window_ms = self.result["phases"]["process_to_window_ms"]
+        self.result["phases"]["main_blocked_before_window"] = _EARLY.before_window()
+        if not self._frame_hooked:
+            self._connect_first_frame(win)
         self.probes.set_phase("settle")
         self._settle_t0, self._settle_c0 = perf(), tcpu()
         self.GLib.timeout_add(int(self.spec.get("settle_s", 3.0) * 1000),
                               self._start_scenario)
         return False
 
+    def _on_window_added(self, _app, win):
+        """Hook the first frame of the first window as soon as it is
+        realized (polling for the window could miss it)."""
+        if self._frame_hooked:
+            return
+        self._frame_hooked = True
+        if win.get_realized():
+            self._connect_first_frame(win)
+        else:
+            hid = []
+
+            def realized(w):
+                w.disconnect(hid[0])
+                self._connect_first_frame(w)
+            hid.append(win.connect("realize", realized))
+
     def _connect_first_frame(self, win):
         clock = win.get_frame_clock()
         if clock is None:
             return
+        self._frame_hooked = True
         ph = self.result["phases"]
 
         def painted(clk):
-            ph.setdefault("process_to_first_frame_ms", round(
-                (time.clock_gettime(time.CLOCK_BOOTTIME) - _process_start()) * 1000))
             clk.disconnect(hid)
+            if "process_to_first_frame_ms" in ph:
+                return
+            ph["process_to_first_frame_ms"] = round(
+                (time.clock_gettime(time.CLOCK_BOOTTIME) - _process_start()) * 1000)
+            # on the probes' clock, to split the heartbeat gaps
+            ph["first_frame_t_s"] = round(perf() - self.probes.t0, 4)
+            self.result["gpus"]["first_frame"] = procfs.gpu_runtime_states()
+            _EARLY.stop()
+            ph["main_blocked_startup"] = list(_EARLY.blocked)
         hid = clock.connect("after-paint", painted)
 
     def _start_scenario(self):
@@ -833,6 +882,13 @@ class Agent:
             res["heartbeat_scenario"] = p.heartbeat_summary(since_s=scen_t0)
             res["phases"]["scenario_s"] = round(perf() - p.t0 - scen_t0, 2)
             res["phases"]["scenario_t0_s"] = round(scen_t0, 3)
+        ff = res["phases"].get("first_frame_t_s")
+        if ff is not None:
+            res["heartbeat_before_first_frame"] = p.heartbeat_summary(until_s=ff + 0.005)
+            res["heartbeat_after_first_frame"] = p.heartbeat_summary(since_s=ff + 0.005)
+        else:
+            res["phases"].setdefault("main_blocked_startup", list(_EARLY.blocked))
+        res["gpus"]["end"] = procfs.gpu_runtime_states()
         res["stalls"] = list(p.stalls)
         res["app_stalls"] = self._app_stalls()
         res["samples"] = p.samples + [p.resource_sample()]
@@ -897,6 +953,12 @@ class Agent:
                 _mark_unmodified(self.window)
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
+        # Other windows the scenario opened (e.g. "open both" in recovery)
+        # close without the "save changes?" dialog too; their state (and
+        # recovery copies) is left as the scenario left it.
+        for win in self.app.get_windows():
+            if win is not self.window and hasattr(win, "close_anyway"):
+                win.close_anyway = True
         self._quit_t0 = perf()
         if mode == "normal" and self.app.lookup_action("quit"):
             self.app.activate_action("quit", None)
@@ -935,14 +997,32 @@ def _process_start():
     return int(fields[19]) / os.sysconf("SC_CLK_TCK")
 
 
+# Syscalls in which an idle main loop waits (x86-64: poll, select,
+# epoll_wait, pselect6, ppoll, epoll_pwait): time in them is not blocking.
+IDLE_SYSCALLS = {"7", "23", "232", "270", "271", "281"}
+
+
 class _EarlyProbe:
-    """From before Gtk is imported until the window exists: every 5 ms,
-    note when the main thread is in uninterruptible sleep (state D, e.g. a
-    runtime-suspended GPU waking up) with its wchan, and for how long."""
+    """From before Gtk is imported until the first frame is painted: every
+    5 ms, note when the main thread is blocked in the kernel, with its
+    wchans, syscall and Python stack, and for how long. Blocked means in
+    uninterruptible sleep (state D, e.g. a runtime-suspended GPU waking up)
+    or continuously inside the same system call other than the main loop's
+    poll (opening a suspended GPU's render node shows up as one long
+    openat() with wchans like msleep / rpm_resume). Intervals >= 20 ms are
+    kept in ``blocked``."""
+
+    # A thread waiting for a GPU to resume may spin for a while (state R,
+    # /proc/.../syscall says "running") inside the same open(): samples of
+    # the same call less than MERGE_S apart are one interval.
+    MERGE_S = 0.03
+    MIN_MS = 20
 
     def __init__(self):
         self.tid = threading.get_native_id()
+        self.ident = threading.get_ident()
         self.blocked = []
+        self.window_ms = None
         self._stop = threading.Event()
         self._t = None
 
@@ -952,33 +1032,80 @@ class _EarlyProbe:
 
     def stop(self):
         self._stop.set()
+        if self._t is not None and self._t is not threading.current_thread():
+            self._t.join(1)
+
+    def before_window(self):
+        """Intervals in state D that started before the window existed."""
+        return [b for b in self.blocked if "D" in b["states"]
+                and (self.window_ms is None or b["start_ms"] < self.window_ms)]
+
+    @staticmethod
+    def _read(path):
+        try:
+            with open(path) as f:
+                return f.read().strip()
+        except OSError:
+            return ""
 
     def _run(self):
-        pid = os.getpid()
+        t_start = _process_start()
+        base = f"/proc/self/task/{self.tid}/"
         cur = None
+        last_seen = 0.0
+
+        def close():
+            if cur is not None and cur["duration_ms"] >= self.MIN_MS:
+                cur.pop("_key", None)
+                self.blocked.append(cur)
+
         while not self._stop.wait(0.005):
-            try:
-                with open(f"/proc/{pid}/task/{self.tid}/stat") as f:
-                    state = f.read().rsplit(")", 1)[1].split()[0]
-            except OSError:
+            stat = self._read(base + "stat")
+            if not stat:
                 return
+            state = stat.rsplit(")", 1)[1].split()[0]
+            sc = self._read(base + "syscall")
+            number = sc.split(" ")[0]
+            in_call = number.isdigit() and number not in IDLE_SYSCALLS
+            key = sc if in_call else ("D" if state == "D" else None)
             t = time.clock_gettime(time.CLOCK_BOOTTIME)
-            if state == "D":
-                if cur is None:
-                    cur = {"start_ms": round((t - _process_start()) * 1000, 1),
-                           "wchan": procfs.wchan(pid, self.tid),
-                           "syscall": procfs.syscall(pid, self.tid)}
-                cur["duration_ms"] = round((t - _process_start()) * 1000 - cur["start_ms"], 1)
-            elif cur is not None:
-                if cur.get("duration_ms", 0) >= 20:
-                    self.blocked.append(cur)
+            now_ms = round((t - t_start) * 1000, 1)
+            if cur is not None:
+                same = key is not None and key == cur["_key"]
+                spinning = key is None and sc == "running" and t - last_seen < self.MERGE_S
+                if same or spinning:
+                    if same:
+                        last_seen = t
+                        cur["duration_ms"] = round(now_ms - cur["start_ms"], 1)
+                        if state not in cur["states"]:
+                            cur["states"] += state
+                        w = self._read(base + "wchan")
+                        if w and w != "0" and w not in cur["wchan"]:
+                            cur["wchan"].append(w)
+                    continue
+                close()
                 cur = None
+            if key is not None:
+                frame = sys._current_frames().get(self.ident)
+                stack = traceback.format_stack(frame)[-8:] if frame else []
+                w = self._read(base + "wchan")
+                last_seen = t
+                cur = {"start_ms": now_ms, "duration_ms": 0.0, "states": state,
+                       "wchan": [w] if w and w != "0" else [],
+                       "syscall": SYSCALLS_X86_64.get(number, number),
+                       "syscall_args": sc.split(" ")[1:2],
+                       "stack": [line.rstrip() for line in stack],
+                       "_key": key}
+        close()
 
 
 _EARLY = _EarlyProbe()
+_GPUS_AT_START = {}
 
 
 def main():
+    global _GPUS_AT_START
+    _GPUS_AT_START = procfs.gpu_runtime_states()
     _EARLY.start()
     spec_path = sys.argv[sys.argv.index("--spec") + 1]
     spec = json.loads(Path(spec_path).read_text())

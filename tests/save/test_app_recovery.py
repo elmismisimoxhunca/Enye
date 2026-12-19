@@ -1,7 +1,9 @@
-"""End-to-end tests that run the real app under xvfb-run.
+"""End-to-end tests that run the real app through the shared harness.
 
-Each test runs Enye in its own process with private XDG dirs and
-GSETTINGS_BACKEND=memory; nothing touches the user's files or settings.
+Each test runs Enye in its own process (the ``start_app`` fixture,
+tests/save/conftest.py) on the private Xvfb + D-Bus of the test session,
+with a temporary HOME/XDG profile and GSETTINGS_BACKEND=memory; nothing
+touches the user's files or settings.
 """
 import json
 import os
@@ -44,29 +46,18 @@ def wait_for(pred, timeout=15):
 '''
 
 
-def kill_and_wait_dead(pid):
-    os.kill(pid, signal.SIGKILL)
-    for _ in range(100):
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return
-        # zombie of xvfb-run's shell: check state
-        try:
-            with open(f"/proc/{pid}/stat") as f:
-                if f.read().split()[2] == "Z":
-                    return
-        except FileNotFoundError:
-            return
-        time.sleep(0.05)
-    raise AssertionError("process did not die")
+def kill_and_wait_dead(run, pid):
+    """SIGKILL the editor (no chance to clean up) and wait until it is gone."""
+    assert pid == run.pid
+    run.send(signal.SIGKILL)
+    assert run.wait_exit(10) == -signal.SIGKILL, "process did not die"
 
 
-def store_for(env):
-    return RecoveryStore(os.path.join(env["XDG_DATA_HOME"], "enye", "recovery"))
+def store_for(home):
+    return RecoveryStore(os.path.join(home / "data", "enye", "recovery"))
 
 
-def test_kill_untitled_then_offered_at_startup(start_app, app_env):
+def test_kill_untitled_then_offered_at_startup(start_app, app_home):
     run = start_app(COMMON + r'''
 def steps(app, out):
     w = win(app)
@@ -81,9 +72,9 @@ def steps(app, out):
     yield None   # keep running until killed
 ''')
     event = run.read_until(lambda e: e.get("event") == "recovered")
-    kill_and_wait_dead(event["pid"])
+    kill_and_wait_dead(run, event["pid"])
 
-    store = store_for(app_env)
+    store = store_for(app_home)
     entry = store.read(event["doc_id"])
     assert entry is not None and entry.original_path is None
     assert store.load_text(entry) == "Una novela que nunca guardé.\n"
@@ -113,7 +104,7 @@ def steps(app, out):
     run2.read_until(lambda e: e.get("event") == "done")
 
 
-def test_kill_with_file_then_prompt_and_restore(start_app, app_env, tmp_path):
+def test_kill_with_file_then_prompt_and_restore(start_app, app_home, tmp_path):
     novel = tmp_path / "novel.md"
     novel.write_text("Capítulo 1\n")
     os.utime(novel, (time.time() - 60, time.time() - 60))
@@ -130,11 +121,11 @@ def steps(app, out):
     yield None
 ''', novel)
     event = run.read_until(lambda e: e.get("event") == "recovered")
-    kill_and_wait_dead(event["pid"])
+    kill_and_wait_dead(run, event["pid"])
     assert novel.read_text() == "Capítulo 1\n"      # real file untouched
-    entry = store_for(app_env).entry_for_path(str(novel))
+    entry = store_for(app_home).entry_for_path(str(novel))
     assert entry.original_path == str(novel)
-    assert store_for(app_env).load_text(entry) == \
+    assert store_for(app_home).load_text(entry) == \
         "Capítulo 1\nPárrafo nuevo sin guardar.\n"
 
     run2 = start_app(COMMON + r'''
@@ -181,11 +172,11 @@ def steps(app, out):
     ("older", False),           # copy older than the file (file changed later)
     ("newer", True),            # copy newer and different
 ])
-def test_prompt_only_when_needed(start_app, app_env, tmp_path, case,
+def test_prompt_only_when_needed(start_app, app_home, tmp_path, case,
                                  expect_prompt):
     novel = tmp_path / "novel.md"
     novel.write_text("file text\n")
-    store = store_for(app_env)
+    store = store_for(app_home)
     now = time.time()
     os.utime(novel, (now - 100, now - 100))
     if case == "same":
@@ -214,11 +205,11 @@ def test_prompt_only_when_needed(start_app, app_env, tmp_path, case,
         assert entry is not None                   # untouched until answered
 
 
-def test_keep_for_later_and_discard(start_app, app_env, tmp_path):
+def test_keep_for_later_and_discard(start_app, app_home, tmp_path):
     novel = tmp_path / "novel.md"
     novel.write_text("file text\n")
     os.utime(novel, (time.time() - 100, time.time() - 100))
-    store = store_for(app_env)
+    store = store_for(app_home)
     doc_id = store.doc_id_for_path(str(novel))
     store.write(doc_id, "crash edits\n", str(novel))
     script = COMMON + r'''
@@ -247,7 +238,7 @@ def steps(app, out):
     assert novel.read_text() == "file text\n"
 
 
-def test_save_in_app_atomic_symlink_mode_crlf(start_app, app_env, tmp_path):
+def test_save_in_app_atomic_symlink_mode_crlf(start_app, app_home, tmp_path):
     real_dir = tmp_path / "real"
     real_dir.mkdir()
     real = real_dir / "novel.md"
@@ -279,7 +270,7 @@ def steps(app, out):
     assert [n for n in os.listdir(real_dir) if n.endswith(".enye-tmp")] == []
 
 
-def test_save_failure_keeps_original_and_dirty(start_app, app_env, tmp_path):
+def test_save_failure_keeps_original_and_dirty(start_app, app_home, tmp_path):
     sub = tmp_path / "ro"
     sub.mkdir()
     novel = sub / "novel.md"
@@ -308,7 +299,7 @@ def steps(app, out):
     assert ev["text"] == "keep me\nmore\n"
 
 
-def test_close_with_unsaved_changes_prompts(start_app, app_env, tmp_path):
+def test_close_with_unsaved_changes_prompts(start_app, app_home, tmp_path):
     novel = tmp_path / "novel.md"
     novel.write_text("file text\n")
     run = start_app(COMMON + r'''
@@ -329,17 +320,17 @@ def steps(app, out):
     assert ev["dialog"]["body"].startswith("“novel.md” contains unsaved")
     assert ev["visible"] is True
     assert run.proc.wait(timeout=20) == 0
-    store = store_for(app_env)
+    store = store_for(app_home)
     assert novel.read_text() == "file text\n"
     assert store.entry_for_path(str(novel)) is None
     snaps = store.list_snapshots(store.doc_id_for_path(str(novel)))
     assert [open(p).read() for p in snaps] == ["file text\nunsaved\n"]
 
 
-def test_legacy_state_snapshots_ignored(start_app, app_env):
+def test_legacy_state_snapshots_ignored(start_app, app_home):
     """Upstream read GLib.get_user_state_dir()/snapshots, shared by all
     native apps, and opened (then deleted) every file there."""
-    legacy = os.path.join(app_env["XDG_STATE_HOME"], "snapshots")
+    legacy = os.path.join(app_home / "state", "snapshots")
     os.makedirs(legacy)
     foreign = os.path.join(legacy, "0123456789abcdef")
     with open(foreign, "w") as handle:
@@ -367,7 +358,7 @@ PARAGRAPHS = {
 
 @pytest.mark.parametrize("kind,spellcheck", [
     ("prose", True), ("lorem", True), ("lorem", False)])
-def test_recovery_write_timing_1mb(start_app, app_env, kind, spellcheck):
+def test_recovery_write_timing_1mb(start_app, app_home, kind, spellcheck):
     run = start_app(COMMON + r'''
 PARA = %r
 SPELLCHECK = %r
@@ -408,11 +399,11 @@ def steps(app, out):
         assert sorted(ev["main"])[3] < 0.010   # median under 10 ms
 
 
-def test_open_both(start_app, app_env, tmp_path):
+def test_open_both(start_app, app_home, tmp_path):
     novel = tmp_path / "novel.md"
     novel.write_text("file text\n")
     os.utime(novel, (time.time() - 100, time.time() - 100))
-    store = store_for(app_env)
+    store = store_for(app_home)
     doc_id = store.doc_id_for_path(str(novel))
     store.write(doc_id, "crash edits\n", str(novel))
     run = start_app(COMMON + r'''

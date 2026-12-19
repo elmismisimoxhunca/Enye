@@ -72,3 +72,65 @@ def _running(pid):
         return procfs.stat(pid)["state"] != "Z"
     except (OSError, ValueError, IndexError):
         return False
+
+
+def _fake_pci(root, devices):
+    """devices: {address: (class, runtime_status or None)}"""
+    for dev, (cls, status) in devices.items():
+        d = root / dev
+        (d / "power").mkdir(parents=True)
+        (d / "class").write_text(cls + "\n")
+        if status is not None:
+            (d / "power" / "runtime_status").write_text(status + "\n")
+
+
+def test_gpu_runtime_states(tmp_path):
+    _fake_pci(tmp_path, {"0000:01:00.0": ("0x030000", "suspended"),
+                         "0000:05:00.0": ("0x030000", "active"),
+                         "0000:00:14.0": ("0x0c0330", "active"),     # USB: not a GPU
+                         "0000:02:00.0": ("0x030200", None)})        # no runtime PM
+    assert procfs.gpu_runtime_states(str(tmp_path)) == {
+        "0000:01:00.0": "suspended", "0000:05:00.0": "active"}
+    assert procfs.gpu_runtime_states(str(tmp_path / "missing")) == {}
+    assert procfs.wait_for_suspended_gpu(1, str(tmp_path)) == "0000:01:00.0"
+
+
+def test_wait_for_suspended_gpu_gives_up(tmp_path):
+    import time
+    _fake_pci(tmp_path / "one", {"0000:05:00.0": ("0x030000", "active")})
+    assert procfs.wait_for_suspended_gpu(5, str(tmp_path / "one")) is None   # single GPU
+    _fake_pci(tmp_path / "two", {"0000:01:00.0": ("0x030000", "active"),
+                                 "0000:05:00.0": ("0x030000", "active")})
+    t0 = time.monotonic()
+    assert procfs.wait_for_suspended_gpu(0.3, str(tmp_path / "two"), poll=0.05) is None
+    assert time.monotonic() - t0 < 3
+
+
+def _blocked_in_sleep():
+    import time
+    time.sleep(0.25)
+
+
+def test_early_probe_sees_main_thread_blocked_with_stack():
+    """The startup probe (agent._EarlyProbe) reports a main thread stuck in
+    one system call, with the syscall, its duration and the Python stack;
+    short calls are not reported."""
+    import time
+    from enye_harness import agent
+    probe = agent._EarlyProbe()
+    probe.start()
+    try:
+        time.sleep(0.005)
+        _blocked_in_sleep()
+        time.sleep(0.05)
+    finally:
+        probe.stop()
+    long = [b for b in probe.blocked if b["duration_ms"] >= 150]
+    assert len(long) == 1, probe.blocked
+    b = long[0]
+    assert 150 <= b["duration_ms"] < 1000
+    assert b["syscall"] == "clock_nanosleep"
+    assert any("_blocked_in_sleep" in line for line in b["stack"]), b["stack"]
+    assert all(x["duration_ms"] >= agent._EarlyProbe.MIN_MS for x in probe.blocked)
+    probe.window_ms = 0
+    assert probe.before_window() == []

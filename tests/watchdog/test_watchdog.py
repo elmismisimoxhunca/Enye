@@ -1,9 +1,12 @@
 """Stall recorder and thread/subprocess hygiene tests.
 
-Run:  python3 -m unittest discover -s tests/watchdog -v
-The application tests build Enye into a private prefix and run it under
-dbus-run-session + xvfb-run (see harness.py); nothing touches the desktop.
-Set ENYE_SKIP_APP_TESTS=1 to run only the in-process unit tests.
+Run:  scripts/run-tests stress   (or: pytest tests/watchdog)
+The unit tests run in-process (``python3 -m unittest`` still runs them).
+The application tests (TestInApp) run scenarios from scenarios_watchdog.py
+inside the real editor through the shared harness (tests/harness): its own
+process on the private Xvfb + D-Bus of the test session, temporary HOME/XDG
+dirs and in-memory settings; nothing touches the desktop.
+Set ENYE_SKIP_APP_TESTS=1 to skip them.
 """
 
 import json
@@ -25,12 +28,10 @@ except ImportError:  # plain `python3 -m unittest` still works
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, SRC)
-sys.path.insert(0, HERE)
 
 from gi.repository import GLib  # noqa: E402
 
 from enye import child_processes, watchdog  # noqa: E402
-import harness  # noqa: E402
 
 APP_TESTS = os.environ.get("ENYE_SKIP_APP_TESTS") != "1"
 
@@ -243,149 +244,205 @@ def _alive(pid):
         return False
 
 
-@unittest.skipUnless(APP_TESTS, "ENYE_SKIP_APP_TESTS=1")
-@(pytest.mark.gui if pytest else (lambda c: c))
-@(pytest.mark.stress if pytest else (lambda c: c))
-class TestInApp(unittest.TestCase):
-    """Run scenarios from driver.py inside the real application."""
+def make_markdown(size_bytes, seed=1):
+    """A realistic markdown document of about ``size_bytes``: headings,
+    paragraphs with emphasis and links, lists, code blocks, tables, math."""
+    import random
+    rnd = random.Random(seed)
+    words = ("lorem ipsum dolor sit amet consectetur adipiscing elit sed do "
+             "eiusmod tempor incididunt ut labore et dolore magna aliqua enim "
+             "minim veniam quis nostrud exercitation ullamco laboris nisi").split()
+    out = []
+    size = 0
+    n = 0
+    while size < size_bytes:
+        n += 1
+        parts = ["## Section %d\n\n" % n]
+        for _ in range(3):
+            sentence = " ".join(rnd.choice(words) for _ in range(60))
+            parts.append(sentence.replace("dolor", "**dolor**")
+                         .replace("magna", "*magna*")
+                         .replace("veniam", "[veniam](https://example.org/%d)" % n)
+                         + "\n\n")
+        parts.append("".join("- item %d %s\n" % (i, rnd.choice(words)) for i in range(5)))
+        parts.append("\n```python\ndef f%d(x):\n    return x * %d\n```\n\n" % (n, n))
+        parts.append("| a | b | c |\n|---|---|---|\n| %d | %s | $x^%d$ |\n\n"
+                     % (n, rnd.choice(words), n % 9))
+        chunk = "".join(parts)
+        out.append(chunk)
+        size += len(chunk.encode())
+    return "# Big document\n\n" + "".join(out)
 
-    BIG = 1_000_000
 
-    @classmethod
-    def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="enye-wd-docs-")
-        cls.big = os.path.join(cls.tmp, "big.md")
-        cls.big_text = harness.make_markdown(cls.BIG)
-        with open(cls.big, "w") as f:
-            f.write(cls.big_text)
-        cls.small = os.path.join(cls.tmp, "small.md")
-        with open(cls.small, "w") as f:
-            f.write(harness.make_markdown(20_000))
-        cls.min_big = len(cls.big_text) - 10
+if pytest is not None:
 
-    def test_induced_stall_in_app(self):
-        r = harness.run("induced_sleep")
-        events = r["events"]
-        starts = [e for e in events if e["event"] == "stall-start"]
-        self.assertEqual(len(starts), 1, describe(events))
-        self.assertTrue(any("induced_stall_marker" in l for l in starts[0]["stack"]))
-        ends = [e for e in events if e["event"] == "stall-end"]
-        self.assertTrue(450 <= ends[0]["duration_ms"] < 800, describe(events))
+    def _scen(name):
+        """'tests/watchdog/scenarios_watchdog.py:<name>' (loaded in the editor)."""
+        return os.path.join(HERE, "scenarios_watchdog.py") + ":" + name
 
-    def test_typing_no_false_positives_and_overhead(self):
-        on = harness.run("idle_and_typing", [self.small], params={"idle_ms": 8000})
-        off = harness.run("idle_and_typing", [self.small], params={"idle_ms": 8000},
-                          env={"ENYE_WATCHDOG": "0"})
-        print("\nidle CPU with/without recorder: %.2f%% / %.2f%%; typing: %.1f%% / %.1f%%"
-              % (on["idle_cpu_fraction"] * 100, off["idle_cpu_fraction"] * 100,
-                 on["typing_cpu_fraction"] * 100, off["typing_cpu_fraction"] * 100))
-        self.assertEqual(stalls(on["events"]), [], describe(on["events"]))
-        self.assertGreater(on["beats_per_s"], 15)
-        # Noise on a shared machine is larger than the recorder's cost; this
-        # only catches a gross regression.
-        self.assertLess(on["idle_cpu_fraction"] - off["idle_cpu_fraction"], 0.02)
+    class Docs:
+        BIG = 1_000_000
 
-    def test_preview_big_document_no_stalls(self):
-        # Spell checking is off: libspelling 0.4.8 stalls the main loop for
-        # ~1 s on a 1 MB document by itself, unrelated to the preview (a
-        # GTask completion in libspelling, g_object_unref; seen with
-        # ENYE_STALL_PY_SPY).
-        r = harness.run("preview_big", [self.big],
-                        params={"min_chars": self.min_big, "toggles": 20,
-                                "settings": {"spellcheck": False}}, timeout=900)
-        self.assertTrue(r["doc_loaded"])
-        self.assertTrue(r["rendered"], r)
-        self.assertTrue(r["rendered_after_toggles"], r)
-        print("\n1 MB preview: first render %.1f s" % r["first_render_s"])
-        for phase, events in r["phases"].items():
-            self.assertEqual(stalls(events), [], "%s:\n%s" % (phase, describe(events)))
-        # pandoc 3.1 rejects --math-method: every conversion failed (#694).
-        self.assertEqual(r["preview_errors"], [])
-        # Coalescing: at most the newest conversion is still running.
-        self.assertLessEqual(len(r["live_children"]), 1)
+        def __init__(self, root):
+            self.tmp = str(root)
+            self.big = os.path.join(self.tmp, "big.md")
+            self.big_text = make_markdown(self.BIG)
+            with open(self.big, "w") as f:
+                f.write(self.big_text)
+            self.small = os.path.join(self.tmp, "small.md")
+            with open(self.small, "w") as f:
+                f.write(make_markdown(20_000))
+            self.min_big = len(self.big_text) - 10
 
-    def test_export_does_not_block(self):
-        out = os.path.join(self.tmp, "out.html")
-        r = harness.run("export_big", [self.big],
-                        params={"min_chars": self.min_big, "output": out,
-                                "to": "html5", "args": ["--standalone", "--toc"],
-                                "settings": {"spellcheck": False}},
-                        timeout=900)
-        self.assertEqual(r["done"], {"ok": True}, r)
-        self.assertLess(r["export_call_s"], 0.1)
-        self.assertGreater(r["typed_during_export"], 0)
-        self.assertEqual(stalls(r["events"]), [], describe(r["events"]))
-        self.assertGreater(os.path.getsize(out), self.BIG)
-        print("\n1 MB export: %.1f s, %d keystrokes typed meanwhile"
-              % (r["export_s"], r["typed_during_export"]))
+    @pytest.fixture(scope="module")
+    def docs(tmp_path_factory):
+        return Docs(tmp_path_factory.mktemp("watchdog-docs"))
 
-    def test_preview_web_process_hang(self):
-        r = harness.run("preview_hang", [self.small],
-                        params={"min_chars": 19000, "load_timeout": 3})
-        self.assertTrue(r["rendered"], r)
-        self.assertTrue(r["web_processes"], "no WebKit web process found")
-        self.assertTrue(r["error_page_shown"], r)
-        self.assertEqual(stalls(r["hang_events"]), [], describe(r["hang_events"]))
-        self.assertTrue(r["rendered_after_retry"], r)
-        self.assertEqual(stalls(r["retry_events"]), [], describe(r["retry_events"]))
+    def _ok(res):
+        assert res.ok, res.describe() + "\n" + res.stderr[-3000:]
+        return res.custom
 
-    def test_recents_popover_fast(self):
-        # Upstream #592. 3000 recent markdown files, half of them missing.
-        r = harness.run("recents", params={"recents": 3000,
-                                           "docs": os.path.join(self.tmp, "recents")})
-        self.assertEqual(stalls(r["popup_events"]), [], describe(r["popup_events"]))
-        self.assertEqual(stalls(r["changed_events"]), [], describe(r["changed_events"]))
-        self.assertLessEqual(r["rows"], 100)
-        self.assertGreater(r["rows"], 0)
-        # Missing files are hidden, not deleted from the user's recent list.
-        # (GtkRecentManager itself keeps at most 1000 items when it saves.)
-        self.assertGreaterEqual(r["items_after"], min(r["items_before"], 1000))
+    @pytest.mark.skipif(not APP_TESTS, reason="ENYE_SKIP_APP_TESTS=1")
+    @pytest.mark.gui
+    @pytest.mark.stress
+    class TestInApp:
+        """Run scenarios from scenarios_watchdog.py inside the real application."""
 
-    WRAPPERS = ("dbus-run-session", "dbus-daemon", "xvfb-run", "Xvfb", "sh")
+        def test_induced_stall_in_app(self, editor):
+            r = _ok(editor.run(_scen("induced_sleep"), settle_s=0.5))
+            events = r["events"]
+            starts = [e for e in events if e["event"] == "stall-start"]
+            assert len(starts) == 1, describe(events)
+            assert any("induced_stall_marker" in line for line in starts[0]["stack"])
+            ends = [e for e in events if e["event"] == "stall-end"]
+            assert 450 <= ends[0]["duration_ms"] < 800, describe(events)
 
-    def _children_die(self, how, python_workers=False):
-        out = os.path.join(self.tmp, "held.html")
-        app = harness.AppRun("hold_children", [self.big],
-                             params={"min_chars": self.min_big, "output": out,
-                                     "mode": how}).start()
-        try:
-            ready = app.wait_ready(300)
-            self.assertTrue(ready["children"], "no pandoc running at kill time")
-            names = {name for _pid, name in app.tagged_processes()}
-            self.assertIn("pandoc", names)
-            self.assertTrue(any(n.startswith("WebKit") for n in names), names)
-            if how == "quit":
-                app.proc.wait(60)
-            else:
-                os.kill(ready["pid"], signal.SIGKILL if how == "kill" else signal.SIGTERM)
-            deadline = time.monotonic() + 10
-            left = app.tagged_processes()
-            while time.monotonic() < deadline:
-                # Only the app's descendants: ignore the test wrappers
-                # (dbus-run-session, xvfb-run, Xvfb, dbus-daemon).
-                left = [(p, n) for p, n in app.tagged_processes()
-                        if n not in self.WRAPPERS
-                        and (python_workers or p == ready["pid"] or n != "python3")]
-                if not left:
-                    break
-                time.sleep(0.2)
-            self.assertEqual(left, [], "processes outlived the app (%s)" % how)
-        finally:
-            app.cleanup()
+        def test_typing_no_false_positives_and_overhead(self, editor, docs):
+            on = _ok(editor.run(_scen("idle_and_typing"), docs.small, settle_s=0.5,
+                                params={"idle_s": 8}))
+            off = _ok(editor.run(_scen("idle_and_typing"), docs.small, settle_s=0.5,
+                                 params={"idle_s": 8}, env={"ENYE_WATCHDOG": "0"}))
+            print("\nidle CPU with/without recorder: %.2f%% / %.2f%%; typing: %.1f%% / %.1f%%"
+                  % (on["idle_cpu_fraction"] * 100, off["idle_cpu_fraction"] * 100,
+                     on["typing_cpu_fraction"] * 100, off["typing_cpu_fraction"] * 100))
+            assert stalls(on["events"]) == [], describe(on["events"])
+            assert on["beats_per_s"] > 15
+            assert off["recorder_events_total"] is None      # really disabled
+            # Noise on a shared machine is larger than the recorder's cost; this
+            # only catches a gross regression.
+            assert on["idle_cpu_fraction"] - off["idle_cpu_fraction"] < 0.02
 
-    def test_no_orphans_after_sigkill(self):
-        self._children_die("kill")
+        def test_preview_big_document_no_stalls(self, editor, docs):
+            # Spell checking is off: libspelling 0.4.8 stalls the main loop for
+            # ~1 s on a 1 MB document by itself, unrelated to the preview (a
+            # GTask completion in libspelling, g_object_unref; seen with
+            # ENYE_STALL_PY_SPY).
+            r = _ok(editor.run(_scen("preview_big"), docs.big, settle_s=0.5, timeout=900,
+                               params={"min_chars": docs.min_big, "toggles": 20},
+                               settings={"spellcheck": False}))
+            assert r["doc_loaded"]
+            assert r["rendered"], r
+            assert r["rendered_after_toggles"], r
+            print("\n1 MB preview: first render %.1f s" % r["first_render_s"])
+            for phase, events in r["phases"].items():
+                assert stalls(events) == [], "%s:\n%s" % (phase, describe(events))
+            # pandoc 3.1 rejects --math-method: every conversion failed (#694).
+            assert r["preview_errors"] == []
+            # Coalescing: at most the newest conversion is still running.
+            assert len(r["live_children"]) <= 1
 
-    def test_no_orphans_after_sigterm(self):
-        self._children_die("term")
+        def test_export_does_not_block(self, editor, docs):
+            out = os.path.join(docs.tmp, "out.html")
+            r = _ok(editor.run(_scen("export_big"), docs.big, settle_s=0.5, timeout=900,
+                               params={"min_chars": docs.min_big, "output": out,
+                                       "to": "html5", "args": ["--standalone", "--toc"]},
+                               settings={"spellcheck": False}))
+            assert r["done"] == {"ok": True}, r
+            assert r["export_call_s"] < 0.1
+            assert r["typed_during_export"] > 0
+            assert stalls(r["events"]) == [], describe(r["events"])
+            assert os.path.getsize(out) > docs.BIG
+            print("\n1 MB export: %.1f s, %d keystrokes typed meanwhile"
+                  % (r["export_s"], r["typed_during_export"]))
 
-    def test_no_orphans_after_quit(self):
-        self._children_die("quit", python_workers=True)
+        def test_preview_web_process_hang(self, editor, docs):
+            r = _ok(editor.run(_scen("preview_hang"), docs.small, settle_s=0.5,
+                               params={"min_chars": 19000, "load_timeout": 3}))
+            assert r["rendered"], r
+            assert r["web_processes"], "no WebKit web process found"
+            assert r["error_page_shown"], r
+            assert stalls(r["hang_events"]) == [], describe(r["hang_events"])
+            assert r["rendered_after_retry"], r
+            assert stalls(r["retry_events"]) == [], describe(r["retry_events"])
 
-    def test_no_orphan_python_workers_after_sigkill(self):
-        # Enye has no multiprocessing workers any more (stats and markup run
-        # in threads/the main loop), so nothing may survive a SIGKILL.
-        self._children_die("kill", python_workers=True)
+        def test_recents_popover_fast(self, editor, docs):
+            # Upstream #592. 3000 recent markdown files, half of them missing,
+            # in the run's private XDG_DATA_HOME.
+            import importlib.util
+            spec = importlib.util.spec_from_file_location(
+                "_scenarios_watchdog", os.path.join(HERE, "scenarios_watchdog.py"))
+            scen = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(scen)
+            home = editor.new_home()
+            recent_docs = os.path.join(docs.tmp, "recents")
+            scen.write_recents(3000, str(home / "data"), recent_docs)
+            r = _ok(editor.run(_scen("recents"), home=home, settle_s=0.5,
+                               params={"docs": recent_docs}))
+            assert stalls(r["popup_events"]) == [], describe(r["popup_events"])
+            assert stalls(r["changed_events"]) == [], describe(r["changed_events"])
+            assert r["rows"] <= 100
+            assert r["rows"] > 0
+            # Missing files are hidden, not deleted from the user's recent list.
+            # (GtkRecentManager itself keeps at most 1000 items when it saves.)
+            assert r["items_after"] >= min(r["items_before"], 1000)
+
+        def _children_die(self, editor, docs, how, python_workers=False):
+            out = os.path.join(docs.tmp, "held-%s.html" % how)
+            run = editor.start(_scen("hold_children"), docs.big, settle_s=0.5,
+                               params={"min_chars": docs.min_big, "output": out,
+                                       "mode": how})
+            try:
+                ready = run.read_until(lambda e: e.get("event") == "ready", timeout=300)
+                assert ready["children"], "no pandoc running at kill time"
+                assert ready["pid"] == run.pid
+                names = {p["comm"] for p in run.survivors()}
+                assert "pandoc" in names, names
+                assert any(n.startswith("WebKit") for n in names), names
+                if how == "quit":
+                    assert run.wait_exit(60) is not None, "the editor did not quit"
+                else:
+                    run.send(signal.SIGKILL if how == "kill" else signal.SIGTERM)
+
+                def leftovers():
+                    # Every live process of the run (found by its tag, its
+                    # process tree or its session), the editor included.
+                    left = [(p["pid"], p["comm"]) for p in run.survivors()
+                            if python_workers or p["comm"] != "python3"]
+                    if run.proc.poll() is None:
+                        left.append((run.pid, "editor"))
+                    return left
+                deadline = time.monotonic() + 10
+                left = leftovers()
+                while left and time.monotonic() < deadline:
+                    time.sleep(0.2)
+                    left = leftovers()
+                assert left == [], "processes outlived the app (%s)" % how
+            finally:
+                run.kill_all()
+
+        def test_no_orphans_after_sigkill(self, editor, docs):
+            self._children_die(editor, docs, "kill")
+
+        def test_no_orphans_after_sigterm(self, editor, docs):
+            self._children_die(editor, docs, "term")
+
+        def test_no_orphans_after_quit(self, editor, docs):
+            self._children_die(editor, docs, "quit", python_workers=True)
+
+        def test_no_orphan_python_workers_after_sigkill(self, editor, docs):
+            # Enye has no multiprocessing workers any more (stats and markup run
+            # in threads/the main loop), so nothing may survive a SIGKILL.
+            self._children_die(editor, docs, "kill", python_workers=True)
 
 
 if __name__ == "__main__":

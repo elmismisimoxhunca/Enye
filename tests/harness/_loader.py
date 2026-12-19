@@ -1,9 +1,8 @@
 """Import this harness as the package ``enye_harness``.
 
-The directory is called ``harness``, but other suites have their own
-``harness.py`` modules (tests/watchdog, tests/startup) and a ``corpus.py``
-(tests/stats); importing ours as ``harness``/``corpus`` would shadow them in
-``sys.modules``. Everything therefore loads it under a unique name:
+The directory is called ``harness``, a name too generic for
+``sys.modules`` (and tests/stats has its own ``corpus.py``); importing ours
+as ``harness``/``corpus`` could shadow or be shadowed by other modules. Everything therefore loads it under a unique name:
 
     sys.path.insert(0, "<repo>/tests/harness"); from _loader import load
     enye_harness = load()

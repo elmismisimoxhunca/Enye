@@ -41,3 +41,15 @@ def steps(app, out):
     buf.insert(buf.get_end_iter(), "fin")
     out(event="typed", tail=w.textview.get_text()[-3:])
     yield 0.2
+
+
+def report_env_and_settings(s):
+    """What the run's environment and GSettings look like inside the editor."""
+    import os
+    yield 0.05
+    s.record("env", {k: os.environ.get(k) for k in s.params.get("env_keys", [])})
+    settings = s.app.get_active_window().settings if hasattr(
+        s.app.get_active_window(), "settings") else None
+    if settings is not None:
+        s.record("settings", {k: settings.get_value(k).unpack()
+                              for k in s.params.get("setting_keys", [])})

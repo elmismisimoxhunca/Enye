@@ -1,4 +1,7 @@
-"""Test harness for the stall recorder / thread hygiene tests.
+"""LEGACY runner, kept only for tests/perf (tests/perf/harness.py subclasses
+AppRun). The watchdog tests no longer use it: they run through the shared
+harness (tests/harness). Delete this file and driver.py when tests/perf
+moves to enye_harness.
 
 Builds Enye from this source tree into a private prefix (meson + ninja,
 incremental), and runs a scenario from driver.py inside the real application
@@ -203,41 +206,3 @@ def tagged_processes(tag):
         if state != "Z":
             found.append((int(pid), name))
     return found
-
-
-def run(scenario, files=(), env=None, params=None, timeout=300):
-    app = AppRun(scenario, files, env, params).start()
-    try:
-        return app.wait(timeout)
-    finally:
-        app.cleanup()
-
-
-def make_markdown(size_bytes, seed=1):
-    """A realistic markdown document of about ``size_bytes``: headings,
-    paragraphs with emphasis and links, lists, code blocks, tables, math."""
-    import random
-    rnd = random.Random(seed)
-    words = ("lorem ipsum dolor sit amet consectetur adipiscing elit sed do "
-             "eiusmod tempor incididunt ut labore et dolore magna aliqua enim "
-             "minim veniam quis nostrud exercitation ullamco laboris nisi").split()
-    out = []
-    size = 0
-    n = 0
-    while size < size_bytes:
-        n += 1
-        parts = ["## Section %d\n\n" % n]
-        for _ in range(3):
-            sentence = " ".join(rnd.choice(words) for _ in range(60))
-            parts.append(sentence.replace("dolor", "**dolor**")
-                         .replace("magna", "*magna*")
-                         .replace("veniam", "[veniam](https://example.org/%d)" % n)
-                         + "\n\n")
-        parts.append("".join("- item %d %s\n" % (i, rnd.choice(words)) for i in range(5)))
-        parts.append("\n```python\ndef f%d(x):\n    return x * %d\n```\n\n" % (n, n))
-        parts.append("| a | b | c |\n|---|---|---|\n| %d | %s | $x^%d$ |\n\n"
-                     % (n, rnd.choice(words), n % 9))
-        chunk = "".join(parts)
-        out.append(chunk)
-        size += len(chunk.encode())
-    return "# Big document\n\n" + "".join(out)
