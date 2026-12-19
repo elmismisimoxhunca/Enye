@@ -30,11 +30,10 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label" translatable="yes">Apostrophe needs the TeXLive extension
+                <property name="label" translatable="yes">Enye needs TeXLive
 in order to export PDF or LaTeX files.
 
-Install it from Apostrophe&apos;s page in Software
-or by running the following command in a terminal:</property>
+Install it from your distribution repositories.</property>
                 <property name="use-markup">1</property>
                 <property name="justify">center</property>
                 <property name="wrap">1</property>
@@ -42,7 +41,8 @@ or by running the following command in a terminal:</property>
             </child>
             <child>
               <object class="GtkEntry" id="command">
-                <property name="text">flatpak install org.gnome.gitlab.somas.Apostrophe.Plugin.TexLive</property>
+                <property name="text"></property>
+                <property name="visible">0</property>
                 <property name="editable">0</property>
                 <property name="max-width-chars">48</property>
               </object>
@@ -51,6 +51,7 @@ or by running the following command in a terminal:</property>
               <object class="GtkButton">
                 <property name="halign">center</property>
                 <property name="label" translatable="yes">Copy to Clipboard</property>
+                <property name="visible">0</property>
                 <signal name="clicked" handler="copy" swapped="no"/>
               </object>
             </child>
@@ -84,7 +85,7 @@ or by running the following command in a terminal:</property>
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label" translatable="yes">Apostrophe needs TeXLive
+                <property name="label" translatable="yes">Enye needs TeXLive
 in order to export PDF or LaTeX files.
 
 Install it from your distribution repositories.</property>

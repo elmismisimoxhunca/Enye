@@ -14,3 +14,6 @@ option(
 option('app_id', type: 'string', value: 'app.enye.Enye')
 # User-visible application name.
 option('app_name', type: 'string', value: 'Enye')
+# Optional links shown in the About dialog (empty = no link).
+option('website', type: 'string', value: '')
+option('issue_url', type: 'string', value: '')

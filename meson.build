@@ -80,6 +80,8 @@ conf.set('NAME_SUFFIX', name_suffix)
 conf.set('GETTEXT_PACKAGE', gettext_package)
 conf.set('APP_ID', application_id)
 conf.set('APP_NAME', get_option('app_name'))
+conf.set('WEBSITE', get_option('website'))
+conf.set('ISSUE_URL', get_option('issue_url'))
 conf.set('RESOURCE_PREFIX', resource_prefix)
 
 configure_file(
