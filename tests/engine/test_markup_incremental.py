@@ -133,6 +133,27 @@ def fixed_cases():
     check(ok, 'text right after a rule turns it into a setext underline/no rule')
     ok, _ = edited('a\n\n---\nb', ('ins', 7, '\n'))
     check(ok, 'a blank line after --- makes it a rule')
+    # A paused task must not resume with a stale state after a newer task
+    # restyled across its line (fuzz seed 77020: '~~' / '- ' / '- ').
+    view, buffer, handler = common.make_view()
+    handler.BUDGET_S = 0.0           # pause after every unit
+    buffer.set_text('~~\nxxxx\nyyyy')
+    common.drain(handler)
+    buffer.insert(buffer.get_iter_at_offset(4), 'zz')   # edit line 1: task from line 0
+    ctx = GLib.MainContext.default()
+    ctx.iteration(False)                                 # one unit, pauses at line 1
+    start = buffer.get_iter_at_line(2)[1]
+    end = start.copy(); end.forward_to_line_end()
+    buffer.delete(start, end); buffer.insert(start, '- ')
+    start = buffer.get_iter_at_line(1)[1]
+    end = start.copy(); end.forward_to_line_end()
+    buffer.delete(start, end); buffer.insert(start, '- ')
+    ctx.iteration(False)
+    common.drain(handler)
+    now = buffer.get_text(*buffer.get_bounds(), True)
+    check(now == '~~\n- \n- ' and
+          common.dump_tags(buffer, handler) == common.reference_tags(now, buffer),
+          'paused task resumes from the newest styling (setext - / - case)')
     print(f'fixed cases: {"OK" if not FAILURES else f"{len(FAILURES)} failures"}', flush=True)
 
 

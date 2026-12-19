@@ -645,11 +645,17 @@ class MarkupHandler:
                 next_text = self._line_text(line + 1) if line + 1 < n_lines else None
 
             if deadline is not None and time.perf_counter() >= deadline:
-                # Pause: remember where we are and the state there.
+                # Pause: remember where we are. The state there goes into the
+                # line caches rather than the task, so that if a newer task
+                # restyles across this line first (e.g. makes it the
+                # underline of a setext header), resuming starts from that
+                # newer result instead of a stale carried state.
                 buffer = self.text_buffer
                 _, it = buffer.get_iter_at_line(line)
                 buffer.move_mark(task.start, it)
-                task.state = state
+                states[line] = state
+                ustart[line] = True
+                task.state = None
                 if end_line < line:
                     buffer.move_mark(task.end, it)
                 return False

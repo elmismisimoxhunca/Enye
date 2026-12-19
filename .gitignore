@@ -14,3 +14,4 @@ flatpak/*
 *.pyc
 __pycache__/
 .vscode/
+tests/perf/shim/*.so
