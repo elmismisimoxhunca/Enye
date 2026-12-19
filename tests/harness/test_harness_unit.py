@@ -4,8 +4,8 @@ import os
 import subprocess
 import sys
 
-from harness import procfs
-from harness.stats import percentile, slope, summarize
+from enye_harness import procfs
+from enye_harness.stats import percentile, slope, summarize
 
 
 def test_summarize():

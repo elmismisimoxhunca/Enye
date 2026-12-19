@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from hygiene import scenarios_hygiene
+from enye_harness import scenarios_hygiene
 
 pytestmark = [pytest.mark.gui, pytest.mark.hygiene]
 

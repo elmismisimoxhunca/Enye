@@ -59,6 +59,18 @@ def find_python():
     return str(py)
 
 
+def suites():
+    """(name, [paths]) per test directory, plus the top-level test files."""
+    tests = ROOT / "tests"
+    top = sorted(str(p) for p in tests.glob("test_*.py"))
+    out = [("top", top)] if top else []
+    for d in sorted(p for p in tests.iterdir() if p.is_dir()):
+        if d.name in ("engine", "__pycache__", "baselines") or not any(d.glob("test_*.py")):
+            continue
+        out.append((d.name, [str(d)]))
+    return out
+
+
 def main(argv):
     tier = "quick"
     if argv and argv[0] in TIERS:
@@ -91,20 +103,26 @@ def main(argv):
     if results.exists():
         shutil.rmtree(results)
     py = find_python()
-    cmd = [py, "-m", "pytest", str(ROOT / "tests"), *TIERS[tier],
-           f"--results-dir={results}", *extra]
-    if tier in ("full", "long"):
-        cmd.append("--durations=15")
-    print(f"== Enye tests: tier '{tier}'\n   {' '.join(cmd)}", flush=True)
     t0 = time.time()
-    rc = subprocess.call(cmd, cwd=ROOT)
-    steps = [("pytest", rc)]
+    steps = []
+    # Each suite runs in its own pytest process: suites import modules with
+    # the same names (harness, corpus...) and some use GTK in-process, so
+    # sharing one interpreter makes them interfere.
+    for name, paths in suites():
+        cmd = [py, "-m", "pytest", *paths, *TIERS[tier],
+               f"--results-dir={results / name}", *extra]
+        if tier in ("full", "long"):
+            cmd.append("--durations=10")
+        print(f"\n== Enye tests: tier '{tier}', suite '{name}'\n   {' '.join(cmd)}", flush=True)
+        prc = subprocess.call(cmd, cwd=ROOT)
+        steps.append((name, 0 if prc == 5 else prc))   # 5: nothing selected
+    rc = max((c != 0 for _, c in steps), default=False) and 1 or 0
     script = ROOT / "tests" / "run-engine-tests.sh"
     if engine and script.exists():
         print(f"== styling-engine tests: {script}", flush=True)
         erc = subprocess.call([str(script)], cwd=ROOT)
         steps.append(("engine", erc))
-        rc = rc or erc
+        rc = rc or (erc != 0)
     status = ", ".join(f"{n} {'ok' if c == 0 else 'FAILED (%d)' % c}" for n, c in steps)
     print(f"== tier '{tier}' finished in {time.time() - t0:.0f} s: "
           f"{'PASSED' if rc == 0 else 'FAILED'} ({status}); results in {results}")

@@ -14,7 +14,7 @@ then reported, not enforced.
 
 import pytest
 
-from harness import scenarios
+from enye_harness import scenarios
 
 pytestmark = [pytest.mark.gui, pytest.mark.perf]
 

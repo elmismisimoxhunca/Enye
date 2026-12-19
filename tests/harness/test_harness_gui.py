@@ -3,7 +3,7 @@ hangs, scenario errors and hard timeouts, and must clean up after itself."""
 
 import pytest
 
-from harness import scenarios_selftest as st
+from enye_harness import scenarios_selftest as st
 
 pytestmark = pytest.mark.gui
 
@@ -42,7 +42,7 @@ def test_hang_is_detected_and_killed(editor, corpus):
 
 def _assert_all_dead(res):
     """Whatever the run left behind was killed by the runner."""
-    from harness import procfs
+    from enye_harness import procfs
     for p in res.seen_processes:
         assert not procfs.alive(p["pid"], p["starttime"]), p
 

@@ -29,10 +29,20 @@ import traceback
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))  # so "harness.x" imports work
 
-from harness import procfs  # noqa: E402
-from harness.stats import summarize  # noqa: E402
+
+def _load_enye_harness():
+    """Import tests/harness as ``enye_harness`` (see _loader.py)."""
+    spec = importlib.util.spec_from_file_location("_enye_harness_loader",
+                                                  HERE / "_loader.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.load()
+
+
+_eh = _load_enye_harness()
+procfs = _eh.procfs
+summarize = _eh.stats.summarize
 
 perf = time.perf_counter
 # Stack-dump request signal. Not SIGUSR1: WebKit (JSC) takes it over for GC.

@@ -14,7 +14,7 @@ Pass criteria:
 
 import pytest
 
-from harness import scenarios
+from enye_harness import scenarios
 
 RSS_MB_PER_MIN = 2.0
 

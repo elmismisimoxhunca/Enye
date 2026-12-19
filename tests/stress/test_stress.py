@@ -8,7 +8,7 @@ wait channels (e.g. pipe_write in both processes = pipe deadlock).
 
 import pytest
 
-from harness import scenarios
+from enye_harness import scenarios
 
 pytestmark = [pytest.mark.gui, pytest.mark.stress]
 

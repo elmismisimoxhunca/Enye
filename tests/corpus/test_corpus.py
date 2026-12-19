@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from corpus import generate as gen
+from enye_harness import corpus as gen
 
 CHECKSUMS = dict(line.split() for line in
                  (Path(__file__).parent / "CHECKSUMS").read_text().splitlines()

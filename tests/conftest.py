@@ -25,13 +25,26 @@ import pytest
 
 TESTS = Path(__file__).resolve().parent
 REPO_ROOT = TESTS.parent
-for p in (str(REPO_ROOT), str(TESTS)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+# The repository root (for "import enye" in unit tests). tests/ itself is
+# NOT put on sys.path: suites have their own harness.py/corpus.py modules.
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-from harness import Editor, Sandbox, targets  # noqa: E402
-from harness.environment import SandboxError  # noqa: E402
-from corpus import generate as corpus_gen  # noqa: E402
+
+def _load_enye_harness():
+    """Import tests/harness as ``enye_harness`` (see harness/_loader.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_enye_harness_loader",
+                                                  TESTS / "harness" / "_loader.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.load()
+
+
+_eh = _load_enye_harness()
+Editor, Sandbox, targets = _eh.Editor, _eh.Sandbox, _eh.targets
+SandboxError = _eh.environment.SandboxError
+corpus_gen = _eh.corpus
 
 
 # tests/engine/test_markup_incremental.py is a standalone script run by
@@ -40,7 +53,45 @@ from corpus import generate as corpus_gen  # noqa: E402
 collect_ignore_glob = [] if os.environ.get("ENYE_PREFIX") else ["engine/*"]
 
 
+# Variables exported to the pytest process itself, so suites that use GTK
+# in-process (tests/stats/test_gtk.py, tests/engine...) also run on the
+# private display/bus with private XDG dirs and in-memory settings, never on
+# the user's desktop. HOME is left alone (build caches live there).
+_INPROCESS_VARS = ("DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "GDK_BACKEND",
+                   "GSETTINGS_BACKEND", "XDG_DATA_HOME", "XDG_CONFIG_HOME",
+                   "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR",
+                   "GTK_A11Y", "NO_AT_BRIDGE", "GTK_USE_PORTAL", "GDK_DEBUG",
+                   "GIO_USE_VFS", "GIO_USE_VOLUME_MONITOR", "GSK_RENDERER",
+                   "GDK_DISABLE", "MESA_SHADER_CACHE_DIR")
+
+
+def _start_session_sandbox(config):
+    if _gui_missing():
+        return
+    try:
+        sb = Sandbox().start()
+    except SandboxError as e:
+        config._enye_sandbox_error = str(e)
+        return
+    config._enye_sandbox = sb
+    env = sb.base_env()
+    if not sb.real_display:
+        os.environ.pop("WAYLAND_DISPLAY", None)
+    for var in _INPROCESS_VARS:
+        if var in env:
+            os.environ[var] = env[var]
+        elif var in ("GSK_RENDERER", "GDK_DISABLE", "GDK_BACKEND"):
+            os.environ.pop(var, None)
+
+
+def pytest_unconfigure(config):
+    sb = getattr(config, "_enye_sandbox", None)
+    if sb is not None:
+        sb.close()
+
+
 def pytest_configure(config):
+    _start_session_sandbox(config)
     # tests/save/conftest.py looks for a meson build dir; point it at the
     # harness build of this tree so those tests don't skip.
     if os.environ.get("ENYE_BUILD_DIR") or not shutil.which("meson"):
@@ -161,13 +212,12 @@ def real_dirs_guard(request):
 # Fixtures
 # ---------------------------------------------------------------------------
 @pytest.fixture(scope="session")
-def sandbox():
-    try:
-        sb = Sandbox().start()
-    except SandboxError as e:
-        pytest.skip(f"cannot start sandbox: {e}")
-    yield sb
-    sb.close()
+def sandbox(request):
+    sb = getattr(request.config, "_enye_sandbox", None)
+    if sb is None:
+        pytest.skip("cannot start sandbox: "
+                    + getattr(request.config, "_enye_sandbox_error", "GUI tools missing"))
+    return sb
 
 
 @pytest.fixture(scope="session")

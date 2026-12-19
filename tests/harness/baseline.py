@@ -19,10 +19,15 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
 
-from harness import Editor, Sandbox, scenarios, targets  # noqa: E402
-from corpus import generate as corpus_gen  # noqa: E402
+import importlib.util  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("_enye_harness_loader", HERE / "_loader.py")
+_ldr = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_ldr)
+_eh = _ldr.load()
+Editor, Sandbox, scenarios, targets = _eh.Editor, _eh.Sandbox, _eh.scenarios, _eh.targets
+corpus_gen = _eh.corpus
 
 
 def scrub(text):

@@ -17,8 +17,16 @@ scripts/run-tests quick --target apostrophe-debian   # run against another edito
 scripts/run-tests quick -k harness -x         # extra arguments go to pytest
 ```
 
+Each suite directory (`tests/<suite>/`, plus the top-level `tests/test_*.py`)
+runs in its own pytest process, so suites that use GTK in-process or have
+modules with common names (`harness.py`, `corpus.py`) can't interfere.
 Results (one JSON per measured run plus `summary.md`) go to
-`build/test-results/<tier>/`. The terminal shows an "Enye measurements"
+`build/test-results/<tier>/<suite>/`.
+
+The pytest process itself also gets the private display, bus, XDG dirs and
+in-memory GSettings (from `tests/conftest.py`), so suites that create GTK
+widgets in-process never touch your desktop either. This harness is imported
+as `enye_harness` (never as `harness`; see `_loader.py`). The terminal shows an "Enye measurements"
 section with the numbers of every measured run.
 
 If `pytest` is not installed the runner creates a venv in

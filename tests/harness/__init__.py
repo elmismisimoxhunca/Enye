@@ -1,10 +1,11 @@
 """Enye test harness: drive the editor headlessly and measure it.
 
-See tests/harness/README.md.
+Imported as ``enye_harness`` (see _loader.py). See README.md.
 """
 
 from .environment import Sandbox
 from .runner import Editor, RunResult, Running, scenario_ref
-from . import targets
+from . import corpus, procfs, scenarios, stats, targets
 
-__all__ = ["Sandbox", "Editor", "RunResult", "Running", "scenario_ref", "targets"]
+__all__ = ["Sandbox", "Editor", "RunResult", "Running", "scenario_ref",
+           "targets", "corpus", "procfs", "scenarios", "stats"]
