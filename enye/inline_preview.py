@@ -16,7 +16,6 @@
 import os
 import regex as re
 import socket
-import threading
 from gettext import gettext as _
 from urllib.parse import unquote
 
@@ -26,7 +25,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version('WebKit', '6.0')
 from gi.repository import Gdk, GObject, GLib, Gtk, WebKit, Adw
 
-from enye import latex_to_PNG, markup_regex
+from enye import child_processes, latex_to_PNG, markup_regex
 from enye.settings import Settings
 
 
@@ -35,7 +34,7 @@ class DictAccessor:
                                re.MULTILINE)
     reDefinition = re.compile(br"^151(.*?)^\.", re.DOTALL + re.MULTILINE)
 
-    def __init__(self, host="dict.dict.org", port=2628, timeout=60):
+    def __init__(self, host="dict.dict.org", port=2628, timeout=10):
         self.socket = socket.create_connection((host, port), timeout)
         self.socket_file = self.socket.makefile("rb")
         self.login_response = self._read_response()
@@ -152,8 +151,19 @@ class DictAccessor:
 
 
 def get_dictionary(term):
-    da = DictAccessor()
-    output = da.get_definition("wn", term)
+    try:
+        da = DictAccessor()
+    except OSError:
+        return None     # offline, DNS failure or timeout
+    try:
+        output = da.get_definition("wn", term)
+    except OSError:
+        return None
+    finally:
+        try:
+            da.socket.close()
+        except OSError:
+            pass
     if output:
         output = output[0]
     else:
@@ -240,8 +250,9 @@ class InlinePreviewPopover(Gtk.Popover):
         self.stack.set_visible_child(self.empty)
 
     def set_not_found(self):
+        # Main thread only.
         self.is_loaded = True
-        GLib.idle_add(self.stack.set_visible_child, self.error)
+        self.stack.set_visible_child(self.error)
 
     def _on_popover_closed(self, *args, **kwargs):
         self.remove_preview()
@@ -266,6 +277,7 @@ class InlinePreview(GObject.Object):
         self.popover.connect("closed", self._on_popover_closed)
 
         self.current_match = None
+        self._cancel = None
 
         self.preview_fns = {
             markup_regex.MATH: self.get_view_for_math,
@@ -276,16 +288,35 @@ class InlinePreview(GObject.Object):
             re.compile(r"(?P<text>\w+)"): self.get_view_for_lexikon
         }
 
-    def get_view_for_math(self, match):
-        success, temp_result = self.latex_converter.generatepng(match.group("text"))
+    # The get_view_for_* methods run in a worker thread (see
+    # populate_popover). They must not touch GTK widgets or the text buffer:
+    # whatever they need from the main thread is passed in ``context``, and
+    # they hand their result back with self._finish(), which runs the
+    # *_finish method on the main thread only if the match is still current.
+
+    def _finish(self, match, fn, *args):
+        def deliver():
+            if match is self.current_match:
+                fn(*args)
+            return GLib.SOURCE_REMOVE
+        GLib.idle_add(deliver)
+
+    def get_view_for_math(self, match, context):
+        try:
+            success, temp_result = self.latex_converter.generatepng(
+                match.group("text"), context["cancel"])
+        except child_processes.Cancelled:
+            return
         if success:
-            result = Gdk.Texture.new_from_filename(temp_result.name)
+            try:
+                result = Gdk.Texture.new_from_filename(temp_result.name)
+            except GLib.Error as e:
+                success, result = False, e.message
             temp_result.close()
         else:
             result = temp_result
 
-        if match == self.current_match:
-            GLib.idle_add(self.get_view_for_math_finish, success, result)
+        self._finish(match, self.get_view_for_math_finish, success, result)
 
     def get_view_for_math_finish(self, success, result):
         if success:
@@ -299,7 +330,7 @@ class InlinePreview(GObject.Object):
             view.set_min_content_height(height)
             view.set_child(image)
         else:
-            if result == 2:
+            if result == latex_to_PNG.LatexToPNG.NOT_FOUND:
                 error = _("LaTeX not found")
             else:
                 error = _("Formula looks incorrect:")
@@ -309,13 +340,12 @@ class InlinePreview(GObject.Object):
         self.popover.preview = view
         return False
 
-    def get_view_for_image(self, match):
+    def get_view_for_image(self, match, context):
         path = match.group("url")
-        window = self.text_view.get_root()
-        basepath = window.current.base_path
+        basepath = context["base_path"]
 
         if path.startswith(("https://", "http://", "www.")):
-            self.get_view_for_link(match)
+            self.get_view_for_link(match, context)
             return
         if path.startswith(("file://")):
             path = path[7:]
@@ -323,12 +353,13 @@ class InlinePreview(GObject.Object):
             path = os.path.join(basepath, path)
         path = unquote(path)
 
-        if match == self.current_match:
-            try:
-                texture = Gdk.Texture.new_from_filename(path)
-                GLib.idle_add(self.get_view_for_image_finish, texture)
-            except GLib.GError as error:
-                self.popover.set_not_found()
+        try:
+            # Decoding a big image takes a while: done here, off the main thread.
+            texture = Gdk.Texture.new_from_filename(path)
+        except GLib.Error:
+            self._finish(match, self.popover.set_not_found)
+            return
+        self._finish(match, self.get_view_for_image_finish, texture)
 
     def get_view_for_image_finish(self, texture):
         image = Gtk.Picture()
@@ -343,9 +374,8 @@ class InlinePreview(GObject.Object):
         self.popover.preview = view
         return False
 
-    def get_view_for_link(self, match):
-        if match == self.current_match:
-            GLib.idle_add(self.get_view_for_link_finish, match)
+    def get_view_for_link(self, match, context):
+        self._finish(match, self.get_view_for_link_finish, match)
 
     def get_view_for_link_finish(self, match):
         url = match.group("url")
@@ -357,23 +387,17 @@ class InlinePreview(GObject.Object):
         self.popover.preview = web_view
         return False
 
-    def get_view_for_footnote(self, match):
+    def get_view_for_footnote(self, match, context):
         footnote_id = match.group("id")
-        fn_matches = re.finditer(
-            markup_regex.FOOTNOTE,
-            self.text_buffer.get_text(
-                *self.text_buffer.get_bounds(),
-                False
-            ))
+        # The text was copied on the main thread: GtkTextBuffer is not thread-safe.
+        fn_matches = re.finditer(markup_regex.FOOTNOTE, context["text"])
         for fn_match in fn_matches:
             if fn_match.group("id") == footnote_id:
-                if fn_match:
-                    footnote = re.sub("\n[\t ]+", "\n", fn_match.group("text"))
-                else:
-                    footnote = _("No matching footnote found")
-                if match == self.current_match:
-                    GLib.idle_add(self.get_view_for_footnote_finish, footnote)
-                return False
+                footnote = re.sub("\n[\t ]+", "\n", fn_match.group("text"))
+                self._finish(match, self.get_view_for_footnote_finish, footnote)
+                return
+        self._finish(match, self.get_view_for_footnote_finish,
+                     _("No matching footnote found"))
 
     def get_view_for_footnote_finish(self, footnote):
 
@@ -386,11 +410,10 @@ class InlinePreview(GObject.Object):
         self.popover.preview = view
         return False
 
-    def get_view_for_lexikon(self, match):
+    def get_view_for_lexikon(self, match, context):
         term = match.group("text")
         lexikon_dict = get_dictionary(term)
-        if match == self.current_match:
-            GLib.idle_add(self.get_view_for_lexikon_finish, term, lexikon_dict)
+        self._finish(match, self.get_view_for_lexikon_finish, term, lexikon_dict)
 
     def get_view_for_lexikon_finish(self, term, lexikon_dict):
         if lexikon_dict:
@@ -475,11 +498,35 @@ class InlinePreview(GObject.Object):
             matches = re.finditer(regex, text)
             for match in matches:
                 if match.start() <= line_offset <= match.end():
+                    self._cancel_running()
                     self.current_match = match
-                    threading.Thread(target=get_view_fn, args=(match,)).start()
+                    self._cancel = child_processes.CancelToken()
+                    context = {"cancel": self._cancel,
+                               "base_path": self.text_view.get_root().current.base_path}
+                    if get_view_fn == self.get_view_for_footnote:
+                        context["text"] = self.text_buffer.get_text(
+                            *self.text_buffer.get_bounds(), False)
+                    # Daemon thread: a slow lookup can not keep Enye alive at exit.
+                    child_processes.start_worker(self._run_view_fn, get_view_fn,
+                                                 match, context,
+                                                 name="inline-preview")
                     return
 
         self.popover.set_not_found()
 
+    def _run_view_fn(self, get_view_fn, match, context):
+        try:
+            get_view_fn(match, context)
+        except Exception:
+            # Never leave the popover spinning forever.
+            self._finish(match, self.popover.set_not_found)
+            raise
+
+    def _cancel_running(self):
+        if self._cancel is not None:
+            self._cancel.cancel()
+            self._cancel = None
+
     def _on_popover_closed(self, *args, **kwargs):
+        self._cancel_running()
         self.current_match = None

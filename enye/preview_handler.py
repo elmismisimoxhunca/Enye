@@ -14,6 +14,8 @@
 # END LICENSE
 import logging
 import os
+import threading
+import time
 import webbrowser
 from enum import IntEnum, auto
 from gettext import gettext as _
@@ -26,13 +28,53 @@ from enye.settings import Settings
 
 gi.require_version('WebKit', '6.0')
 gi.require_version('Gtk', '4.0')
-from gi.repository import Gtk, WebKit, GObject
+from gi.repository import Adw, GLib, Gtk, WebKit, GObject
 
-from enye import config
+from enye import child_processes, config
 from enye.preview_converter import PreviewConverter
 from enye.preview_web_view import PreviewWebView
 
 logger = logging.getLogger('enye')
+
+# If a load has not rendered after this long, the preview shows an error page
+# with a Retry button instead of an endless spinner; an unresponsive web
+# process is terminated (it runs out of process, so the editor itself never
+# freezes). Known cause: WebKit bug 325185 (an infinite loop in the web
+# process on fontconfig caches with family-less entries, upstream #693/#687).
+LOAD_TIMEOUT_S = 30
+GPU_WARM_UP_MAX_S = 3
+
+
+
+def warm_up_gpus():
+    """Open (and close) every DRM render node in a worker thread.
+
+    WebKitGTK 2.54 opens the render nodes synchronously on the main thread
+    when it launches its first web process. On hybrid-graphics laptops the
+    discrete GPU is usually runtime-suspended, and that open() blocks until
+    the GPU has resumed: measured 1.05 s for nouveau (state D, wchan msleep),
+    a 1.2 s freeze of the editor the first time the preview is shown.
+    Waking the GPUs in a worker thread just before the web view is created
+    (see PreviewHandler._gpu_ready) makes WebKit's
+    open() instant. Opening a render node needs no privileges and changes
+    nothing."""
+    done = threading.Event()
+
+    def warm():
+        try:
+            nodes = [n for n in os.listdir("/dev/dri") if n.startswith("renderD")]
+        except OSError:
+            nodes = []
+        for node in nodes:
+            try:
+                os.close(os.open(os.path.join("/dev/dri", node),
+                                 os.O_RDWR | os.O_CLOEXEC))
+            except OSError:
+                pass
+        done.set()
+
+    child_processes.start_worker(warm, name="gpu-warm-up")
+    return done
 
 class Step(IntEnum):
     CONVERT_HTML = auto()
@@ -67,9 +109,25 @@ class PreviewHandler:
 
         self.snapshot = False
 
+        # True between show() and hide(): results that arrive while the
+        # preview is hidden are dropped instead of re-enabling it.
+        self.active = False
+        self._web_process_crashes = []
+        self._load_timeout_id = None
+        self._error_page = None
+        self._gpu_wait_start = 0
+        self._gpu_warm_up = None
+
         self.window().connect("notify::title", self.on_window_title_changed)
+        self.window().connect("destroy", self.on_main_window_destroyed)
 
     def show(self):
+        self.active = True
+        # Connect before the first conversion so edits made while it runs
+        # are not lost (upstream converted twice to catch them).
+        if not self.text_changed_handler_id:
+            self.text_changed_handler_id = \
+                self.text_view().get_buffer().connect("changed-debounced", self.__show)
         self.__show()
         self.panels().revealed = True
 
@@ -92,6 +150,10 @@ class PreviewHandler:
 
         elif step == Step.LOAD_WEBVIEW:
             # Second step: load HTML.
+            if not self.active:
+                return
+            if not self.web_view and not self._gpu_ready(html):
+                return
             if not self.web_view:
                 self.web_view = PreviewWebView()
                 self.web_view.get_settings().set_allow_universal_access_from_file_urls(True)
@@ -105,6 +167,10 @@ class PreviewHandler:
                 self.web_view.connect("decide-policy", self.on_click_link)
 
                 self.web_view.connect("context-menu", self.on_right_click)
+
+                self.web_view.connect("load-failed", self.on_load_failed)
+                self.web_view.connect("web-process-terminated",
+                                      self.on_web_process_terminated)
 
                 # Bind the windows topbar height to the webview's top margin
                 self.window().connect("notify::topbars-height", self._update_preview_top_margin)
@@ -124,18 +190,13 @@ class PreviewHandler:
                 self.web_view_pending_html = html
             else:
                 self.loading = True
+                self._arm_load_timeout()
                 self.web_view.load_html(html, "file://localhost/")
 
         elif step == Step.RENDER:
-            # Last step: show the preview. This is a one-time step.
-            if not self.text_changed_handler_id:
-                self.text_changed_handler_id = \
-                    self.text_view().get_buffer().connect("changed-debounced", self.__show)
-
-            if not self.preview_visible:
+            # Last step: show the preview.
+            if self.active:
                 self.preview_visible = True
-
-                self.__show()
 
     def reload(self, *_widget, reshow=False):
         if self.preview_visible:
@@ -155,6 +216,12 @@ class PreviewHandler:
         self.window().preview_stack.set_visible_child(self.web_view)
 
     def hide(self, *args, **kwargs):
+        self.active = False
+        self._disarm_load_timeout()
+        # Kill a running conversion and drop queued/pending results.
+        self.preview_converter.cancel()
+        self.web_view_pending_html = None
+
         if self.preview_visible:
             self.preview_visible = False
             self.panels().revealed = False
@@ -187,12 +254,109 @@ class PreviewHandler:
                 self.window().preview_stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
             self.shown = False
         elif event == WebKit.LoadEvent.FINISHED:
-            if self.web_view_pending_html:
-                self.__show(html=self.web_view_pending_html, step=Step.LOAD_WEBVIEW)
-                self.web_view_pending_html = None
+            self._load_done()
+
+    def _load_done(self):
+        self.loading = False
+        if self.web_view_pending_html is not None:
+            # Take it before loading: __show() may store it again as pending
+            # (upstream cleared it afterwards and lost that update).
+            html, self.web_view_pending_html = self.web_view_pending_html, None
+            self.__show(html=html, step=Step.LOAD_WEBVIEW)
+
+    def on_load_failed(self, _web_view, _event, uri, error):
+        # Loading a new HTML string cancels the previous load; that is not an error.
+        if not error.matches(WebKit.NetworkError.quark(), WebKit.NetworkError.CANCELLED):
+            logger.warning("Preview load failed (%s): %s", uri, error.message)
+        self._load_done()
+        return False
+
+    def on_web_process_terminated(self, _web_view, reason):
+        # Without this the preview stayed "loading" forever after a crash.
+        logger.warning("Preview web process terminated: %s", reason)
+        self.loading = False
+        self._disarm_load_timeout()
+        if reason == WebKit.WebProcessTerminationReason.TERMINATED_BY_API:
+            return      # we killed it (load timeout); the error page is shown
+        now = time.monotonic()
+        self._web_process_crashes = [t for t in self._web_process_crashes if now - t < 60]
+        self._web_process_crashes.append(now)
+        if self.active and len(self._web_process_crashes) <= 3:
+            self.__show()
+        elif self.active:
+            self._show_error_page()
+
+    def _gpu_ready(self, html):
+        """Before the web view is created: start the GPU warm-up and return
+        False (retrying later, at most GPU_WARM_UP_MAX_S) until it is done.
+        It must run right before the web view is created: a GPU woken during
+        a long conversion has gone back to sleep 5 s later."""
+        if self._gpu_warm_up is None:
+            self._gpu_warm_up = warm_up_gpus()
+            self._gpu_wait_start = time.monotonic()
+        if self._gpu_warm_up.is_set() or \
+                time.monotonic() - self._gpu_wait_start > GPU_WARM_UP_MAX_S:
+            return True
+        self.web_view_pending_html = html
+
+        def retry():
+            if self.web_view_pending_html is not None and not self.web_view:
+                html, self.web_view_pending_html = self.web_view_pending_html, None
+                self.__show(html=html, step=Step.LOAD_WEBVIEW)
+            return GLib.SOURCE_REMOVE
+        GLib.timeout_add(50, retry)
+        return False
+
+    def _arm_load_timeout(self):
+        self._disarm_load_timeout()
+        self._load_timeout_id = GLib.timeout_add_seconds(LOAD_TIMEOUT_S,
+                                                         self._on_load_timeout)
+
+    def _disarm_load_timeout(self):
+        if self._load_timeout_id is not None:
+            GLib.source_remove(self._load_timeout_id)
+            self._load_timeout_id = None
+
+    def _on_load_timeout(self):
+        self._load_timeout_id = None
+        if not self.active or not self.web_view:
+            return GLib.SOURCE_REMOVE
+        responsive = self.web_view.get_is_web_process_responsive()
+        logger.warning("Preview did not render in %d s (web process responsive: %s)",
+                       LOAD_TIMEOUT_S, responsive)
+        self.loading = False
+        self.web_view_pending_html = None
+        if not responsive:
+            # Kills only WebKit's helper process; the next load starts a new one.
+            self.web_view.terminate_web_process()
+        self._show_error_page()
+        return GLib.SOURCE_REMOVE
+
+    def _show_error_page(self):
+        stack = self.window().preview_stack
+        if self._error_page is None:
+            button = Gtk.Button(label=_("Retry"), halign=Gtk.Align.CENTER)
+            button.add_css_class("pill")
+            button.connect("clicked", self._on_retry)
+            self._error_page = Adw.StatusPage(
+                icon_name="dialog-warning-symbolic",
+                title=_("The Preview Is Not Responding"),
+                description=_("The preview took too long to render. "
+                              "Your text is not affected."),
+                child=button)
+            stack.add_named(self._error_page, "preview-error")
+        self.shown = False
+        stack.set_visible_child(self._error_page)
+
+    def _on_retry(self, *_args):
+        self.window().preview_stack.set_visible_child(self.window().preview_spinner)
+        self.loading = False
+        self.__show()
 
     def on_rendered(self, web_view):
-        self.loading = False
+        if not self.active:
+            return
+        self._disarm_load_timeout()
 
         # sync scroll before showing again the preview
         if self.settings.get_boolean("sync-scroll") and not self.scroll_handler_id:
@@ -213,7 +377,13 @@ class PreviewHandler:
     def on_window_title_changed(self, *args, **kwargs):
         self.panels().panel_window_title = self.window().get_title() + " - " + _("Preview")
 
+    def on_main_window_destroyed(self, *args):
+        self.active = False
+        self._disarm_load_timeout()
+        self.preview_converter.stop()
+
     def on_main_window_closed(self, *args):
+        self.preview_converter.stop()
         if self.panels().panel_window:
             self.panels().panel_window.destroy()
             self.panels().panel_window = None

@@ -23,7 +23,7 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, GtkSource
 
-from enye import config
+from enye import config, child_processes, watchdog
 from enye.helpers import get_debug_info, set_up_logging, get_media_path
 from enye.preferences_dialog import EnyePreferencesDialog
 from enye.inhibitor import Inhibitor
@@ -56,6 +56,9 @@ class Application(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
+
+        # Main-loop stall recorder (see watchdog.py); on by default.
+        watchdog.start()
 
         # Set css theme
         css_sepia_provider_file = Gio.File.new_for_uri(
@@ -132,6 +135,12 @@ class Application(Adw.Application):
         # Inhibitor
         self.inhibitor = Inhibitor()
         self.restore_snapshots()
+
+    def do_shutdown(self):
+        # Nothing Enye started may outlive it: kill pandoc/latex children.
+        child_processes.kill_all()
+        watchdog.stop()
+        Adw.Application.do_shutdown(self)
 
     def do_activate(self, *args, **kwargs):
 

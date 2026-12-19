@@ -30,9 +30,10 @@ import json
 
 import gi
 gi.require_version('Gtk', '4.0')
-from gi.repository import Gtk, Gdk, Gio, GObject, Adw
+from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Adw
 
-from enye import helpers
+from enye import child_processes, helpers
+from enye.settings import Settings
 from enye.theme_switcher import Theme
 
 LOGGER = logging.getLogger('enye')
@@ -134,7 +135,16 @@ class ExportDialog:
             self.dialog.set_current_folder(Gio.File.new_for_path(file.base_path))
 
     def export(self, window):
+        def on_error(message):
+            helpers.show_detailed_error(
+                window,
+                _("Enye experienced an error while trying to export:"),
+                message
+            )
+
         def on_response(dialog, response):
+            if response != Gtk.ResponseType.ACCEPT:
+                return
             file = self.dialog.get_file()
             fmt = self.formats[self.format]["to"]
             args = self.formats[self.format]["args"].copy()
@@ -142,15 +152,7 @@ class ExportDialog:
             args.append("--metadata=base_path:%s" % self.file.base_path)
             args.append("--lua-filter=%s" % helpers.get_media_path('/lua/relative_to_absolute.lua'))
 
-            if response == Gtk.ResponseType.ACCEPT:
-                try:
-                    export(self.text, file, fmt, args)
-                except (NotADirectoryError, RuntimeError) as e:
-                    helpers.show_detailed_error(
-                        window,
-                        _("Enye experienced an error while trying to export:"),
-                        str(e)
-                    )
+            export_async(self.text, file, fmt, args, on_error=on_error)
 
         self.dialog.connect("response", on_response)
         self.dialog.show()
@@ -295,11 +297,26 @@ class AdvancedExportDialog(Adw.Dialog):
     def export(self, widget):
         self.retrieve_args()
 
+        parent = self.get_root()
+
+        def on_error(message):
+            helpers.show_error(
+                parent,
+                _("An error happened while trying to export:\n\n{err_msg}")
+                .format(err_msg=message))
+
         def on_response(dialog, response):
+            # Upstream read the chosen folder before checking the response,
+            # so cancelling a reveal.js export raised AttributeError.
+            if response != Gtk.ResponseType.ACCEPT:
+                self.close()
+                return
+
+            copy_dir = None
             if self.exports_multiple_files:
                 folder = export_dialog.get_file()
                 if self.revealjs:
-                    shutil.copytree(self.revealjs, os.path.join(folder.get_path(), 'reveal.js'), dirs_exist_ok=True)
+                    copy_dir = (self.revealjs, os.path.join(folder.get_path(), 'reveal.js'))
                 export_file = folder.get_child(self.file.name + '.' +
                                 self.formats_list.get_selected_row().item.ext)
             else:
@@ -308,14 +325,8 @@ class AdvancedExportDialog(Adw.Dialog):
             fmt = self.formats_list.get_selected_row().item.to
             args = self.retrieve_args()
 
-            if response == Gtk.ResponseType.ACCEPT:
-                try:
-                    export(self.text, export_file, fmt, args)
-                except (NotADirectoryError, RuntimeError) as e:
-                    helpers.show_error(
-                        self,
-                        _("An error happened while trying to export:\n\n{err_msg}")
-                        .format(err_msg=str(e).encode().decode("unicode-escape")))
+            export_async(self.text, export_file, fmt, args, on_error=on_error,
+                         copy_dir=copy_dir)
             self.close()
 
         if self.exports_multiple_files:
@@ -412,15 +423,65 @@ class TexliveWarning(Gtk.Stack):
         clipboard.set(self.command.get_text())
 
 
-def export(text, file, _format, args):
-    """Export the given text using the specified format.
+# An export that takes longer than this is killed and reported.
+EXPORT_TIMEOUT_S = 600
+
+
+def export(text, file, _format, args, fr="markdown", cancel=None):
+    """Export the given text using the specified format, in a worker thread.
     For advanced export, this includes special flags for the enabled options.
 
     Keyword Arguments:
         text {str} -- Text to export (default: {""})
     """
 
-    to = _format
+    if _format == "html5":
+        args = list(args) + ["--wrap=none"]
+    child_processes.pandoc(text, to=_format, fr=fr, args=args,
+                           outputfile=file.get_path(),
+                           timeout=EXPORT_TIMEOUT_S, cancel=cancel)
 
-    helpers.pandoc_convert(
-        text, to=to, args=args, outputfile=file.get_path())
+
+def export_async(text, file, _format, args, on_error=None, on_done=None,
+                 copy_dir=None):
+    """Run export() (and the reveal.js copy) in a worker thread.
+
+    Upstream ran pandoc on the main thread: a PDF export froze the whole UI
+    for as long as pandoc/typst/LaTeX took. ``on_error(message)`` and
+    ``on_done()`` are called on the main thread. The application is held
+    while the export runs, so closing the window does not abort it; quitting
+    Enye kills pandoc (see child_processes).
+    """
+    # GSettings is read here, on the main thread, not in the worker.
+    fr = Settings.new().get_value('input-format').get_string() or "markdown"
+    app = Gio.Application.get_default()
+    if app is not None:
+        app.hold()
+
+    def finish(error):
+        if app is not None:
+            app.release()
+        if error is not None:
+            LOGGER.warning("Export failed: %s", error)
+            if on_error is not None:
+                on_error(error)
+        elif on_done is not None:
+            on_done()
+        return GLib.SOURCE_REMOVE
+
+    def work():
+        error = None
+        try:
+            if copy_dir is not None:
+                shutil.copytree(*copy_dir, dirs_exist_ok=True)
+            export(text, file, _format, args, fr=fr)
+        except child_processes.Cancelled:
+            pass
+        except (OSError, RuntimeError, shutil.Error) as e:
+            error = str(e)
+        except Exception as e:  # pylint: disable=broad-except
+            LOGGER.exception("Export failed")
+            error = str(e)
+        GLib.idle_add(finish, error)
+
+    return child_processes.start_worker(work, name="export")

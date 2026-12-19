@@ -35,8 +35,13 @@ IN THE SOFTWARE.
 """
 
 import os
-import subprocess
+import shutil
 import tempfile
+
+from enye import child_processes
+
+# latex and dvipng are killed if they take longer than this.
+TIMEOUT_S = 20
 
 
 class LatexToPNG:
@@ -53,32 +58,36 @@ class LatexToPNG:
 
     TEX_FOOTER = r"""\end{document}"""
 
-    def __init__(self):
-        self.temp_result = None
+    NOT_FOUND = 2   # errno.ENOENT, what callers check for "LaTeX not found"
 
-    def latex2png(self, tex, outfile, dpi, modified):
-        """Convert LaTeX input file infile to PNG file named outfile."""
+    def latex2png(self, tex, outfile, dpi, cancel=None):
+        """Convert LaTeX ``tex`` to the PNG file ``outfile``.
+
+        Must run in a worker thread. Runs latex and dvipng in a private
+        temporary directory, never waits on stdin (upstream inherited
+        Enye's stdin, so a LaTeX prompt could hang the worker forever) and
+        kills them on ``cancel`` or after TIMEOUT_S."""
         outfile = os.path.abspath(outfile)
-        outdir = os.path.dirname(outfile)
-        texfile = tempfile.mktemp(suffix=".tex", dir=os.path.dirname(outfile))
-        basefile = os.path.splitext(texfile)[0]
-        dvifile = basefile + ".dvi"
-        temps = [basefile + ext for ext in (".tex", ".dvi", ".aux", ".log")]
-        skip = False
+        workdir = tempfile.mkdtemp(prefix="enye-latex-")
+        try:
+            texfile = os.path.join(workdir, "formula.tex")
+            dvifile = os.path.join(workdir, "formula.dvi")
+            tex = "{}\n{}\n{}\n".format(self.TEX_HEADER, tex.strip(), self.TEX_FOOTER)
+            with open(texfile, "w", encoding="utf-8") as f:
+                f.write(tex)
 
-        tex = "{}\n{}\n{}\n".format(self.TEX_HEADER, tex.strip(), self.TEX_FOOTER)
+            args = ["latex", "-halt-on-error", "-interaction=nonstopmode",
+                    "-no-shell-escape", "-output-directory=" + workdir, texfile]
+            _, output, _ = child_processes.run(args, timeout=TIMEOUT_S,
+                                               cancel=cancel, cwd=workdir)
+            if not os.path.isfile(dvifile):
+                # Errors in Latex output start with "! "
+                error = ""
+                for line in output.decode("utf-8", "replace").splitlines(True):
+                    if line.startswith("!"):
+                        error += line[2:]  # removing "! "
+                raise child_processes.ChildError(error.rstrip("\n"))
 
-        open(texfile, "w").write(tex)
-        saved_pwd = os.getcwd()
-
-        args = ["latex", "-halt-on-error", "-output-directory=" + outdir, texfile]
-        p = subprocess.Popen(args,
-                             stderr=subprocess.STDOUT,
-                             stdout=subprocess.PIPE)
-
-        output = p.stdout
-        output_lines = output.readlines()
-        if os.path.isfile(dvifile):  # DVI File exists
             # Convert DVI file to PNG.
             args = ["dvipng",
                     "-D", str(dpi),
@@ -88,41 +97,28 @@ class LatexToPNG:
                     "-bg", "Transparent",
                     "-o", outfile,
                     dvifile]
+            returncode, output, _ = child_processes.run(args, timeout=TIMEOUT_S,
+                                                        cancel=cancel, cwd=workdir)
+            if returncode != 0 or not os.path.isfile(outfile):
+                raise child_processes.ChildError(
+                    output.decode("utf-8", "replace").strip() or "dvipng failed")
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
 
-            p = subprocess.Popen(args)
-            p.communicate()
-
-        else:
-            self.clean_up(temps)
-            """
-            Errors in Latex output start with "! "
-            Stripping exclamation marks and superflous newlines
-            and telling the user what they've done wrong.
-            """
-            i = []
-            error = ""
-            for line in output_lines:
-                line = line.decode("utf-8")
-                if line.startswith("!"):
-                    error += line[2:]  # removing "! "
-            if error.endswith("\n"):
-                error = error[:-1]
-            raise Exception(error)
-
-        self.clean_up(temps)
-
-    def generatepng(self, formula):
+    def generatepng(self, formula, cancel=None):
+        """Returns (True, NamedTemporaryFile) or (False, error), where error
+        is NOT_FOUND when latex or dvipng is missing, else a message.
+        Raises child_processes.Cancelled when cancelled."""
+        temp_result = tempfile.NamedTemporaryFile(suffix=".png")
         try:
-            self.temp_result = tempfile.NamedTemporaryFile(suffix=".png")
-            formula = "$" + formula + "$"
-            self.latex2png(formula, self.temp_result.name, 300, False)
-            return True, self.temp_result
-
-        except Exception as e:
-            self.temp_result.close()
-            return False, e.args[0]
-
-    def clean_up(self, files):
-        for f in files:
-            if os.path.isfile(f):
-                os.remove(f)
+            self.latex2png("$" + formula + "$", temp_result.name, 300, cancel)
+            return True, temp_result
+        except FileNotFoundError:
+            temp_result.close()
+            return False, self.NOT_FOUND
+        except child_processes.ChildError as e:
+            temp_result.close()
+            return False, str(e)
+        except BaseException:
+            temp_result.close()
+            raise
