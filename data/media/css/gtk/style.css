@@ -8,33 +8,33 @@
 
 /* Main window and text colors */
 
-.apostrophe-editor {
+.tilde-editor {
   font-family: 'Fira Mono', monospace;
   font-size: 1.091em;
 }
 
-.apostrophe-editor.size14 {
+.tilde-editor.size14 {
   font-size: 0.955em;
 }
-.apostrophe-editor.size15 {
+.tilde-editor.size15 {
   font-size: 1.023em;
 }
-.apostrophe-editor.size16 {
+.tilde-editor.size16 {
   font-size: 1.091em;
 }
-.apostrophe-editor.size17 {
+.tilde-editor.size17 {
   font-size: 1.159em;
 }
-.apostrophe-editor.size18 {
+.tilde-editor.size18 {
   font-size: 1.227em;
 }
-.apostrophe-editor.size20 {
+.tilde-editor.size20 {
   font-size: 1.364em;
 }
-.apostrophe-editor.size22 {
+.tilde-editor.size22 {
   font-size: 1.5em;
 }
-.apostrophe-editor.size24 {
+.tilde-editor.size24 {
   font-size: 1.636em;
 }
 
@@ -426,33 +426,3 @@ progressbar.flag-pan progress {
       #ffd800,
       #21b1ff);
 }
-
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --view-bg-color: #2b2b2f;
-    --view-fg-color: #eeeeee;
-    --preview-bg-color: #26262a;
-  }
-
-  @define-color code_bg_color #3c3c42;
-
-  @define-color link_fg_color #575757;
-
-  separator.sidebar {
-    background: var(--sidebar-border-color);
-  }
-
-}
-
-@media (prefers-contrast: more) {
-  .toolbars.top {
-    box-shadow: 0 1px var(--border-color),
-                0 2px 4px alpha(var(--headerbar-shade-color), .5);
-  }
-
-  separator.sidebar {
-    background: var(--border-color);
-  }
-}
-

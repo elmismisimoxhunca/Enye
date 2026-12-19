@@ -7,3 +7,8 @@ option(
         ],
         value: 'default'
 )
+
+# The application ID is the single source of truth for Tilde's identity:
+# GSettings schema id, desktop file name, D-Bus name and icon names all
+# derive from it. Change it here (or with -Dapp_id=...) to rename the app.
+option('app_id', type: 'string', value: 'app.tilde.Tilde')

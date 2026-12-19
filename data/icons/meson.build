@@ -1,10 +1,11 @@
 install_data(
-	'@0@.svg'.format(application_id),
-	install_dir: datadir / 'icons' / 'hicolor' / 'scalable' / 'apps'
+	'tilde.svg',
+	install_dir: datadir / 'icons' / 'hicolor' / 'scalable' / 'apps',
+	rename: '@0@.svg'.format(application_id)
 )
 
 install_data(
-	'org.gnome.gitlab.somas.Apostrophe-symbolic.svg',
+	'tilde-symbolic.svg',
 	install_dir: datadir / 'icons' / 'hicolor' / 'symbolic' / 'apps',
 	rename: '@0@-symbolic.svg'.format(application_id)
 )

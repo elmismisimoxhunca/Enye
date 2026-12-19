@@ -26,7 +26,7 @@
                 <property name="wrap">True</property>
                 <property name="margin-top">16</property>
                 <property name="margin-bottom">16</property>
-                <property name="label" translatable="yes">Apostrophe experienced an error</property>
+                <property name="label" translatable="yes">Tilde experienced an error</property>
                 <style>
                   <class name="dimmed" />
                 </style>

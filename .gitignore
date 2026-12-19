@@ -11,4 +11,6 @@ build-aux/flatpak/.flatpak-builder/*
 flatpak/*
 .mypy_cache/
 .flatpak/
-.flatpak-builder/
+.flatpak-builder/tilde/config.py
+__pycache__/
+/_build/

@@ -1,122 +1,103 @@
 project(
-  'apostrophe',
-  version: '3.5',
-  meson_version: '>= 0.53.0'
+  'tilde',
+  version: '0.1.0',
+  meson_version: '>= 0.59.0'
 )
 
-# Importing modules
-fs = import('fs')
+# Tilde is a fork of Apostrophe (https://gitlab.gnome.org/World/apostrophe).
 
+fs = import('fs')
 gnome  = import('gnome')
 i18n   = import('i18n')
 python = import('python')
 
 py_installation = python.find_installation('python3')
-python_version = py_installation.language_version()
-python_version_req = '>=3.8'
 if not py_installation.found()
     error('No valid python3 binary found')
 endif
-if not python_version.version_compare(python_version_req)
-  error('Requires Python @0@, @1@ found.'.format(python_version_req, python_version))
+if not py_installation.language_version().version_compare('>=3.10')
+  error('Tilde requires Python >= 3.10')
 endif
 
-# Handling of devel versions
-
 if get_option('profile') == 'development'
-  message('devel version')
   profile = '.Devel'
   name_suffix = ' (Development)'
-  vcs_tag = run_command('git', 'rev-parse', '--short', 'HEAD').stdout().strip()
-  if vcs_tag == ''
-    version_suffix = '-devel'
-  else
-    version_suffix = '-@0@'.format (vcs_tag)
-  endif
+  vcs_tag = run_command('git', 'rev-parse', '--short', 'HEAD', check: false).stdout().strip()
+  version_suffix = vcs_tag == '' ? '-devel' : '-@0@'.format(vcs_tag)
 else
   profile = ''
   name_suffix = ''
   version_suffix = ''
 endif
-application_id = 'org.gnome.gitlab.somas.Apostrophe@0@'.format(profile)
 
-# Dependencies
+# Single source of truth for the application identity.
+application_id = get_option('app_id') + profile
+# GSettings path derived from the id: app.tilde.Tilde -> /app/tilde/Tilde/
+schema_path = '/' + application_id.replace('.', '/') + '/'
+# Internal GResource prefix. It does not need to follow the app id.
+resource_prefix = '/app/tilde/Tilde'
 
-dependency('glib-2.0')
-dependency('gobject-2.0')
-dependency('gobject-introspection-1.0')
-dependency('gtk4', version: '>= 4.0.0')
-dependency('libadwaita-1')
+# The GObject-introspection typelibs are what Tilde really needs at runtime;
+# pkg-config development files are optional (they are often not installed).
+dependency('gtk4', version: '>= 4.12', required: false)
+dependency('libadwaita-1', version: '>= 1.5', required: false)
 
 find_program('glib-compile-schemas', required: true)
 find_program('gtk-update-icon-cache', required: false)
 find_program('update-desktop-database', required: false)
 
 gettext_package = meson.project_name()
-localedir = get_option('prefix') / get_option('localedir')
-pythondir = py_installation.get_path('purelib')
-datadir = get_option('prefix') / get_option('datadir')
+prefix = get_option('prefix')
+localedir = prefix / get_option('localedir')
+datadir = prefix / get_option('datadir')
 pkgdatadir = datadir / meson.project_name()
-bindir = get_option('prefix') / get_option('bindir')
-podir = meson.source_root() / 'po'
+# The Python package lives in a private directory so it can never clash with
+# other Python packages and is removed together with the rest of Tilde.
+pythondir = pkgdatadir / 'python'
+bindir = prefix / get_option('bindir')
+podir = meson.project_source_root() / 'po'
 
 subdir('data')
-#subdir('help')
 subdir('po')
 
 install_subdir(
-  'apostrophe',
-  install_dir: py_installation.get_install_dir()
+  'tilde',
+  install_dir: pythondir,
+  exclude_directories: ['__pycache__'],
 )
 
-# System installation
-
 conf = configuration_data()
-conf.set('PACKAGE_URL', 'https://apps.gnome.org/Apostrophe/')
 conf.set('DATA_DIR', datadir)
 conf.set('PKGDATA_DIR', pkgdatadir)
-conf.set('LOCALE_DIR', join_paths(datadir, 'locale'))
+conf.set('LOCALE_DIR', localedir)
+conf.set('LOCALEDIR', localedir)
 conf.set('PYTHON_DIR', pythondir)
-conf.set('VERSION', meson.project_version())
+conf.set('VERSION', meson.project_version() + version_suffix)
 conf.set('LOCAL_BUILD', 'False')
-
+conf.set('SCHEMAS_DIR', '')
 conf.set('PROFILE', profile)
+conf.set('NAME_SUFFIX', name_suffix)
+conf.set('GETTEXT_PACKAGE', gettext_package)
 conf.set('APP_ID', application_id)
+conf.set('RESOURCE_PREFIX', resource_prefix)
 
 configure_file(
-  input: 'apostrophe.in',
-  output: 'apostrophe',
+  input: 'tilde.in',
+  output: 'tilde',
   configuration: conf,
-  install_dir: get_option('bindir')
+  install_dir: get_option('bindir'),
+  install_mode: 'rwxr-xr-x',
 )
 
 configure_file(
   input: 'config.py.in',
   output: 'config.py',
   configuration: conf,
-  install_dir: py_installation.get_install_dir() / 'apostrophe'
+  install_dir: pythondir / 'tilde'
 )
 
-# Local installation
-
-local_config = configuration_data()
-local_config.set('DATA_DIR', join_paths(meson.build_root(), 'data'))
-local_config.set('PKGDATA_DIR', join_paths(meson.build_root(), 'data'))
-local_config.set('PACKAGE_URL', 'https://apps.gnome.org/Apostrophe/')
-local_config.set('LOCALE_DIR', join_paths(datadir, 'locale'))
-local_config.set('PYTHON_DIR', meson.source_root())
-local_config.set('PROFILE', profile)
-local_config.set('APP_ID', application_id)
-
-local_config.set('SCHEMAS_DIR', join_paths(meson.build_root(), 'data'))
-local_config.set('LOCAL_BUILD', 'True')
-
-configure_file(
-  input: 'apostrophe.in',
-  output: 'local-apostrophe',
-  configuration: local_config
+gnome.post_install(
+  glib_compile_schemas: true,
+  gtk_update_icon_cache: true,
+  update_desktop_database: true,
 )
-
-meson.add_install_script('build-aux/meson_post_install.py')
-meson.add_install_script('build-aux/meson_post_config.py')
-

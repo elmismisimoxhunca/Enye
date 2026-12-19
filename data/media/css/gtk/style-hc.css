@@ -1,0 +1,9 @@
+/* Loaded automatically by libadwaita for high contrast. */
+.toolbars.top {
+  box-shadow: 0 1px var(--border-color),
+              0 2px 4px alpha(var(--headerbar-shade-color), .5);
+}
+
+separator.sidebar {
+  background: var(--border-color);
+}

@@ -35,7 +35,7 @@
       </object>
     </child>
   </template>
-  <object class="ApostropheOpenPopover" id="open_menu"/>
+  <object class="TildeOpenPopover" id="open_menu"/>
 
   <!-- Main Menu-->
 
@@ -129,14 +129,14 @@
       <item>
         <attribute name="label" translatable="yes">Open _Tutorial</attribute>
         <attribute name="action">win.open_file</attribute>
-        <attribute name="target">resource:///org/gnome/gitlab/somas/Apostrophe/media/apostrophe_markdown.md</attribute>
+        <attribute name="target">resource:///app/tilde/Tilde/media/tilde_markdown.md</attribute>
       </item>
       <item>
         <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>
         <attribute name="action">app.shortcuts</attribute>
       </item>
       <item>
-        <attribute name="label" translatable="yes">_About Apostrophe</attribute>
+        <attribute name="label" translatable="yes">_About Tilde</attribute>
         <attribute name="action">app.about</attribute>
       </item>
     </section>
