@@ -16,8 +16,9 @@ from gi.repository import Gio
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from isolation import isolated_env, UserStateGuard  # noqa: E402
-PREFIX = os.environ.get('ENYE_PREFIX')
+from isolation import isolated_env, UserStateGuard, enye_prefix  # noqa: E402
+
+PREFIX = enye_prefix()
 
 
 def run(scenario, path):

@@ -16,9 +16,10 @@ import pytest
 
 import harness
 
-pytestmark = pytest.mark.skipif(shutil.which("xvfb-run") is None
-                                or shutil.which("dbus-run-session") is None,
-                                reason="needs xvfb-run and dbus-run-session")
+pytestmark = [pytest.mark.gui,
+              pytest.mark.skipif(shutil.which("xvfb-run") is None
+                                 or shutil.which("dbus-run-session") is None,
+                                 reason="needs xvfb-run and dbus-run-session")]
 
 ALL_DOCS = ["es-35k", "es-140k", "es-1m", "en-35k", "en-140k", "en-1m", "bad-1m"]
 SELECTED = [d for d in os.environ.get("ENYE_SPELL_DOCS", ",".join(ALL_DOCS)).split(",") if d]
@@ -93,6 +94,7 @@ def _check_perf(res):
     assert not res["all_stalls_ms"]
 
 
+@pytest.mark.perf
 @pytest.mark.parametrize("doc", SELECTED)
 def test_perf(doc, docs):
     lang = "en_US" if doc.startswith("en") else "es"
@@ -102,6 +104,7 @@ def test_perf(doc, docs):
     _check_perf(res)
 
 
+@pytest.mark.perf
 @pytest.mark.parametrize("path", EXTRA)
 def test_perf_extra(path):
     res = harness.run("spell_perf", [path], timeout=900,

@@ -73,7 +73,10 @@ def steps(app, out):
     w.recovery.interval = 1
     type_text(w, "Una novela que nunca guardé.\n")
     store = w.recovery.store
-    yield from wait_for(lambda: store.read(w.recovery.doc_id) is not None)
+    # The text is written first and its .json sidecar right after it (in
+    # the writer thread): wait for both before getting killed.
+    yield from wait_for(lambda: store.read(w.recovery.doc_id) is not None
+                        and os.path.exists(store.meta_path(w.recovery.doc_id)))
     out(event="recovered", pid=os.getpid(), doc_id=w.recovery.doc_id)
     yield None   # keep running until killed
 ''')
@@ -121,7 +124,8 @@ def steps(app, out):
     w.recovery.interval = 1
     type_text(w, "Párrafo nuevo sin guardar.\n")
     store = w.recovery.store
-    yield from wait_for(lambda: store.read(w.recovery.doc_id) is not None)
+    yield from wait_for(lambda: store.read(w.recovery.doc_id) is not None
+                        and os.path.exists(store.meta_path(w.recovery.doc_id)))
     out(event="recovered", pid=os.getpid(), doc_id=w.recovery.doc_id)
     yield None
 ''', novel)

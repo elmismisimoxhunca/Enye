@@ -179,8 +179,16 @@ For example: `meson setup build -Dprofile=development`.
 
 ## Running the tests
 
-See [tests/harness/README.md](tests/harness/README.md).
-<!-- TODO(tests): confirm the command once the test harness is merged. -->
+```bash
+scripts/run-tests          # quick tier: unit tests and smoke tests (a few minutes)
+scripts/run-tests full     # adds performance limits, stress, hygiene
+scripts/run-tests long     # adds a 20-minute mixed editing session
+```
+
+Results go to `build/test-results/`. Every test runs in a sandbox (private
+Xvfb, D-Bus, XDG directories and in-memory settings) and fails if it
+changes your real recent files, Enye data or settings. See
+[tests/harness/README.md](tests/harness/README.md).
 
 `meson test -C build` validates the desktop file. GTK tests run without a
 display under `xvfb-run -a`, so no window opens on your desktop.

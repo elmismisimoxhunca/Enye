@@ -130,8 +130,14 @@ meson compile -C build-dev
 
 ### Running the tests
 
-See [tests/harness/README.md](tests/harness/README.md) for the full test
-harness. <!-- TODO(tests): confirm the command once the harness is merged. -->
+Run `scripts/run-tests` (quick tier) before every merge request, and
+`scripts/run-tests full` when you touch the editor, styling, statistics,
+preview or saving. See [tests/harness/README.md](tests/harness/README.md)
+for the tiers, targets (including Apostrophe baselines) and the harness API.
+
+New tests must never touch the user's real state: start GTK processes
+through the harness sandbox, or with `tests/isolation.py`
+(`isolated_env()`, `UserStateGuard`).
 
 Tests that create GTK windows must run without a visible display:
 

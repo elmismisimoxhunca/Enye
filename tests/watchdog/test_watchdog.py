@@ -17,6 +17,11 @@ import threading
 import time
 import unittest
 
+try:
+    import pytest
+except ImportError:  # plain `python3 -m unittest` still works
+    pytest = None
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, SRC)
@@ -239,6 +244,8 @@ def _alive(pid):
 
 
 @unittest.skipUnless(APP_TESTS, "ENYE_SKIP_APP_TESTS=1")
+@(pytest.mark.gui if pytest else (lambda c: c))
+@(pytest.mark.stress if pytest else (lambda c: c))
 class TestInApp(unittest.TestCase):
     """Run scenarios from driver.py inside the real application."""
 

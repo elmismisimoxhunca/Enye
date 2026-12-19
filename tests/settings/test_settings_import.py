@@ -7,13 +7,13 @@ import os
 import sys
 import unittest
 
-PREFIX = os.environ.get('ENYE_PREFIX')
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from isolation import isolated_env, enye_prefix  # noqa: E402
+os.environ.update(isolated_env())
+PREFIX = enye_prefix()
 if PREFIX:
     sys.path.insert(0, os.path.join(PREFIX, 'share', 'enye', 'python'))
     os.environ['GSETTINGS_SCHEMA_DIR'] = os.path.join(PREFIX, 'share', 'glib-2.0', 'schemas')
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from isolation import isolated_env  # noqa: E402
-os.environ.update(isolated_env())
 os.environ['GSETTINGS_BACKEND'] = 'memory'
 
 from gi.repository import Gio  # noqa: E402

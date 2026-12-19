@@ -12,7 +12,6 @@ test must use private XDG directories and in-memory GSettings.
 ``python3 tests/isolation.py -- CMD ...`` runs CMD isolated and guarded.
 """
 import atexit
-import hashlib
 import os
 import shutil
 import subprocess
@@ -20,18 +19,14 @@ import sys
 import tempfile
 
 HOME = os.path.expanduser('~')
-WATCHED = [
-    os.path.join(HOME, '.local', 'share', 'recently-used.xbel'),
-    os.path.join(HOME, '.local', 'share', 'enye'),
-    os.path.join(HOME, '.local', 'state', 'enye'),
-    os.path.join(HOME, '.config', 'dconf', 'user'),
-]
-# Directories installed by `meson install` are not user state.
-_IGNORED_UNDER = [os.path.join(HOME, '.local', 'share', 'enye', 'python'),
-                  os.path.join(HOME, '.local', 'share', 'enye', 'media'),
-                  os.path.join(HOME, '.local', 'share', 'enye', 'lua'),
-                  os.path.join(HOME, '.local', 'share', 'enye', 'pandoc_templates'),
-                  os.path.join(HOME, '.local', 'share', 'enye', 'reference_files')]
+
+# The one guard implementation lives in the shared harness
+# (tests/harness/guard.py, RealDirsGuard); this module only adapts it for
+# scripts that are not run through pytest.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'harness'))
+from _loader import load as _load_harness  # noqa: E402
+
+RealDirsGuard = _load_harness().guard.RealDirsGuard
 
 
 def isolated_env(base=None, root=None):
@@ -54,50 +49,27 @@ def isolated_env(base=None, root=None):
     return env
 
 
-def _fingerprint(path):
-    if not os.path.exists(path):
-        return None
-    if os.path.isfile(path):
-        st = os.stat(path)
-        with open(path, 'rb') as f:
-            return ('file', st.st_size, hashlib.sha256(f.read()).hexdigest())
-    entries = []
-    for dirpath, dirnames, filenames in os.walk(path):
-        if any(dirpath == p or dirpath.startswith(p + os.sep) for p in _IGNORED_UNDER):
-            dirnames[:] = []
-            continue
-        for name in sorted(filenames):
-            full = os.path.join(dirpath, name)
-            try:
-                st = os.stat(full)
-            except OSError:
-                continue
-            entries.append((full, st.st_size, st.st_mtime_ns))
-    return ('dir', tuple(sorted(entries)))
-
-
 class UserStateChanged(AssertionError):
     pass
 
 
 class UserStateGuard:
-    """Raises UserStateChanged on exit if any watched path changed."""
-
-    def __init__(self, paths=None):
-        self.paths = list(paths or WATCHED)
+    """Context manager around the harness's RealDirsGuard: raises
+    UserStateChanged on exit if the user's real recent files, Enye dirs or
+    dconf database changed."""
 
     def __enter__(self):
-        self.before = {p: _fingerprint(p) for p in self.paths}
+        self.guard = RealDirsGuard()
         return self
 
     def changed(self):
-        return [p for p in self.paths if _fingerprint(p) != self.before[p]]
+        return self.guard.changes()
 
     def __exit__(self, exc_type, exc, tb):
         changed = self.changed()
         if changed and exc_type is None:
-            raise UserStateChanged('the test run changed the user\'s real state: '
-                                   + ', '.join(changed))
+            raise UserStateChanged("the test run changed the user's real state: "
+                                   + ', '.join(changed[:20]))
         return False
 
 
@@ -122,3 +94,15 @@ if __name__ == '__main__':
     except UserStateChanged as error:
         print('ISOLATION FAILURE: %s' % error, file=sys.stderr)
         sys.exit(3)
+
+
+def enye_prefix():
+    """Install prefix of the Enye build under test: $ENYE_PREFIX, else the
+    shared harness's cached meson build of this tree (None if unavailable)."""
+    if os.environ.get('ENYE_PREFIX'):
+        return os.environ['ENYE_PREFIX']
+    try:
+        target = _load_harness().targets.enye()
+    except Exception:  # pylint: disable=broad-except
+        return None
+    return os.path.dirname(os.path.dirname(os.path.dirname(target.python_path)))

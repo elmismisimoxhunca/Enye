@@ -34,8 +34,11 @@ def checker(d):
 
 
 def test_isolated_config_dir():
-    assert GLib.get_user_config_dir().startswith(os.environ["XDG_CONFIG_HOME"])
-    assert "enye-spell-unit-" in GLib.get_user_config_dir()
+    # Any private directory will do (this module's own, or the sandbox of
+    # scripts/run-tests): never the user's real ~/.config.
+    config = os.path.realpath(GLib.get_user_config_dir())
+    assert config.startswith(os.path.realpath(os.environ["XDG_CONFIG_HOME"]))
+    assert config != os.path.realpath(os.path.expanduser("~/.config"))
 
 
 def test_tokenize_spanish():
