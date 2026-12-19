@@ -830,3 +830,280 @@ def gref_trace(s):
     sys.setprofile(None)
     holder.clear()
     s.record("log", log)
+
+
+AUDIT_CLASSES = ("MainWindow", "Editor", "EnyeTextView", "EnyeTextBuffer", "SpellChecker",
+                 "MarkupHandler", "PreviewHandler", "StatsHandler", "RecoveryManager",
+                 "EnyePanels", "BaseHeaderbar", "SearchAndReplace", "InlinePreview",
+                 "PreviewWebView", "BottomBar", "EnyeOpenPopover")
+
+
+def _describe_referrer(r):
+    import types
+    if isinstance(r, types.MethodType):
+        return "method " + r.__func__.__qualname__
+    if type(r).__name__ == "cell":
+        names = []
+        for t in gc.get_referrers(r):
+            if isinstance(t, tuple):
+                for fn in gc.get_referrers(t):
+                    if hasattr(fn, "__code__"):
+                        names.append(fn.__code__.co_qualname)
+        return "cell of " + ",".join(names or ["?"])
+    if isinstance(r, dict):
+        owners = [type(o).__name__ for o in gc.get_referrers(r) if getattr(o, "__dict__", None) is r]
+        keys = [k for k, v in r.items() if v is not None][:0]
+        return "dict of " + ",".join(owners or ["?"]) + keys.__repr__()[:0]
+    if hasattr(r, "__qualname__"):
+        return type(r).__name__ + " " + r.__qualname__
+    return type(r).__name__
+
+
+def close_audit(s):
+    """Open params['n'] documents in new windows and close them (preview
+    shown first with params['preview']); then report which Enye objects
+    survive and what refers to them."""
+    import shutil
+    import weakref
+    from gi.repository import Gio
+    p = s.params
+    refs = []
+    rss = []
+    baseline = {id(o) for o in gc.get_objects() if _is_enye(o)}
+    for i in range(p.get("n", 3)):
+        path = os.path.join(s.workdir, f"audit{i:03d}.md")
+        shutil.copy(s.doc_path, path)
+        before = set(s.app.get_windows())
+        s.app.open([Gio.File.new_for_path(path)], "")
+        yield from s.until(lambda: len(set(s.app.get_windows()) - before) > 0, timeout=30)
+        win = next(iter(set(s.app.get_windows()) - before))
+        yield from s.until(lambda: win.textview.get_buffer().get_char_count() > 0, timeout=30)
+        yield from s.settle(300, timeout=20)
+        if p.get("type"):
+            buf = win.textview.get_buffer()
+            buf.insert(buf.get_end_iter(), "Hola ñandú, una frase con errorr. ")
+            del buf
+            yield 0.5
+        if p.get("preview"):
+            win.set_property("preview", True)
+            ph = win.preview_handler
+            yield from s.until(lambda: ph.preview_visible, timeout=30)
+            del ph
+            yield 1
+            win.set_property("preview", False)
+            yield 0.5
+        win.did_change = False
+        refs.append(weakref.ref(win))
+        win.close()
+        yield from s.until(lambda: win not in s.app.get_windows(), timeout=30)
+        del win
+        for _ in range(4):
+            yield 0.3
+            gc.collect()
+        rss.append(rss_kb()[0])
+    for _ in range(6):
+        yield 0.5
+        gc.collect()
+    s.record("windows_alive", sum(r() is not None for r in refs))
+    s.record("rss_kb", rss)
+    s.record("alive", _count_alive(baseline))
+    if p.get("referrers") or p.get("roots"):
+        s.record("referrers", _audit_report(baseline, p.get("roots"), s))
+    for _ in range(6):
+        yield 0.5
+        gc.collect()
+    alive2 = _count_alive(baseline)
+    s.record("alive_later", alive2)
+    gc.set_debug(gc.DEBUG_SAVEALL)
+    gc.collect()
+    found = {}
+    for o in gc.garbage:
+        n = type(o).__name__
+        if n in AUDIT_CLASSES:
+            found[n] = found.get(n, 0) + 1
+    s.record("gc_garbage", [len(gc.garbage), found])
+    gc.set_debug(0)
+    gc.garbage.clear()
+
+
+def _external_roots(start, limit=20000, exclude=()):
+    """Objects above ``start`` (by gc referrers) that are referenced from
+    outside what gc can see: C references, the roots of a leak."""
+    import sys as _sys
+    import types
+    seen = {}
+    todo = list(start)
+    skipped = {}
+
+    def skip(r, why):
+        if isinstance(r, types.FrameType):
+            d = "frame " + r.f_code.co_qualname
+        elif isinstance(r, types.GeneratorType):
+            d = "generator " + r.gi_code.co_qualname
+        elif isinstance(r, types.FunctionType):
+            d = "function " + r.__qualname__
+        elif isinstance(r, dict):
+            d = "dict " + str(r.get("__name__") or r.get("__module__") or list(r)[:3])
+        else:
+            d = type(r).__name__
+        skipped[why + " " + d] = skipped.get(why + " " + d, 0) + 1
+    while todo and len(seen) < limit:
+        o = todo.pop()
+        if id(o) in seen:
+            continue
+        seen[id(o)] = o
+        for r in gc.get_referrers(o):
+            if r is todo or r is seen or r is start or r is skipped:
+                continue
+            if isinstance(r, (types.FrameType, types.GeneratorType)):
+                skip(r, "frame")
+                continue
+            if any(r is x for x in exclude):
+                continue
+            if isinstance(r, list) and len(r) > 5000:
+                skip(r, "biglist")
+                continue
+            if isinstance(r, (types.ModuleType, type)):
+                skip(r, "type")
+                continue
+            if isinstance(r, types.FunctionType) and r.__closure__ is None:
+                skip(r, "function")
+                continue
+            if isinstance(r, dict) and ("__module__" in r or "__name__" in r):
+                skip(r, "namespace")
+                continue    # class and module namespaces
+            todo.append(r)
+    del todo
+    roots = [["scanned", len(seen), None]]
+    values = list(seen.values())
+    # References between the objects found, with multiplicity (a dict
+    # holding the same object under two keys refers to it twice).
+    internal = {}
+    for x in values:
+        for y in gc.get_referents(x):
+            if id(y) in seen:
+                internal[id(y)] = internal.get(id(y), 0) + 1
+        if isinstance(x, dict):
+            pass
+    for o in values:
+        if isinstance(o, (types.ModuleType, type)):
+            continue
+        n_gc = internal.get(id(o), 0)
+        if isinstance(o, types.FunctionType) and o.__closure__ is None:
+            continue
+        # seen, values, o and getrefcount's argument
+        extra = _sys.getrefcount(o) - n_gc - 4
+        if any(o is x for x in start):
+            extra -= 1
+        if type(o).__name__ == "method" and extra <= 0:
+            holders = [type(r).__name__ + (":" + ",".join(map(str, list(r)[:6])) if isinstance(r, dict) else "")
+                       for r in gc.get_referrers(o)
+                       if r is not seen and r is not values and r is not start
+                       and not isinstance(r, types.FrameType)]
+            roots.append(["method-noextra " + o.__func__.__qualname__, extra, holders])
+        if extra > 0:
+            try:
+                d = _describe_referrer(o)
+            except Exception:  # noqa: BLE001
+                d = type(o).__name__
+            g = None
+            try:
+                g = o.__grefcount__
+            except Exception:  # noqa: BLE001
+                pass
+            roots.append([d, extra, g])
+    seen.clear()
+    roots.append(["skipped", skipped, None])
+    return roots
+
+
+def _path_to_live(start, s, limit=200000, exclude=()):
+    """Shortest referrer chain from a live object (the application, a
+    live window, a module, a running thread's frame) down to start[0]."""
+    import types
+    import collections as _c
+    live_windows = list(s.app.get_windows())
+    target = start[0]
+    parent = {id(target): None}
+    objs = {id(target): target}
+    q = _c.deque([target])
+    found = None
+    while q and len(parent) < limit:
+        o = q.popleft()
+        for r in gc.get_referrers(o):
+            if r is objs or r is parent or r is q or r is start or r is live_windows or any(r is x for x in start):
+                continue
+            if isinstance(r, (types.FrameType, types.GeneratorType)):
+                if (getattr(r, "f_code", None) or r.gi_code).co_name in ("_path_to_live", "close_audit"):
+                    continue
+            if any(r is x for x in exclude):
+                continue
+            if id(r) in parent:
+                continue
+            parent[id(r)] = id(o)
+            objs[id(r)] = r
+            if (isinstance(r, (types.ModuleType, types.FrameType)) or any(r is w for w in live_windows)
+                    or type(r).__name__ in ("Agent", "Session", "EnyeApplication", "Application")):
+                found = r
+                break
+            q.append(r)
+        if found is not None:
+            break
+    chain = []
+    k = id(found) if found is not None else None
+    while k is not None:
+        o = objs[k]
+        try:
+            d = _describe_referrer(o)
+        except Exception:  # noqa: BLE001
+            d = type(o).__name__
+        if isinstance(o, types.FrameType):
+            d = "frame " + o.f_code.co_qualname + ":" + str(o.f_lineno)
+        if isinstance(o, dict):
+            d += " keys " + ",".join(str(x) for x in list(o)[:8])
+        chain.append(d)
+        k = parent[k]
+    objs.clear()
+    parent.clear()
+    return chain
+
+
+def _is_enye(o):
+    mod = sys.modules.get(type(o).__module__)
+    f = getattr(mod, "__file__", "") or ""
+    return "/enye/" in f and "/tests/" not in f
+
+
+def _count_alive(baseline):
+    alive = {}
+    for o in gc.get_objects():
+        if id(o) not in baseline and _is_enye(o):
+            n = type(o).__name__
+            alive[n] = alive.get(n, 0) + 1
+    return alive
+
+
+def _audit_report(baseline, roots_of, s):
+    first = {}
+    for o in gc.get_objects():
+        if id(o) not in baseline and _is_enye(o):
+            first.setdefault(type(o).__name__, o)
+    report = {}
+    for n, o in first.items():
+        refs_desc = {}
+        for r in gc.get_referrers(o):
+            if r is first or type(r).__name__ == "frame":
+                continue
+            d = _describe_referrer(r)
+            refs_desc[d] = refs_desc.get(d, 0) + 1
+        try:
+            g = o.__grefcount__
+        except (TypeError, AttributeError):
+            g = None
+        report[n] = {"gref": g, "referrers": refs_desc}
+    if roots_of:
+        targets = [o for n, o in first.items() if n == roots_of]
+        report["_roots"] = _external_roots(targets, exclude=[first, report, targets])
+        del targets
+    first.clear()
+    return report

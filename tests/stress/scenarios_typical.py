@@ -129,3 +129,62 @@ def idle_frames(s):
     clock.disconnect(hid)
     s.record("frames", frames["n"])
     s.record("main_cpu_pct", 100.0 * (_main_cpu_s() - c0) / (time.monotonic() - t0))
+
+
+def _enye_instances(names):
+    out = dict.fromkeys(names, 0)
+    for o in gc.get_objects():
+        n = type(o).__name__
+        if n in out:
+            out[n] += 1
+    return out
+
+
+def close_frees(s):
+    """Open params['n'] documents, each in a new window (typing a little,
+    showing the preview first with params['preview']), close each, and
+    record which window objects survive and the RSS after each one."""
+    import weakref
+    from gi.repository import Gio
+    p = s.params
+    names = ("MainWindow", "EnyeTextView", "EnyeTextBuffer", "Editor", "SpellChecker",
+             "PreviewHandler", "PreviewWebView")
+    before = _enye_instances(names)
+    refs, rss = [], []
+    for i in range(p.get("n", 20)):
+        path = os.path.join(s.workdir, f"close{i:03d}.md")
+        shutil.copy(s.doc_path, path)
+        old = set(s.app.get_windows())
+        s.app.open([Gio.File.new_for_path(path)], "")
+        yield from s.until(lambda: len(set(s.app.get_windows()) - old) > 0, timeout=30)
+        win = next(iter(set(s.app.get_windows()) - old))
+        yield from s.until(lambda: win.textview.get_buffer().get_char_count() > 0, timeout=30)
+        yield from s.settle(300, timeout=20)
+        buf = win.textview.get_buffer()
+        buf.insert(buf.get_end_iter(), "Hola ñandú, una frase con errorr. ")
+        del buf
+        yield 0.5
+        if p.get("preview"):
+            win.set_property("preview", True)
+            ph = win.preview_handler
+            yield from s.until(lambda: ph.preview_visible, timeout=30)
+            del ph
+            yield 1
+            win.set_property("preview", False)
+            yield 0.5
+        win.did_change = False
+        refs.append(weakref.ref(win))
+        win.close()
+        yield from s.until(lambda: win not in s.app.get_windows(), timeout=30)
+        del win
+        for _ in range(4):
+            yield 0.25
+            gc.collect()
+        rss.append(_rss_kb())
+    for _ in range(4):
+        yield 0.5
+        gc.collect()
+    after = _enye_instances(names)
+    s.record("windows_alive", sum(r() is not None for r in refs))
+    s.record("survivors", {n: after[n] - before[n] for n in names})
+    s.record("rss_kb", rss)
