@@ -324,7 +324,8 @@ class Editor:
         self.running = []
 
     def _prepare(self, scenario, doc, params, settle_s, quit, stall_ms, hang_s,
-                 copy_doc, doc_label, raw, startup_timeout, profile=False):
+                 copy_doc, doc_label, raw, startup_timeout, profile=False,
+                 settings=None):
         """Create the run directory and spec."""
         self._n += 1
         workdir = self.workroot / f"run{self._n:03d}"
@@ -346,6 +347,7 @@ class Editor:
             "doc": str(doc_path) if doc_path else None,
             "doc_info": doc_info,
             "params": params or {},
+            "settings": settings or {},
             "settle_s": settle_s,
             "quit": quit,
             "stall_ms": stall_ms,
@@ -362,12 +364,18 @@ class Editor:
 
     def start(self, scenario, doc=None, *, params=None, settle_s=3.0, quit="normal",
               stall_ms=250, hang_s=20.0, copy_doc=True, doc_label=None, raw=False,
-              env=None, startup_timeout=60, profile=False, home=None):
+              env=None, startup_timeout=60, profile=False, home=None,
+              settings=None):
         """Start a run and return a ``Running`` handle (for tests that need
-        to signal the process, e.g. hygiene tests). Most tests want ``run``."""
+        to signal the process, e.g. hygiene tests). Most tests want ``run``.
+
+        *env*: extra environment variables; a value of None removes the
+        variable (e.g. ``{"GSK_RENDERER": None}`` for GTK's default).
+        *settings*: ``{key: value}`` of the editor's GSettings schema, set
+        (in memory) before the application is created."""
         workdir, spec = self._prepare(scenario, doc, params, settle_s, quit,
                                       stall_ms, hang_s, copy_doc, doc_label, raw,
-                                      startup_timeout, profile)
+                                      startup_timeout, profile, settings)
         # Every run gets its own HOME/XDG dirs unless the test passes a
         # shared one (home=editor.new_home()) to simulate restarts.
         home = Path(home) if home is not None else make_profile(workdir / "home")
@@ -378,7 +386,11 @@ class Editor:
         full_env["ENYE_TEST_TAG"] = tag
         # Enye's own stall recorder (enye/watchdog.py) logs here.
         full_env["ENYE_STALL_LOG"] = str(workdir / "stalls.log")
-        full_env.update(env or {})
+        for key, value in (env or {}).items():
+            if value is None:
+                full_env.pop(key, None)
+            else:
+                full_env[key] = str(value)
         stderr_path = workdir / "stderr.txt"
         with open(stderr_path, "wb") as err:
             proc = subprocess.Popen(

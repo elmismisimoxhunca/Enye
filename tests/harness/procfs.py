@@ -168,6 +168,44 @@ def tagged(tag):
     return out
 
 
+def gpu_runtime_states(base="/sys/bus/pci/devices"):
+    """{PCI address: runtime PM status} ("active", "suspended", "resuming",
+    "suspending", "unsupported"...) of every display-class PCI device. A
+    hybrid laptop's idle dGPU is "suspended"; waking it costs 0.3-2 s of
+    uninterruptible sleep in whoever opens its render node first."""
+    out = {}
+    try:
+        devices = os.listdir(base)
+    except OSError:
+        return out
+    for dev in devices:
+        try:
+            with open(os.path.join(base, dev, "class")) as f:
+                if not f.read().startswith("0x03"):
+                    continue
+            with open(os.path.join(base, dev, "power", "runtime_status")) as f:
+                out[dev] = f.read().strip()
+        except OSError:
+            continue
+    return out
+
+
+def wait_for_suspended_gpu(timeout, base="/sys/bus/pci/devices", poll=0.5):
+    """On a machine with several GPUs, wait until one is runtime-suspended
+    (a hybrid laptop's idle dGPU) and return its PCI address; None with a
+    single GPU, without runtime PM, or if none suspends within *timeout* s."""
+    import time
+    deadline = time.monotonic() + timeout
+    while len(gpu_runtime_states(base)) > 1:
+        for dev, state in gpu_runtime_states(base).items():
+            if state == "suspended":
+                return dev
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(poll)
+    return None
+
+
 def die_with_parent():
     """preexec_fn for subprocess.Popen: the child gets SIGKILL when the
     process (thread) that started it dies, so a crashed test run never

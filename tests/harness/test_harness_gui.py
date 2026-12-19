@@ -82,3 +82,37 @@ def test_save_style_steps_scenario(editor, corpus):
         assert r.wait_exit(20) == 0
     finally:
         r.kill_all()
+
+
+def test_env_override_and_settings(editor, corpus):
+    res = editor.run(st.report_env_and_settings, corpus["mixed-35k"], settle_s=0.3,
+                     params={"env_keys": ["PYTHONFAULTHANDLER", "ENYE_SELFTEST"],
+                             "setting_keys": ["spellcheck", "autohide-headerbar"]},
+                     env={"PYTHONFAULTHANDLER": None, "ENYE_SELFTEST": 7},
+                     settings={"spellcheck": False, "autohide-headerbar": False})
+    assert res.ok, res.describe()
+    assert res.custom["env"] == {"PYTHONFAULTHANDLER": None, "ENYE_SELFTEST": "7"}
+    assert res.custom["settings"] == {"spellcheck": False, "autohide-headerbar": False}
+    # and the defaults, for contrast: without settings= both are True
+    res = editor.run(st.report_env_and_settings, corpus["mixed-35k"], settle_s=0.3,
+                     params={"setting_keys": ["spellcheck", "autohide-headerbar"]})
+    assert res.custom["settings"] == {"spellcheck": True, "autohide-headerbar": True}
+
+
+def test_startup_measurements(editor, corpus):
+    """First frame, heartbeat split at it, blocked-in-kernel sampling until
+    it, and the GPUs' runtime PM state at start / first frame / end."""
+    res = editor.run(st.record_things, corpus["mixed-35k"], settle_s=0.3)
+    assert res.ok, res.describe()
+    ph = res.data["phases"]
+    # (the window is found by polling, possibly after its first frame)
+    assert 0 < ph["process_to_first_frame_ms"] < 60000
+    assert 0 < ph["process_to_window_ms"] < 60000
+    assert 0 < ph["first_frame_t_s"]
+    before = res.data["heartbeat_before_first_frame"]
+    after = res.data["heartbeat_after_first_frame"]
+    assert before["beats"] == after["beats"] > 0      # same probe
+    assert isinstance(ph["main_blocked_startup"], list)
+    assert isinstance(ph["main_blocked_before_window"], list)
+    for key in ("process_start", "first_frame", "end"):
+        assert isinstance(res.data["gpus"][key], dict)
