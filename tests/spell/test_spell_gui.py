@@ -1,5 +1,6 @@
-"""Spell checking in the real application (Xvfb, private D-Bus and XDG
-directories, in-memory settings; see tests/watchdog/harness.py).
+"""Spell checking in the real application, run through the shared harness
+(tests/harness: private Xvfb, D-Bus and HOME/XDG directories, in-memory
+settings). Scenarios: scenarios_spell.py.
 
     python3 -m pytest tests/spell                     # everything
     ENYE_SPELL_DOCS=es-1m,bad-1m python3 -m pytest tests/spell -k perf
@@ -9,17 +10,27 @@ with ENYE_SPELL_EXTRA_DOCS=/path/a.md:/path/b.md (language: es).
 """
 
 import os
-import shutil
-import tempfile
 
 import pytest
 
-import harness
+from gen_docs import write as write_docs
 
-pytestmark = [pytest.mark.gui,
-              pytest.mark.skipif(shutil.which("xvfb-run") is None
-                                 or shutil.which("dbus-run-session") is None,
-                                 reason="needs xvfb-run and dbus-run-session")]
+pytestmark = pytest.mark.gui
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _scen(name):
+    """'tests/spell/scenarios_spell.py:<name>' (loaded in the editor)."""
+    return os.path.join(HERE, "scenarios_spell.py") + ":" + name
+
+
+def run(editor, scenario, doc=None, timeout=600, **params):
+    """Run a spell scenario; settle_s=0: the scenario's own "load" phase
+    starts as soon as the document is shown, as the old driver did."""
+    res = editor.run(_scen(scenario), doc, timeout=timeout, settle_s=0, params=params)
+    assert res.ok, res.describe() + "\n" + res.stderr[-3000:]
+    return res.custom
 
 ALL_DOCS = ["es-35k", "es-140k", "es-1m", "en-35k", "en-140k", "en-1m", "bad-1m"]
 SELECTED = [d for d in os.environ.get("ENYE_SPELL_DOCS", ",".join(ALL_DOCS)).split(",") if d]
@@ -33,14 +44,12 @@ SPELL_FRAME_MAX_MS = 20.0
 
 
 @pytest.fixture(scope="session")
-def docs():
-    path = os.path.join(tempfile.gettempdir(), "enye-spell-docs")
-    return harness.write_docs(path)
+def docs(tmp_path_factory):
+    return write_docs(str(tmp_path_factory.mktemp("enye-spell-docs")))
 
 
-def test_functional(tmp_path):
-    res = harness.run("spell_functional", params={"shots": str(tmp_path)}, timeout=300)
-    assert not res.get("error"), res.get("error")
+def test_functional(editor, tmp_path):
+    res = run(editor, "spell_functional", timeout=300, shots=str(tmp_path))
     c = res["checks"]
     # Results match the dictionary: misspellings marked, correct Spanish
     # (accents, ñ, ü, ¿?) and code / links / URLs not.
@@ -75,9 +84,13 @@ def test_functional(tmp_path):
 
 
 def _check_perf(res):
-    assert not res.get("error"), res.get("error")
     assert res["impl"] == "enye" and res["loaded"]
     problems = []
+    print("\nspell main-thread ms per keystroke (p95/max), spell frame max:")
+    for name, phase in res["phases"].items():
+        ks, fr = phase.get("keystroke_spell_ms", {}), phase.get("spell_frame_ms", {})
+        print("  %-18s %s/%s  %s  stalls %s" % (name, ks.get("p95", "-"), ks.get("max", "-"),
+                                              fr.get("max", "-"), phase["stalls_ms"]))
     for name, phase in res["phases"].items():
         if phase["stalls_ms"]:
             problems.append("%s: stalls %s" % (name, phase["stalls_ms"]))
@@ -96,17 +109,18 @@ def _check_perf(res):
 
 @pytest.mark.perf
 @pytest.mark.parametrize("doc", SELECTED)
-def test_perf(doc, docs):
+def test_perf(doc, docs, editor):
     lang = "en_US" if doc.startswith("en") else "es"
     size = os.path.getsize(docs[doc])
-    res = harness.run("spell_perf", [docs[doc]], timeout=900,
-                      params={"lang": lang, "min_chars": int(size * 0.9)})
+    res = run(editor, "spell_perf", docs[doc], timeout=900,
+              lang=lang, min_chars=int(size * 0.9))
     _check_perf(res)
 
 
 @pytest.mark.perf
 @pytest.mark.parametrize("path", EXTRA)
-def test_perf_extra(path):
-    res = harness.run("spell_perf", [path], timeout=900,
-                      params={"lang": "es", "min_chars": int(os.path.getsize(path) * 0.8)})
+def test_perf_extra(path, editor):
+    # copied into the run directory by the harness: never opened in place
+    res = run(editor, "spell_perf", path, timeout=900,
+              lang="es", min_chars=int(os.path.getsize(path) * 0.8))
     _check_perf(res)
