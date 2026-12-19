@@ -8,33 +8,33 @@
 
 /* Main window and text colors */
 
-.tilde-editor {
+.enye-editor {
   font-family: 'Fira Mono', monospace;
   font-size: 1.091em;
 }
 
-.tilde-editor.size14 {
+.enye-editor.size14 {
   font-size: 0.955em;
 }
-.tilde-editor.size15 {
+.enye-editor.size15 {
   font-size: 1.023em;
 }
-.tilde-editor.size16 {
+.enye-editor.size16 {
   font-size: 1.091em;
 }
-.tilde-editor.size17 {
+.enye-editor.size17 {
   font-size: 1.159em;
 }
-.tilde-editor.size18 {
+.enye-editor.size18 {
   font-size: 1.227em;
 }
-.tilde-editor.size20 {
+.enye-editor.size20 {
   font-size: 1.364em;
 }
-.tilde-editor.size22 {
+.enye-editor.size22 {
   font-size: 1.5em;
 }
-.tilde-editor.size24 {
+.enye-editor.size24 {
   font-size: 1.636em;
 }
 

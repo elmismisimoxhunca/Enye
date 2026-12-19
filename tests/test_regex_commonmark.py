@@ -19,7 +19,7 @@
 import unittest
 import regex as re
 
-from tilde import markup_regex
+from enye import markup_regex
 
 def regex_tests(test_texts, regex_pattern):
     """Decorator to generate regex test cases for a unittest.TestCase method."""

@@ -8,7 +8,9 @@ option(
         value: 'default'
 )
 
-# The application ID is the single source of truth for Tilde's identity:
+# The application ID is the single source of truth for Enye's identity:
 # GSettings schema id, desktop file name, D-Bus name and icon names all
 # derive from it. Change it here (or with -Dapp_id=...) to rename the app.
-option('app_id', type: 'string', value: 'app.tilde.Tilde')
+option('app_id', type: 'string', value: 'app.enye.Enye')
+# User-visible application name.
+option('app_name', type: 'string', value: 'Enye')

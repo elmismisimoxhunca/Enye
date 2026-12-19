@@ -3,13 +3,13 @@
   <requires lib="gtk" version="4.0"/>
   <requires lib="adw" version="1.0"/>
   <object class="AdwAboutDialog" id="AboutDialog">
-    <property name="application_name">Tilde</property>
+    <property name="application_name">@app-name@</property>
     <property name="application_icon">@app-id@</property>
     <property name="version">@version@</property>
-    <property name="comments" translatable="yes">Tilde is a fork of Apostrophe, the Markdown editor by Manuel Genovés and contributors, itself the successor of UberWriter by Wolf Vollprecht.</property>
+    <property name="comments" translatable="yes">Enye is a fork of Apostrophe, the Markdown editor by Manuel Genovés and contributors, itself the successor of UberWriter by Wolf Vollprecht.</property>
     <property name="copyright">Copyright (C) 2012–2026 Wolf Vollprecht, Manuel Genovés and the Apostrophe contributors
-Copyright (C) 2026 Tilde contributors</property>
-    <property name="developer-name">Tilde contributors</property>
+Copyright (C) 2026 Enye contributors</property>
+    <property name="developer-name">Enye contributors</property>
     <property name="developers">Wolf Vollprecht &lt;w.vollprecht@gmail.com&gt; (UberWriter, Apostrophe)
 Manuel Genovés &lt;manuel.genoves@gmail.com&gt; (Apostrophe)
 Gonçalo Silva &lt;goncalossilva@gmail.com&gt; (Apostrophe)
@@ -20,7 +20,7 @@ Alice Mikhaylenko (Apostrophe)</property>
     <property name="artists">Tobias Bernard &lt;hi@tobiasbernard.com&gt; (Apostrophe)</property>
     <property name="designers">Tobias Bernard &lt;hi@tobiasbernard.com&gt; (Apostrophe)
 Manuel Genovés &lt;manuel.genoves@gmail.com&gt; (Apostrophe)</property>
-    <property name="debug-info-filename">tilde-debug-info.txt</property>
+    <property name="debug-info-filename">enye-debug-info.txt</property>
     <property name="license_type">gpl-3-0</property>
   </object>
 </interface>

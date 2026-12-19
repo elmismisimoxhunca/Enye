@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component type="desktop-application">
+  <id>@app-id@</id>
+  <name>@app-name@</name>
+  <summary>A calm, freeze-free Markdown editor for long-form writing</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0+</project_license>
+  <developer id="app.enye">
+    <name>Enye contributors</name>
+  </developer>
+  <description>
+    <p>Enye is a distraction-free Markdown editor built for long documents.
+    It is a fork of Apostrophe by Manuel Genovés and contributors (itself the
+    successor of UberWriter by Wolf Vollprecht), reworked so that typing never
+    waits on the size of the document.</p>
+    <p>Features:</p>
+    <ul>
+      <li>Incremental, paragraph-level Markdown styling that stays fast on very large files</li>
+      <li>Automatic recovery copies and timestamped snapshots of unsaved work</li>
+      <li>Atomic saves that never leave a half-written file</li>
+      <li>A distraction-free mode, focus mode and Hemingway mode</li>
+      <li>Dark, light and sepia themes, spellchecking and document statistics</li>
+      <li>Live preview and export through Pandoc</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">@app-id@.desktop</launchable>
+  <translation type="gettext">@gettext-package@</translation>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-12-19">
+      <description>
+        <p>First release of Enye, forked from Apostrophe 3.5+ (main, f7c518a).</p>
+      </description>
+    </release>
+  </releases>
+</component>

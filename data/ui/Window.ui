@@ -2,23 +2,23 @@
 <interface>
   <requires lib="gtk" version="4.0" />
   <requires lib="adw" version="1.0" />
-  <template class="TildeWindow" parent="AdwApplicationWindow">
+  <template class="EnyeWindow" parent="AdwApplicationWindow">
     <property name="default-width">360</property>
     <property name="default-height">600</property>
     <property name="topbars-height" bind-source="topbars_sized_bin" bind-property="height" />
     <style>
-      <class name="tilde-window" />
+      <class name="enye-window" />
     </style>
     <property name="content">
       <object class="GtkOverlay" id="AppOverlay">
         <property name="name">FullscreenOverlay</property>
         <property name="child">
-          <object class="TildePanels" id="panels">
+          <object class="EnyePanels" id="panels">
             <property name="hexpand">true</property>
             <property name="content">
               <object class="Editor" id="editor">
                 <property name="name">editor</property>
-                <property name="top-margin" bind-source="TildeWindow" bind-property="topbars-height" />
+                <property name="top-margin" bind-source="EnyeWindow" bind-property="topbars-height" />
                 <child>
                   <object class="GtkEventControllerFocus">
                     <signal name="leave" handler="reveal_headerbar_bottombar" swapped="no" />
@@ -104,7 +104,7 @@ If you're unsure about the contents of this file, open it in the Restricted Prev
             <property name="orientation">vertical</property>
             <property name="valign">start</property>
             <child>
-              <object class="TildeSizedBin" id="topbars_sized_bin">
+              <object class="EnyeSizedBin" id="topbars_sized_bin">
                 <property name="hexpand">1</property>
                 <property name="vexpand">1</property>
                 <property name="child">
@@ -131,7 +131,7 @@ If you're unsure about the contents of this file, open it in the Restricted Prev
                                       <object class="AdwBreakpoint"  id="headerbars_breakpoint">
                                         <condition>max-width: 500px</condition>
                                         <setter object="headerbar_stack" property="visible-child-name">headerbar_narrow</setter>
-                                        <setter object="TildeWindow" property="preview-layout">0</setter>
+                                        <setter object="EnyeWindow" property="preview-layout">0</setter>
                                       </object>
                                     </child>
                                     <property name="child">
@@ -144,9 +144,9 @@ If you're unsure about the contents of this file, open it in the Restricted Prev
                                             <property name="child">
                                               <object class="BaseHeaderbar" id="headerbar">
                                                 <property name="valign">start</property>
-                                                <property name="title" bind-source="TildeWindow" bind-property="title" />
-                                                <property name="subtitle" bind-source="TildeWindow" bind-property="subtitle" />
-                                                <property name="is-fullscreen" bind-source="TildeWindow" bind-property="is-fullscreen" />
+                                                <property name="title" bind-source="EnyeWindow" bind-property="title" />
+                                                <property name="subtitle" bind-source="EnyeWindow" bind-property="subtitle" />
+                                                <property name="is-fullscreen" bind-source="EnyeWindow" bind-property="is-fullscreen" />
                                               </object>
                                             </property>
                                           </object>
@@ -157,9 +157,9 @@ If you're unsure about the contents of this file, open it in the Restricted Prev
                                             <property name="child">
                                               <object class="BaseHeaderbarNarrow" id="headerbar_narrow">
                                                 <property name="valign">start</property>
-                                                <property name="title" bind-source="TildeWindow" bind-property="title" />
-                                                <property name="subtitle" bind-source="TildeWindow" bind-property="subtitle" />
-                                                <property name="is-fullscreen" bind-source="TildeWindow" bind-property="is-fullscreen" />
+                                                <property name="title" bind-source="EnyeWindow" bind-property="title" />
+                                                <property name="subtitle" bind-source="EnyeWindow" bind-property="subtitle" />
+                                                <property name="is-fullscreen" bind-source="EnyeWindow" bind-property="is-fullscreen" />
                                               </object>
                                             </property>
                                           </object>
@@ -169,7 +169,7 @@ If you're unsure about the contents of this file, open it in the Restricted Prev
                                   </object>
                                 </child>
                                 <child>
-                                  <object class="TildeSearchBar" id="searchbar"></object>
+                                  <object class="EnyeSearchBar" id="searchbar"></object>
                                 </child>
                               </object>
                             </property>
@@ -177,8 +177,8 @@ If you're unsure about the contents of this file, open it in the Restricted Prev
                         </child>
                         <child>
                           <object class="AdwBanner" id="recovered_file_banner">
-                            <property name="title" translatable="yes">Tilde closed unexpectedly. This file has been recovered from a recovery copy</property>
-                            <property name="revealed" bind-source="TildeWindow" bind-property="snapshot-restored" />
+                            <property name="title" translatable="yes">Enye closed unexpectedly. This file has been recovered from a recovery copy</property>
+                            <property name="revealed" bind-source="EnyeWindow" bind-property="snapshot-restored" />
                           </object>
                         </child>
                         <child>

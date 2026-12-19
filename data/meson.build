@@ -1,11 +1,12 @@
 # Desktop file
 desktop_conf = configuration_data()
 desktop_conf.set('icon', application_id)
+desktop_conf.set('app-name', get_option('app_name'))
 desktop_conf.set('bindir', bindir)
 desktop_file = i18n.merge_file(
   input: configure_file(
-    input: 'tilde.desktop.in.in',
-    output: 'tilde.desktop.in',
+    input: 'enye.desktop.in.in',
+    output: 'enye.desktop.in',
     configuration: desktop_conf
   ),
   output: '@0@.desktop'.format(application_id),
@@ -23,11 +24,12 @@ endif
 # AppStream metainfo
 appdata_conf = configuration_data()
 appdata_conf.set('app-id', application_id)
+appdata_conf.set('app-name', get_option('app_name'))
 appdata_conf.set('gettext-package', gettext_package)
 appdata_file = i18n.merge_file(
   input: configure_file(
-    input: 'tilde.metainfo.xml.in',
-    output: 'tilde.metainfo.xml.in',
+    input: 'enye.metainfo.xml.in',
+    output: 'enye.metainfo.xml.in',
     configuration: appdata_conf
   ),
   output: '@0@.metainfo.xml'.format(application_id),
@@ -41,7 +43,7 @@ schema_conf = configuration_data()
 schema_conf.set('app-id', application_id)
 schema_conf.set('schema-path', schema_path)
 schema_file = configure_file(
-  input: 'tilde.gschema.xml.in',
+  input: 'enye.gschema.xml.in',
   output: '@0@.gschema.xml'.format(application_id),
   configuration: schema_conf,
   install: true,
@@ -59,6 +61,7 @@ custom_target('gschemas.compiled',
 # Resources
 ui_config = configuration_data()
 ui_config.set('app-id', application_id)
+ui_config.set('app-name', get_option('app_name'))
 ui_config.set('version', meson.project_version() + version_suffix)
 ui_dependencies = []
 foreach ui_file: files('ui/About.ui.in')
@@ -74,7 +77,7 @@ service_conf = configuration_data()
 service_conf.set('app-id', application_id)
 service_conf.set('bindir', bindir)
 configure_file(
-  input: 'tilde.service.in',
+  input: 'enye.service.in',
   output: '@0@.service'.format(application_id),
   install: true,
   install_dir: get_option('datadir') / 'dbus-1' / 'services',
@@ -87,7 +90,7 @@ subdir('styles')
 install_subdir('lua', install_dir: pkgdatadir)
 install_subdir('media',
   exclude_directories: ['css/gtk', 'icons'],
-  exclude_files: ['tilde_markdown.md'],
+  exclude_files: ['enye_markdown.md'],
   install_dir: pkgdatadir)
 install_subdir('pandoc_templates', install_dir: pkgdatadir)
 install_subdir('reference_files', install_dir: pkgdatadir)
