@@ -6,13 +6,16 @@ from gi.repository import Gio, GLib, Gtk
 from enye.settings import Settings
 from enye.stats_counter import StatsCounter
 
-# Statistics are recounted at most this often while typing or selecting,
-# and at most this long after the last change (milliseconds).  Counting
-# itself happens on a worker thread; see stats_counter.py.
-# Small documents count in a few milliseconds, so they can update sooner.
-DOCUMENT_DELAY = 150
-DOCUMENT_DELAY_SMALL = 50
+# The document is recounted once the text has been quiet for this long
+# (milliseconds), so the count is exact shortly after typing stops, and
+# during a long burst of typing at most every DOCUMENT_BURST_INTERVAL, so
+# it keeps moving without recounting on every keystroke.  Counting itself
+# happens on a worker thread; see stats_counter.py.  Small documents
+# count in a few milliseconds, so they can wait less.
+DOCUMENT_QUIET = 150
+DOCUMENT_QUIET_SMALL = 50
 SMALL_DOCUMENT = 200000
+DOCUMENT_BURST_INTERVAL = 1000
 SELECTION_DELAY = 100
 # After the text stops changing for this long, the whole text is read once
 # more and sent to the worker, as a safety net for the incremental updates.
@@ -79,6 +82,8 @@ class StatsHandler:
         self._resync_timer = None
         self._destroyed = False
         self._had_selection = False
+        self._last_change = 0
+        self._burst_start = 0
 
         self._handler_ids = [
             self.buffer.connect("insert-text", self.on_insert_text),
@@ -177,17 +182,23 @@ class StatsHandler:
             self._dirty_suffix = min(self._dirty_suffix, suffix)
 
     def on_text_changed(self, _buf):
+        # Per keystroke only a timestamp; the timers below check it when
+        # they fire and wait longer if typing went on.
+        now = GLib.get_monotonic_time() // 1000
+        self._last_change = now
         self._changed_since_resync = True
         if self._document_timer is None:
-            delay = (DOCUMENT_DELAY_SMALL
-                     if self.buffer.get_char_count() < SMALL_DOCUMENT
-                     else DOCUMENT_DELAY)
-            self._document_timer = GLib.timeout_add(delay,
-                                                    self._on_document_timer)
-        if self._resync_timer is not None:
-            GLib.source_remove(self._resync_timer)
-        self._resync_timer = GLib.timeout_add(RESYNC_DELAY,
-                                              self._on_resync_timer)
+            self._burst_start = now
+            self._document_timer = GLib.timeout_add(
+                self._document_quiet(), self._on_document_timer)
+        if self._resync_timer is None:
+            self._resync_timer = GLib.timeout_add(RESYNC_DELAY,
+                                                  self._on_resync_timer)
+
+    def _document_quiet(self):
+        if self.buffer.get_char_count() < SMALL_DOCUMENT:
+            return DOCUMENT_QUIET_SMALL
+        return DOCUMENT_QUIET
 
     def on_text_selected(self, buf, *args):
         if buf.get_has_selection():
@@ -231,6 +242,14 @@ class StatsHandler:
         self.stats_counter.set_text(text)
 
     def _on_document_timer(self):
+        now = GLib.get_monotonic_time() // 1000
+        quiet_at = self._last_change + self._document_quiet()
+        burst_end = self._burst_start + DOCUMENT_BURST_INTERVAL
+        if now < quiet_at and now < burst_end:
+            # Still typing: wait for a pause, or for the burst interval.
+            self._document_timer = GLib.timeout_add(
+                min(quiet_at, burst_end) - now, self._on_document_timer)
+            return GLib.SOURCE_REMOVE
         self._document_timer = None
         self._send_changes()
         self.stats_counter.count_document()
@@ -253,7 +272,14 @@ class StatsHandler:
 
     def _on_resync_timer(self):
         """Typing paused: send the whole text once, so that even an update
-        the incremental path missed can't leave the counts wrong."""
+        the incremental path missed can't leave the counts wrong.  (The
+        worker doesn't recount when the text is what it already has.)"""
+        now = GLib.get_monotonic_time() // 1000
+        if now < self._last_change + RESYNC_DELAY:
+            self._resync_timer = GLib.timeout_add(
+                self._last_change + RESYNC_DELAY - now,
+                self._on_resync_timer)
+            return GLib.SOURCE_REMOVE
         self._resync_timer = None
         if self._changed_since_resync:
             self._changed_since_resync = False

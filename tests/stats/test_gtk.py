@@ -301,6 +301,48 @@ class StatsGtkTest(unittest.TestCase):
                   % ((name, size, load_ms) + key + timer + resync + deliver
                      + (lag_median, lag_max)), file=sys.stderr)
 
+    def test_typing_cpu(self):
+        """CPU used by the statistics thread while typing steadily on 1 MB,
+        and while idle afterwards."""
+        text = corpus.sized_documents()["1m"]
+        rate = float(os.environ.get("ENYE_STATS_KEYS_PER_SECOND", "40"))
+        editor = Editor()
+        try:
+            editor.load(text)
+            iterate(2.0)    # let the resync after loading pass
+            thread = editor.handler.stats_counter._thread
+            clock = 1.0 / os.sysconf("SC_CLK_TCK")
+
+            def cpu():
+                with open("/proc/self/task/%d/stat" % thread.native_id) as f:
+                    fields = f.read().rsplit(")", 1)[1].split()
+                return (int(fields[11]) + int(fields[12])) * clock
+
+            rnd = random.Random(40)
+            buf = editor.buffer
+            buf.place_cursor(buf.get_iter_at_offset(len(text) // 2))
+            start_cpu, start = cpu(), time.monotonic()
+            keys = 0
+            while time.monotonic() - start < 10:
+                buf.insert_interactive_at_cursor(rnd.choice("abcde ."), -1,
+                                                 True)
+                keys += 1
+                iterate(1.0 / rate)
+            typing = (cpu() - start_cpu) / (time.monotonic() - start)
+            measure_lag(editor)
+            iterate(2.0)    # the resync after the pause
+            start_cpu, start = cpu(), time.monotonic()
+            iterate(5.0)
+            idle = (cpu() - start_cpu) / (time.monotonic() - start)
+            print("\n  1 MB, %d keys in 10 s: statistics thread %.1f%% of a "
+                  "core while typing, %.2f%% idle" % (keys, typing * 100,
+                                                       idle * 100),
+                  file=sys.stderr)
+            self.assertLess(typing, 0.10)
+            self.assertLess(idle, 0.01)
+        finally:
+            editor.close()
+
     def test_select_all_1mb(self):
         text = corpus.sized_documents()["1m"]
         expected = upstream_count(text)

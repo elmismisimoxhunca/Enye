@@ -47,10 +47,20 @@ recomputes the parts of the document that changed.  It works in three steps.
    ``_PARAGRAPH_SPLIT``); counts of each piece are cached by content and
    summed.
 
+Between counts of the same evolving text (a "slot": the document, the
+selection), every level keeps its pieces and their results and only cuts
+and computes again the middle between the common prefix and suffix of the
+old and new text (``_Level``); the global stages skip work the same way
+where they can (``_rule_sub`` only tries the regexp where a rule can
+start).  A keystroke in a 1 MB document thus costs about 10-15 ms of
+worker time, most of it in the global stages.
+
 All of this is pure Python with no GTK: it runs on a worker thread
 (see stats_counter.py), and tests/stats compares it with upstream's
 function on a corpus and on randomized edits.
 """
+
+import bisect
 
 import regex as re
 
@@ -451,20 +461,197 @@ _PARAGRAPH_MASK = 3
 _HASH_WINDOW = 16
 
 
-def _split(text, splitter, mask):
-    """Cut text at the end of the splitter matches that are selected by
-    the content hash."""
+def _scan(splitter, mask, text, pos=0):
+    """Matches of splitter in text from pos: (start, end, used) triples,
+    where used tells whether the content hash selects the boundary."""
+    out = []
+    for match in splitter.finditer(text, pos):
+        end = match.end()
+        out.append((match.start(), end,
+                    not (mask and hash(text[end:end + _HASH_WINDOW]) & mask)))
+    return out
+
+
+def _pieces(text, matches):
+    """Cut text at the ends of the used matches."""
     pieces = []
     start = 0
-    for match in splitter.finditer(text):
-        pos = match.end()
-        if mask and hash(text[pos:pos + _HASH_WINDOW]) & mask:
-            continue
-        if pos > start:
+    for _, pos, used in matches:
+        if used and pos > start:
             pieces.append(text[start:pos])
             start = pos
     pieces.append(text[start:])
     return pieces
+
+
+def _split(text, splitter, mask):
+    """Cut text at the end of the splitter matches that are selected by
+    the content hash."""
+    return _pieces(text, _scan(splitter, mask, text))
+
+
+_AFFIX_BLOCK = 4096
+
+
+def _common_affixes(old, new):
+    """Lengths of the common prefix and suffix of old and new, which don't
+    overlap in either string."""
+    limit = min(len(old), len(new))
+    prefix = 0
+    while (prefix + _AFFIX_BLOCK <= limit
+           and old[prefix:prefix + _AFFIX_BLOCK]
+           == new[prefix:prefix + _AFFIX_BLOCK]):
+        prefix += _AFFIX_BLOCK
+    while prefix < limit and old[prefix] == new[prefix]:
+        prefix += 1
+    limit -= prefix
+    old_end = len(old)
+    new_end = len(new)
+    suffix = 0
+    while (suffix + _AFFIX_BLOCK <= limit
+           and old[old_end - suffix - _AFFIX_BLOCK:old_end - suffix]
+           == new[new_end - suffix - _AFFIX_BLOCK:new_end - suffix]):
+        suffix += _AFFIX_BLOCK
+    while (suffix < limit
+           and old[old_end - suffix - 1] == new[new_end - suffix - 1]):
+        suffix += 1
+    return prefix, suffix
+
+
+class _Level:
+    """One way of cutting a text into pieces, with a result per piece,
+    updated incrementally from one text to the next.
+
+    Pieces are stored as lengths, not positions, so the pieces after an
+    edit need no update.  Given the common prefix and suffix of the old
+    and new text, pieces at the start and at the end are reused when the
+    boundaries around them provably fall in the same places (see
+    ``_reusable_front`` and ``_reusable_back``); only the middle is cut
+    again and its pieces computed (or found in the content cache)."""
+
+    def __init__(self, splitter, mask, line_lookahead, paragraph_runs,
+                 compute, cache):
+        self.splitter = splitter
+        self.mask = mask
+        # _SOURCE_SPLIT's lookahead reads the line after the boundary.
+        self.line_lookahead = line_lookahead
+        # _PARAGRAPH_SPLIT matches whole runs of newlines.
+        self.paragraph_runs = paragraph_runs
+        self.compute = compute
+        self.cache = cache
+        self.text = None
+        self.lengths = []
+        self.results = []
+
+    def _result(self, piece, checkpoint):
+        result = self.cache.get(piece)
+        if result is None:
+            checkpoint()
+            result = self.compute(piece)
+            self.cache.put(piece, result)
+        return result
+
+    def _cut(self, text, start, end):
+        """Pieces between start and end, both boundaries.  Returns None if
+        no match ends exactly at end (when end is not the end of text)."""
+        pieces = []
+        piece_start = start
+        reached = end == len(text)
+        for match in self.splitter.finditer(text, start):
+            pos = match.end()
+            if pos >= end and end < len(text):
+                reached = pos == end
+                break
+            if self.mask and hash(text[pos:pos + _HASH_WINDOW]) & self.mask:
+                continue
+            if pos > piece_start:
+                pieces.append(text[piece_start:pos])
+                piece_start = pos
+        if not reached:
+            return None
+        pieces.append(text[piece_start:end])
+        return pieces
+
+    def _reusable_front(self, old, prefix):
+        """How many leading pieces, and their total length, can be kept:
+        those whose end boundary is decided by text inside the prefix (the
+        boundary's match, its hash window and, for the source, the line
+        after it; matches inside the piece read no further)."""
+        lengths = self.lengths
+        count = 0
+        pos = 0
+        last = len(lengths) - 1    # the last piece ends at the text's end
+        while count < last:
+            boundary = pos + lengths[count]
+            if boundary + _HASH_WINDOW > prefix:
+                break
+            if self.line_lookahead:
+                # The line after the boundary, which may start with the
+                # newline at the boundary (rule D), up to its newline.
+                line_end = old.find("\n", boundary + 1, prefix)
+                if line_end < 0:
+                    break
+            pos = boundary
+            count += 1
+        return count, pos
+
+    def _reusable_back(self, old, suffix, first):
+        """Index of the first trailing piece that can be kept, and its
+        start in the old text: pieces whose start boundary comes from a
+        match that starts inside the suffix, after a character of the
+        suffix.  Such a match is found and selected identically in both
+        texts: no splitter looks behind a match, and the scan reaches it
+        afresh (matches are newlines only; a paragraph match is a whole
+        run of them, so it starts after a character that isn't one)."""
+        lengths = self.lengths
+        index = len(lengths)
+        pos = len(old)
+        limit = len(old) - suffix + 1
+        while index - 1 > first:
+            start = pos - lengths[index - 1]
+            match_start = start - 1
+            if self.paragraph_runs:
+                while match_start > 0 and old[match_start - 1] == "\n":
+                    match_start -= 1
+            if match_start < limit:
+                break
+            index -= 1
+            pos = start
+        return index, pos
+
+    def update(self, text, checkpoint, affixes=None):
+        """Bring pieces and results up to date with text.  Returns the
+        (start, end) indexes of the replaced results and the replaced
+        results, for callers keeping totals; None after a full rebuild."""
+        old = self.text
+        if old is not None and (old is text or old == text):
+            return (0, 0, [])
+        if old is not None and self.lengths:
+            if affixes is not None and affixes[0] is old:
+                prefix, suffix = affixes[1:]
+            else:
+                prefix, suffix = _common_affixes(old, text)
+            front, front_end = self._reusable_front(old, prefix)
+            back, back_start = self._reusable_back(old, suffix, front)
+            delta = len(text) - len(old)
+            if back == len(self.lengths):
+                end = len(text)
+            else:
+                end = back_start + delta
+            pieces = self._cut(text, front_end, end)
+            if pieces is not None:
+                results = [self._result(piece, checkpoint)
+                           for piece in pieces]
+                replaced = self.results[front:back]
+                self.lengths[front:back] = [len(piece) for piece in pieces]
+                self.results[front:back] = results
+                self.text = text
+                return (front, front + len(results), replaced)
+        pieces = _split(text, self.splitter, self.mask)
+        self.results = [self._result(piece, checkpoint) for piece in pieces]
+        self.lengths = [len(piece) for piece in pieces]
+        self.text = text
+        return None
 
 
 # --- Step 2: global stages -------------------------------------------------
@@ -654,6 +841,42 @@ def _is_re_space(char):
     return _RE_SPACE.match(char) is not None
 
 
+def _rule_sub(text):
+    """Exact equivalent of HORIZONTAL_RULE.sub("", text), trying the regexp
+    only where a match can start.
+
+    A match starts at 0 (its non-MULTILINE "^") or at a run of two or more
+    newlines followed by up to 3 spaces and three rule symbols, which is
+    what _RULE_AFTER_BLANK finds (at the last two newlines of the run).
+    The regexp scan would try every newline of the run; the greedy \\n{2,}
+    makes all those attempts succeed or fail together, so trying the first
+    one is enough.  A previous match ends at the end of a newline run
+    (greedy) or of the text, so it either leaves a run alone or eats all of
+    it."""
+    out = []
+    copied = 0
+    pos = 0
+    match = HORIZONTAL_RULE.match(text, 0)
+    if match:
+        out.append("")
+        copied = pos = match.end()
+    for candidate in _RULE_AFTER_BLANK.finditer(text, pos):
+        start = candidate.start()
+        while start > pos and text[start - 1] == "\n":
+            start -= 1
+        if start < pos:
+            continue
+        match = HORIZONTAL_RULE.match(text, start)
+        if match is None:
+            continue
+        out.append(text[copied:start])
+        copied = pos = match.end()
+    if not out:
+        return text
+    out.append(text[copied:])
+    return "".join(out)
+
+
 def _global_stages(text, checkpoint):
     """Stages 14-18 and the horizontal rule removal, on the whole text.
 
@@ -675,9 +898,8 @@ def _global_stages(text, checkpoint):
     if "[^" in text:
         text = FOOTNOTE.sub(r"\g<text>", text)
         checkpoint()
-    if _RULE_AT_START.match(text) or _RULE_AFTER_BLANK.search(text):
-        text = HORIZONTAL_RULE.sub("", text)
-        checkpoint()
+    text = _rule_sub(text)
+    checkpoint()
     return text
 
 
@@ -717,6 +939,36 @@ class _Cache:
         self.current = {}
 
 
+def _local_stages(chunk):
+    for regexp in _LOCAL_STAGES:
+        chunk = regexp.sub(r"\g<text>", chunk)
+    return chunk
+
+
+def _line_counts(piece):
+    return (len(CHARACTERS.findall(piece)), len(WORDS.findall(piece)),
+            len(SENTENCES.findall(piece)))
+
+
+def _paragraph_count(piece):
+    return len(PARAGRAPHS.findall(piece))
+
+
+class _Slot:
+    """The incremental state for one evolving text (document, selection)."""
+
+    def __init__(self, engine):
+        self.source = _Level(_SOURCE_SPLIT, _LINE_MASK, True, False,
+                             _local_stages, engine._stages)
+        self.lines = _Level(_LINE_SPLIT, _LINE_MASK, False, False,
+                            _line_counts, engine._counts)
+        self.paragraphs = _Level(_PARAGRAPH_SPLIT, _PARAGRAPH_MASK, False,
+                                 True, _paragraph_count, engine._paragraphs)
+        self.final = None
+        self.totals = None
+        self.paragraph_total = None
+
+
 class StatsEngine:
     """Counts like ``count_text``, caching work between calls.
 
@@ -731,51 +983,64 @@ class StatsEngine:
         self._stages = _Cache()
         self._counts = _Cache()
         self._paragraphs = _Cache()
+        self._slots = {}
 
-    def count(self, text):
+    def count(self, text, slot="document"):
+        """Statistics of text.  Texts counted in the same slot are
+        processed incrementally, so use one slot per evolving text (the
+        document, the selection)."""
         checkpoint = self._checkpoint
+        state = self._slots.get(slot)
+        if state is None:
+            state = self._slots[slot] = _Slot(self)
+        try:
+            return self._count(text, state, checkpoint)
+        except BaseException:
+            # Half-updated state must not be reused.
+            del self._slots[slot]
+            raise
+
+    def _count(self, text, state, checkpoint):
         for cache in (self._stages, self._counts, self._paragraphs):
             cache.next_generation()
 
-        cache = self._stages
-        parts = []
-        for chunk in _split(text, _SOURCE_SPLIT, _LINE_MASK):
-            result = cache.get(chunk)
-            if result is None:
-                checkpoint()
-                result = chunk
-                for regexp in _LOCAL_STAGES:
-                    result = regexp.sub(r"\g<text>", result)
-                cache.put(chunk, result)
-            parts.append(result)
-
+        state.source.update(text, checkpoint)
         checkpoint()
-        final = _global_stages("".join(parts), checkpoint)
+        final = _global_stages("".join(state.source.results), checkpoint)
         checkpoint()
 
-        cache = self._counts
-        characters = words = sentences = 0
-        for piece in _split(final, _LINE_SPLIT, _LINE_MASK):
-            counts = cache.get(piece)
-            if counts is None:
-                checkpoint()
-                counts = (len(CHARACTERS.findall(piece)),
-                          len(WORDS.findall(piece)),
-                          len(SENTENCES.findall(piece)))
-                cache.put(piece, counts)
-            characters += counts[0]
-            words += counts[1]
-            sentences += counts[2]
+        affixes = None
+        if state.final is not None and state.final != final:
+            affixes = (state.final,) + _common_affixes(state.final, final)
+        state.final = final
+
+        change = state.lines.update(final, checkpoint, affixes)
+        if change is None or state.totals is None:
+            results = state.lines.results
+            state.totals = [sum(r[0] for r in results),
+                            sum(r[1] for r in results),
+                            sum(r[2] for r in results)]
+        else:
+            start, end, replaced = change
+            totals = state.totals
+            for counts in replaced:
+                totals[0] -= counts[0]
+                totals[1] -= counts[1]
+                totals[2] -= counts[2]
+            for counts in state.lines.results[start:end]:
+                totals[0] += counts[0]
+                totals[1] += counts[1]
+                totals[2] += counts[2]
 
         checkpoint()
-        cache = self._paragraphs
-        paragraphs = 0
-        for piece in _split(final, _PARAGRAPH_SPLIT, _PARAGRAPH_MASK):
-            count = cache.get(piece)
-            if count is None:
-                checkpoint()
-                count = len(PARAGRAPHS.findall(piece))
-                cache.put(piece, count)
-            paragraphs += count
+        change = state.paragraphs.update(final, checkpoint, affixes)
+        if change is None or state.paragraph_total is None:
+            state.paragraph_total = sum(state.paragraphs.results)
+        else:
+            start, end, replaced = change
+            state.paragraph_total += (sum(state.paragraphs.results[start:end])
+                                      - sum(replaced))
 
-        return (characters, words, sentences, paragraphs, read_time(words))
+        characters, words, sentences = state.totals
+        return (characters, words, sentences, state.paragraph_total,
+                read_time(words))

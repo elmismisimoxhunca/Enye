@@ -142,6 +142,9 @@ class StatsCounter:
         engine = StatsEngine(self._checkpoint)
         text = ""
         valid = True
+        # The text of the last document count: an unchanged text (say,
+        # after the resync that follows a pause) isn't counted again.
+        counted = None
 
         while True:
             with self._condition:
@@ -174,17 +177,18 @@ class StatsCounter:
             try:
                 if selection is not None:
                     if selection[0] == "text":
-                        result = engine.count(selection[1])
+                        result = engine.count(selection[1], "selection")
                         GLib.idle_add(self._deliver,
                                       self._selection_callback, result)
                     elif valid:
                         start, end = sorted(selection[1:])
-                        result = engine.count(text[start:end])
+                        result = engine.count(text[start:end], "selection")
                         GLib.idle_add(self._deliver,
                                       self._selection_callback, result)
 
-                if document and valid:
+                if document and valid and text != counted:
                     result = engine.count(text)
+                    counted = text
                     GLib.idle_add(self._deliver,
                                   self._document_callback, result)
             except _Stopped:
@@ -193,6 +197,7 @@ class StatsCounter:
                 # Statistics must never take the editor down with them.
                 LOGGER.exception("statistics worker failed; continuing")
                 engine.clear()
+                counted = None
 
     # -- Back on the main loop ---------------------------------------------
 
