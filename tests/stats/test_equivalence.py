@@ -47,7 +47,7 @@ LINE_STARTS = [
     "***", "___", "```", "~~~", "$", "$$", "[^1]: ", "|", "-----", "- [ ] ",
     "- # ", "- > ", "1. # ", "- ===", "abc", "abc.", "Abc", "\u00bfQu\u00e9",
     "**", "_", "~~", "![", "[", "<", "\u65e5", "\U0001f600 ", "- abc",
-    "1. abc", "x)", "-",
+    "1. abc", "x)", "-", "abcdefghijklmnopqrstuvwxyz", "- abcdefghijklmnopqrst",
 ]
 
 
@@ -200,6 +200,43 @@ class EquivalenceTest(unittest.TestCase):
         docs, edits = self._fuzz(FUZZ_SECONDS / 4, SEED + 2)
         print("\n  fuzz (default grouping): %d documents + %d edits, "
               "0 mismatches" % (docs, edits), file=sys.stderr)
+
+    def test_incremental_cuts_equal_full_cuts(self):
+        """The pieces kept between counts are exactly those a full cut of
+        the new text gives, for every level, after every edit."""
+        rnd = random.Random(SEED + 7)
+        saved = worker._LINE_MASK, worker._PARAGRAPH_MASK
+        deadline = time.monotonic() + FUZZ_SECONDS / 4
+        checked = 0
+        try:
+            while time.monotonic() < deadline:
+                mask = rnd.choice((0, 1, 3))
+                worker._LINE_MASK = worker._PARAGRAPH_MASK = mask
+                engine = worker.StatsEngine()
+                text = random_text(rnd, rnd.randint(20, 200))
+                for _ in range(10):
+                    engine.count(text)
+                    state = engine._slots["document"]
+                    for level, cut in (
+                            (state.source, text),
+                            (state.lines, state.final),
+                            (state.paragraphs, state.final)):
+                        expected = worker._split(cut, level.splitter,
+                                                 level.mask)
+                        self.assertEqual(level.lengths,
+                                         [len(p) for p in expected])
+                        self.assertEqual(level.results,
+                                         [level.compute(p) for p in expected])
+                    checked += 1
+                    position = rnd.randint(0, len(text))
+                    end = min(len(text), position + rnd.randint(0, 8))
+                    text = (text[:position]
+                            + random_text(rnd, rnd.randint(0, 3))
+                            + text[end:])
+        finally:
+            worker._LINE_MASK, worker._PARAGRAPH_MASK = saved
+        print("\n  incremental cuts: %d texts, all equal to full cuts"
+              % checked, file=sys.stderr)
 
     def test_boundary_rules_are_needed(self):
         """Sanity check of the fuzzer: a wrong boundary rule is caught."""
