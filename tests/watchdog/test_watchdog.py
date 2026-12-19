@@ -377,9 +377,9 @@ class TestInApp(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("ENYE_TEST_STRICT_WORKERS") == "1",
                          "known failure outside this area: the multiprocessing stats "
-                         "workers survive SIGKILL/SIGTERM of the app (each forked worker "
-                         "inherits the other's parent end of the Pipe, so it never sees "
-                         "EOF); set ENYE_TEST_STRICT_WORKERS=1 to check")
+                         "workers survive SIGKILL/SIGTERM of the app (a forked worker "
+                         "inherits the parent's end of its own Pipe, so recv() never "
+                         "sees EOF); set ENYE_TEST_STRICT_WORKERS=1 to check")
     def test_no_orphan_python_workers_after_sigkill(self):
         self._children_die("kill", python_workers=True)
 
