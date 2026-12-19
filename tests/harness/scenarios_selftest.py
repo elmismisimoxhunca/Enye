@@ -32,3 +32,12 @@ def emit_and_park(s):
     yield from s.type("xyz", cps=30, where="end")
     s.emit(event="typed", pid=os.getpid(), tail=s.text[-3:])
     yield None          # park: keep running until the test ends it
+
+
+def steps(app, out):
+    """tests/save-style scenario: steps(app, out)."""
+    w = app.get_main_windows()[0]
+    buf = w.textview.get_buffer()
+    buf.insert(buf.get_end_iter(), "fin")
+    out(event="typed", tail=w.textview.get_text()[-3:])
+    yield 0.2

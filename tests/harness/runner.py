@@ -15,6 +15,7 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 from pathlib import Path
 
 from . import procfs
@@ -66,6 +67,12 @@ class RunResult:
         return self.data.get("stalls", [])
 
     @property
+    def app_stalls(self):
+        """Stalls recorded by Enye's own stall recorder (enye/watchdog.py),
+        when the target has one; [] otherwise."""
+        return self.data.get("app_stalls", [])
+
+    @property
     def custom(self):
         return self.data.get("custom", {})
 
@@ -75,7 +82,9 @@ class RunResult:
     def max_stall_ms(self):
         hb = self.data.get("heartbeat_scenario") or self.data.get("heartbeat") or {}
         return max([s.get("duration_ms", 0) for s in self.stalls]
-                   + [hb.get("max_gap_ms", 0)])
+                   + [hb.get("max_gap_ms", 0)]
+                   + [float(s.get("duration_ms") or s.get("ms") or 0)
+                      for s in self.app_stalls if isinstance(s, dict)])
 
     def scenario_samples(self):
         t0 = self.data.get("phases", {}).get("scenario_t0_s", 0)
@@ -235,8 +244,15 @@ class Running:
             if cur and cur["starttime"] == st["starttime"] and cur["state"] != "Z":
                 out.append({"pid": pid, "comm": cur["comm"], "ppid": cur["ppid"],
                             "cmd": procfs.cmdline(pid)[:200]})
+        for pid in procfs.tagged(getattr(self, "tag", None)):
+            st = snap.get(pid)
+            if st and pid != self.pid and st["state"] != "Z" and \
+                    pid not in {o["pid"] for o in out}:
+                out.append({"pid": pid, "comm": st["comm"], "ppid": st["ppid"],
+                            "cmd": procfs.cmdline(pid)[:200]})
         for st in procfs.session_members(self.pid, snap):
-            if st["pid"] not in self.seen and st["pid"] != self.pid and st["state"] != "Z":
+            if st["pid"] not in self.seen and st["pid"] != self.pid and st["state"] != "Z" \
+                    and st["pid"] not in {o["pid"] for o in out}:
                 out.append({"pid": st["pid"], "comm": st["comm"], "ppid": st["ppid"],
                             "cmd": procfs.cmdline(st["pid"])[:200]})
         return out
@@ -351,6 +367,12 @@ class Editor:
         # shared one (home=editor.new_home()) to simulate restarts.
         home = Path(home) if home is not None else make_profile(workdir / "home")
         full_env = self.sandbox.env_for(self.target, home)
+        # Tag inherited by everything the editor spawns, so processes that
+        # escape the process tree (double fork, sandboxes) are still found.
+        tag = uuid.uuid4().hex
+        full_env["ENYE_TEST_TAG"] = tag
+        # Enye's own stall recorder (enye/watchdog.py) logs here.
+        full_env["ENYE_STALL_LOG"] = str(workdir / "stalls.log")
         full_env.update(env or {})
         stderr_path = workdir / "stderr.txt"
         with open(stderr_path, "wb") as err:
@@ -361,6 +383,7 @@ class Editor:
                 stdout=err, stderr=err, start_new_session=True)
         running = Running(proc, spec, workdir, stderr_path, time.monotonic())
         running.home = home
+        running.tag = tag
         self.running.append(running)
         return running
 

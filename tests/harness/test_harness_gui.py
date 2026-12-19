@@ -72,3 +72,13 @@ def test_events_park_and_kill(editor, corpus):
     finally:
         r.kill_all()
     _assert_all_dead(r.finish())
+
+
+def test_save_style_steps_scenario(editor, corpus):
+    r = editor.start(st.steps, corpus["mixed-35k"], settle_s=0.3)
+    try:
+        assert r.read_until(lambda e: e.get("event") == "typed")["tail"] == "fin"
+        r.read_until(lambda e: e.get("event") == "done")
+        assert r.wait_exit(20) == 0
+    finally:
+        r.kill_all()

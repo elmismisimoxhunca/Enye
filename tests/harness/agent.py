@@ -693,7 +693,12 @@ class Agent:
             fn = _load_scenario(self.spec["scenario"])
             self.session = Session(self)
             self._scen_t0 = perf() - self.probes.t0
-            gen = fn(self.session)
+            import inspect
+            if len(inspect.signature(fn).parameters) == 2:
+                # tests/save style: steps(app, out) with out(**event)
+                gen = fn(self.app, self.session.emit)
+            else:
+                gen = fn(self.session)
             self._gen = gen if hasattr(gen, "__next__") else iter(())
         except Exception:  # noqa: BLE001
             self._finish(ok=False, error=traceback.format_exc())
@@ -802,6 +807,7 @@ class Agent:
             res["phases"]["scenario_s"] = round(perf() - p.t0 - scen_t0, 2)
             res["phases"]["scenario_t0_s"] = round(scen_t0, 3)
         res["stalls"] = list(p.stalls)
+        res["app_stalls"] = self._app_stalls()
         res["samples"] = p.samples + [p.resource_sample()]
         res["gaps_top"] = sorted(p.gaps, key=lambda g: -g[1])[:20]
         res["threads_at_end"] = sorted(procfs.thread_names(os.getpid()).values())
@@ -809,6 +815,18 @@ class Agent:
             {"pid": c["pid"], "comm": c["comm"], "starttime": c["starttime"],
              "cmd": procfs.cmdline(c["pid"])[:200]}
             for c in procfs.descendants(os.getpid())]
+
+    def _app_stalls(self):
+        """Events of the editor's own stall recorder (Enye's enye.watchdog),
+        if this target has one."""
+        try:
+            wd = sys.modules.get(f"{self.spec['target']['package']}.watchdog")
+            rec = wd.get_recorder() if wd and hasattr(wd, "get_recorder") else None
+            if rec is None:
+                return []
+            return json.loads(json.dumps(list(rec.events), default=str))
+        except Exception:  # noqa: BLE001
+            return [{"error": traceback.format_exc()}]
 
     def _write(self):
         tmp = self.out.with_suffix(".tmp")
@@ -828,6 +846,15 @@ class Agent:
         self._done = True
         self.result["ok"] = ok and error is None
         self.result["error"] = error
+        if self.session is not None and not park:
+            try:
+                if error:
+                    self.session.emit(event="error", error=error.strip().splitlines()[-1],
+                                      trace=error)
+                else:
+                    self.session.emit(event="done")
+            except OSError:
+                pass
         if error:
             sys.stderr.write(f"scenario error:\n{error}\n")
         self._collect()

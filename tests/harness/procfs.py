@@ -149,3 +149,20 @@ def cmdline(pid):
             return f.read().replace(b"\0", b" ").decode(errors="replace").strip()
     except OSError:
         return ""
+
+
+def tagged(tag):
+    """PIDs whose environment contains ENYE_TEST_TAG=<tag> (our processes,
+    wherever they were reparented)."""
+    if not tag:
+        return []
+    needle = f"ENYE_TEST_TAG={tag}".encode()
+    out = []
+    for pid in all_pids():
+        try:
+            with open(f"/proc/{pid}/environ", "rb") as f:
+                if needle in f.read().split(b"\0"):
+                    out.append(pid)
+        except OSError:
+            pass
+    return out

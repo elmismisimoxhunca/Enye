@@ -31,6 +31,23 @@ _SCRUB = (
 )
 
 
+DBUS_CONF = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <keep_umask/>
+  <listen>unix:dir={sock_dir}</listen>
+  <auth>EXTERNAL</auth>
+  <servicedir>{services}</servicedir>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+"""
+
+
 class SandboxError(RuntimeError):
     pass
 
@@ -129,8 +146,17 @@ class Sandbox:
         daemon = shutil.which("dbus-daemon")
         if daemon is None:
             raise SandboxError("dbus-daemon is not installed")
+        # A private bus with NO activatable services (no portals, keyring,
+        # a11y bus, gvfs...): activating them costs ~25 s of timeouts per
+        # start and would reach outside the sandbox.
+        services = self.root / "dbus-services"
+        services.mkdir(exist_ok=True)
+        conf = self.root / "bus.conf"
+        conf.write_text(DBUS_CONF.format(sock_dir=self.root / "runtime",
+                                         services=services))
         self.dbus = subprocess.Popen(
-            [daemon, "--session", "--nofork", "--nosyslog", "--print-address=1"],
+            [daemon, f"--config-file={conf}", "--nofork", "--nosyslog",
+             "--print-address=1"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
             env=self.base_env(with_bus=False), start_new_session=True)
         line = self.dbus.stdout.readline().strip()
@@ -154,6 +180,7 @@ class Sandbox:
             "GTK_A11Y": "none",
             "NO_AT_BRIDGE": "1",
             "GTK_USE_PORTAL": "0",
+            "GDK_DEBUG": "no-portals",
             "ADW_DISABLE_PORTAL": "1",
             "LANG": os.environ.get("ENYE_TEST_LANG", "C.UTF-8"),
             "LC_ALL": os.environ.get("ENYE_TEST_LANG", "C.UTF-8"),
