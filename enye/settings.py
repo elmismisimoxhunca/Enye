@@ -37,4 +37,60 @@ class Settings(Gio.Settings):
         """
         settings = Gio.Settings.new(config.APP_ID)
         settings.__class__ = Settings
+        _import_apostrophe_settings_once(settings)
         return settings
+
+
+APOSTROPHE_SCHEMA = "org.gnome.gitlab.somas.Apostrophe"
+# Keys never imported: autosave-period meant "snapshot every N seconds" in
+# Apostrophe (default 5) and means "recovery copy interval" in Enye.
+_NOT_IMPORTED = {"autosave-period", "imported-apostrophe-settings"}
+_import_checked = False
+
+
+def import_apostrophe_settings(settings, source=None):
+    """Copy the settings the user changed in Apostrophe into Enye.
+
+    Only keys that exist in both schemas with the same type and that the user
+    actually set in Apostrophe are copied. Returns the list of copied keys.
+    """
+    if source is None:
+        schema_source = Gio.SettingsSchemaSource.get_default()
+        schema = schema_source.lookup(APOSTROPHE_SCHEMA, True) if schema_source else None
+        if schema is None:
+            return []
+        source = Gio.Settings.new_full(schema, None, None)
+    source_schema = source.props.settings_schema
+    own_schema = settings.props.settings_schema
+    copied = []
+    for key in own_schema.list_keys():
+        if key in _NOT_IMPORTED or not source_schema.has_key(key):
+            continue
+        value = source.get_user_value(key)
+        if value is None:
+            continue
+        own_key = own_schema.get_key(key)
+        if not own_key.get_value_type().equal(value.get_type()) or not own_key.range_check(value):
+            continue
+        try:
+            settings.set_value(key, value)
+            copied.append(key)
+        except Exception:  # pylint: disable=broad-except
+            continue
+    return copied
+
+
+def _import_apostrophe_settings_once(settings):
+    """On the first run, import the user's Apostrophe preferences."""
+    global _import_checked
+    if _import_checked:
+        return
+    _import_checked = True
+    try:
+        if settings.get_boolean("imported-apostrophe-settings"):
+            return
+        import_apostrophe_settings(settings)
+        settings.set_boolean("imported-apostrophe-settings", True)
+    except Exception:  # pylint: disable=broad-except
+        # Never let the import get in the way of starting the editor.
+        pass
