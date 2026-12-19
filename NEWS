@@ -13,13 +13,30 @@ Notes:
 - Requires GTK 4.18 and libadwaita 1.7
 
 Features:
-- TODO(lead): incremental, paragraph-level Markdown styling
-- TODO(lead): document statistics without worker processes
-- TODO(lead): stall recorder (~/.local/state/enye/stalls.log)
-- TODO(lead): atomic saving and recovery of unsaved changes
+- Incremental, line-level Markdown styling: a keystroke restyles one
+  paragraph, cursor movement does no styling work, long rescans run in small
+  slices between frames
+- Document statistics counted incrementally on a worker thread, without
+  worker processes
+- Stall recorder: main-loop stalls over 250 ms are logged with the main
+  thread's stack to ~/.local/state/enye/stalls.log
+- Atomic saving; recovery copies and timestamped snapshots of unsaved
+  changes in ~/.local/share/enye/recovery, with a restore prompt
 
 Bugfixes:
-- TODO(lead): list the freezes fixed
+- Permanent freeze on large documents when the parser pipe filled in both
+  directions (upstream #435, reintroduced in 2023)
+- Whole-document re-parse and relayout on every keystroke and cursor move
+  (upstream #438, #475, #489, #638, #672)
+- Worker processes left running after the editor was killed
+- Python 3.14 incompatibility of the multiprocessing workers (upstream #669)
+- Scroll animation started on every keystroke
+- Header bar title and tooltip reset on every keystroke
+- Recent files list rebuilt (with a disk check per file) whenever any
+  application touched it
+- Pandoc runs on the main thread (Copy as HTML, debug information) and a
+  growing argument list in pandoc_convert
+- Preview broken with Debian 13's pandoc (--math-method)
 
 
 Version 3.5
