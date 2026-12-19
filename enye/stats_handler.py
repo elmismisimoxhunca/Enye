@@ -15,6 +15,12 @@ from enye.stats_counter import StatsCounter
 # (tests/perf).
 TYPING_PAUSE = 300
 TYPING_MAX = 2000
+# The worker's copy of the text is still brought up to date this often
+# while typing, so each update stays small (a far edit flushes the pending
+# range synchronously; see _mark_dirty).
+FLUSH_DELAY = 150
+FLUSH_DELAY_SMALL = 50
+SMALL_DOCUMENT = 200000
 SELECTION_DELAY = 100
 # After the text stops changing for this long, the whole text is read once
 # more and sent to the worker, as a safety net for the incremental updates.
@@ -77,6 +83,7 @@ class StatsHandler:
         self._changed_since_resync = False
 
         self._document_timer = None
+        self._flush_timer = None
         self._changes_since = None   # monotonic time (us) of the first
                                      # change not yet counted
         self._selection_timer = None
@@ -192,6 +199,10 @@ class StatsHandler:
         waited = (now - self._changes_since) // 1000
         delay = max(0, min(TYPING_PAUSE, TYPING_MAX - waited))
         self._document_timer = GLib.timeout_add(delay, self._on_document_timer)
+        if self._flush_timer is None:
+            self._flush_timer = GLib.timeout_add(
+                FLUSH_DELAY_SMALL if self.buffer.get_char_count() < SMALL_DOCUMENT
+                else FLUSH_DELAY, self._on_flush_timer)
         if self._resync_timer is not None:
             GLib.source_remove(self._resync_timer)
         self._resync_timer = GLib.timeout_add(RESYNC_DELAY,
@@ -237,6 +248,11 @@ class StatsHandler:
         self._whole_text_only = len(text) != buf.get_char_count()
         self._dirty_start = self._dirty_suffix = None
         self.stats_counter.set_text(text)
+
+    def _on_flush_timer(self):
+        self._flush_timer = None
+        self._send_changes()
+        return GLib.SOURCE_REMOVE
 
     def _on_document_timer(self):
         self._document_timer = None
@@ -334,10 +350,11 @@ class StatsHandler:
             return
         self._destroyed = True
         for timer in (self._document_timer, self._selection_timer,
-                      self._resync_timer):
+                      self._resync_timer, self._flush_timer):
             if timer is not None:
                 GLib.source_remove(timer)
         self._document_timer = self._selection_timer = None
+        self._flush_timer = None
         self._resync_timer = None
         for handler_id in self._handler_ids:
             self.buffer.disconnect(handler_id)
