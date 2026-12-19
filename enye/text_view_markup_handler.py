@@ -49,6 +49,91 @@ from enye import helpers  # noqa: E402
 from enye import markup_engine as engine  # noqa: E402
 
 
+# Coverage of a line by the engine's tags: {tag_key: ((start, end), ...)}
+# with sorted, merged, non-empty intervals in line offsets; _INF stands for
+# engine.EOL (up to the start of the next line, terminator included).
+_INF = 1 << 40
+
+
+def _merge(intervals):
+    out = []
+    for s, e in sorted(intervals):
+        if s >= e:
+            continue
+        if out and s <= out[-1][1]:
+            if e > out[-1][1]:
+                out[-1] = (out[-1][0], e)
+        else:
+            out.append((s, e))
+    return tuple(out)
+
+
+def _coverage(spans):
+    """Coverage of a span tuple (as returned by the engine) or of an
+    already computed coverage dict."""
+    if isinstance(spans, dict):
+        return spans
+    acc = {}
+    for key, s, e in spans:
+        acc.setdefault(key, []).append((s, _INF if e == engine.EOL else e))
+    return {key: _merge(v) for key, v in acc.items()}
+
+
+def _cover_insert(cov, o, n, inherited):
+    """Coverage after inserting n characters at offset o; the inserted
+    characters carry the tag keys in ``inherited``."""
+    out = {}
+    for key, ivs in cov.items():
+        acc = []
+        for s, e in ivs:
+            if e <= o:
+                acc.append((s, e))
+            elif s >= o:
+                acc.append((s + n, e if e >= _INF else e + n))
+            else:
+                acc.append((s, o))
+                acc.append((o + n, e if e >= _INF else e + n))
+        out[key] = acc
+    for key in inherited:
+        out.setdefault(key, []).append((o, o + n))
+    return {key: m for key, m in ((k, _merge(v)) for k, v in out.items()) if m}
+
+
+def _cover_delete(cov, a, b):
+    """Coverage after deleting the characters at offsets [a, b)."""
+    d = b - a
+
+    def move(p):
+        if p >= _INF:
+            return p
+        return p if p <= a else (a if p <= b else p - d)
+    out = {}
+    for key, ivs in cov.items():
+        m = _merge((move(s), move(e)) for s, e in ivs)
+        if m:
+            out[key] = m
+    return out
+
+
+def _subtract(a, b):
+    """Intervals of a not covered by b (both merged and sorted)."""
+    out = []
+    j = 0
+    for s, e in a:
+        cur = s
+        while j < len(b) and b[j][1] <= cur:
+            j += 1
+        k = j
+        while k < len(b) and b[k][0] < e:
+            if b[k][0] > cur:
+                out.append((cur, b[k][0]))
+            cur = max(cur, b[k][1])
+            k += 1
+        if cur < e:
+            out.append((cur, e))
+    return out
+
+
 class _Task:
     __slots__ = ('start', 'end', 'state')
 
@@ -153,8 +238,9 @@ class MarkupHandler:
             engine.T_CODE_BLOCK: self.tag_code_block,
         }
         # Every tag the engine may apply; all of them are cleared from a
-        # line before it is restyled.
+        # line whose tags are unknown before it is restyled.
         self._markup_tags = list(self._fixed_tags.values())
+        self._key_of_tag = {tag: key for key, tag in self._fixed_tags.items()}
 
         # Kept for compatibility with code that looks tags up by name.
         self.tags_markup = {name: (lambda args, t=tag: t)
@@ -242,6 +328,7 @@ class MarkupHandler:
                 left_margin=margin, indent=indent)
             self.tags_margins_indents[level] = tag
             self._markup_tags.append(tag)
+            self._key_of_tag[tag] = ('margin', margin_level, indent_level)
         return tag
 
     def get_margin_indent(self, margin_level, indent_level,
@@ -350,19 +437,35 @@ class MarkupHandler:
             self.states[line + 1:line + 1] = [None] * delta
             self.ustart[line + 1:line + 1] = [None] * delta
             self.spans[line + 1:line + 1] = [known] * delta
-        self.spans[line] = known
+            self.spans[line] = known
+        elif was_empty or self.spans[line] is None:
+            self.spans[line] = known
+        else:
+            # Typing inside a line: the tags now in the buffer are the old
+            # ones shifted, plus whatever the inserted characters inherited
+            # from the toggles around them. Track that exactly, so the
+            # restyle only touches tags that really change (usually none).
+            n = len(text)
+            start = location.copy()
+            start.backward_chars(n)
+            inherited = [self._key_of_tag[t] for t in start.get_tags()
+                         if t in self._key_of_tag]
+            self.spans[line] = _cover_insert(
+                _coverage(self.spans[line]), start.get_line_offset(), n,
+                inherited)
         if self._focus_active:
             self._unfocus_lines(line, line + delta)
         self._add_task(line, line + delta)
 
     def _on_delete_before(self, buffer, start, end):
-        self._op_stack.append((start.get_line(), end.get_line()))
+        self._op_stack.append((start.get_line(), end.get_line(),
+                               start.get_line_offset(), end.get_line_offset()))
 
     def _on_delete_after(self, buffer, start, end):
         if not self._op_stack:
             self._resync()
             return
-        first, last = self._op_stack.pop()
+        first, last, a, b = self._op_stack.pop()
         if self._stopped:
             return
         delta = len(self.states) - buffer.get_line_count()
@@ -373,7 +476,13 @@ class MarkupHandler:
             del self.states[first + 1:first + 1 + delta]
             del self.ustart[first + 1:first + 1 + delta]
             del self.spans[first + 1:first + 1 + delta]
-        self.spans[first] = None if buffer.get_char_count() else ()
+            self.spans[first] = None if buffer.get_char_count() else ()
+        elif not buffer.get_char_count():
+            self.spans[first] = ()
+        elif self.spans[first] is not None:
+            # Deleting inside a line keeps the tags of the other characters.
+            self.spans[first] = _cover_delete(
+                _coverage(self.spans[first]), a, b)
         self._add_task(first, first)
 
     def _resync(self):
@@ -582,19 +691,44 @@ class MarkupHandler:
                 if not start.equal(end):
                     for tag in self._markup_tags:
                         buffer.remove_tag(tag, start, end)
-            elif old:
-                for tag in {self._tag_for(key) for key, _s, _e in old}:
-                    buffer.remove_tag(tag, start, end)
-            for key, s, e in new:
-                tag = self._tag_for(key)
-                _, s_iter = buffer.get_iter_at_line_offset(ln, s)
-                if e == engine.EOL:
-                    e_iter = end
-                else:
-                    _, e_iter = buffer.get_iter_at_line_offset(ln, e)
-                buffer.apply_tag(tag, s_iter, e_iter)
+                for key, s, e in new:
+                    tag = self._tag_for(key)
+                    _, s_iter = buffer.get_iter_at_line_offset(ln, s)
+                    if e == engine.EOL:
+                        e_iter = end
+                    else:
+                        _, e_iter = buffer.get_iter_at_line_offset(ln, e)
+                    buffer.apply_tag(tag, s_iter, e_iter)
+            else:
+                # Known tags: change only what differs. Every tag call on a
+                # size-affecting tag makes GTK re-wrap the paragraph.
+                have = _coverage(old)
+                want = _coverage(new)
+                changed = False
+                for key in set(have) | set(want):
+                    h = have.get(key, ())
+                    w = want.get(key, ())
+                    if h == w:
+                        continue
+                    tag = self._tag_for(key)
+                    for s, e in _subtract(h, w):
+                        buffer.remove_tag(tag, *self._span_iters(ln, s, e, end))
+                    for s, e in _subtract(w, h):
+                        buffer.apply_tag(tag, *self._span_iters(ln, s, e, end))
+                    changed = True
+                if not changed:
+                    cache[ln] = new
+                    continue
             cache[ln] = new
             self.stats['lines_tagged'] += 1
+
+    def _span_iters(self, ln, s, e, line_end):
+        buffer = self.text_buffer
+        _, s_iter = buffer.get_iter_at_line_offset(ln, s)
+        if e >= _INF:
+            return s_iter, line_end
+        _, e_iter = buffer.get_iter_at_line_offset(ln, e)
+        return s_iter, e_iter
 
     # ------------------------------------------------------------------
     # Focus mode: everything but the current sentence is grayed out.
