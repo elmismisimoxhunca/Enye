@@ -116,9 +116,15 @@ def start_app(app_env, tmp_path):
     yield start
     import signal
     for proc in procs:
-        if proc.poll() is None:
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+        # Kill the whole process group (xvfb-run, Xvfb, the app and any
+        # child processes the app forked), even if xvfb-run already exited:
+        # after a kill -KILL of the app its forked workers are orphaned
+        # but still in this group.
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
             proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
