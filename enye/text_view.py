@@ -31,11 +31,12 @@ from enye.theme_switcher import Theme
 
 gi.require_version('Gtk', '4.0')
 gi.require_version('GtkSource', '5')
-gi.require_version('Spelling', '1')
 
 import logging
 
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, GtkSource, Spelling
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, GtkSource
+
+from enye.spellcheck import SpellChecker
 
 LOGGER = logging.getLogger('enye')
 
@@ -62,9 +63,8 @@ class EnyeTextView(GtkSource.View):
     line_chars = GObject.Property(type=int, default=66)
     spellcheck = GObject.Property(type=bool, default=True)
 
-    spelling_adapter = None
+    spell = None
     spelling_checker = None
-    spelling_provider = None
 
     scroller = None
 
@@ -89,18 +89,16 @@ class EnyeTextView(GtkSource.View):
 
         self.buffer = self.get_buffer()
 
-        # Spell checking
-        self.spelling_provider = Spelling.Provider.get_default()
-        self.spelling_checker = Spelling.Checker.new(self.spelling_provider, self.spelling_provider.get_default_code())
-        self.spelling_adapter = Spelling.TextBufferAdapter.new(self.buffer, self.spelling_checker)
-        spellchecking_menu = self.spelling_adapter.get_menu_model()
-
-        self.spelling_checker.connect("notify::language", self._on_spelling_language_changed)
-
-        self.insert_action_group('spelling', self.spelling_adapter)
-
-        self.settings.bind("spellcheck", self.spelling_adapter,
+        # Spell checking (enye/spellcheck.py): no buffer tags, squiggles are
+        # drawn in do_snapshot_layer. ``spelling_checker`` keeps the
+        # get_language/set_language/notify::language API main_window uses.
+        self.spell = SpellChecker(self)
+        self.spelling_checker = self.spell
+        spellchecking_menu = self.spell.get_menu_model()
+        self.insert_action_group('spelling', self.spell.action_group)
+        self.settings.bind("spellcheck", self.spell,
                            "enabled", Gio.SettingsBindFlags.DEFAULT)
+        self.connect('destroy', self.spell.stop)
         
         # Setting up text size
         self.settings.bind("bigger-text", self,
@@ -337,7 +335,15 @@ class EnyeTextView(GtkSource.View):
 
     @Gtk.Template.Callback()
     def _on_spellcheck_update(self, *args, **kwargs):
-        self.spelling_adapter.set_enabled(self.spellcheck and not self.focus_mode)
+        # The "spellcheck" setting is bound to self.spell.enabled; focus mode
+        # (and the spellcheck property) only hide it, without changing the
+        # setting.
+        self.spell.set_suppressed(not self.spellcheck or self.focus_mode)
+
+    def do_snapshot_layer(self, layer, snapshot):
+        GtkSource.View.do_snapshot_layer(self, layer, snapshot)
+        if layer == Gtk.TextViewLayer.ABOVE_TEXT and self.spell is not None:
+            self.spell.snapshot(snapshot)
 
     @Gtk.Template.Callback()
     def _on_text_changed(self, *_):
@@ -350,9 +356,6 @@ class EnyeTextView(GtkSource.View):
     def _on_vadjustment_changed(self, *_):
         if self.scroller.can_scroll():
             self.notify("scroll_scale")
-
-    def _on_spelling_language_changed(self, _obj, _spec):
-        self.spelling_adapter.invalidate_all()
 
     def _on_clipboard_paste_started(self, *args, **kwargs):
         self.buffer.paste_ongoing = True
