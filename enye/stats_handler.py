@@ -20,6 +20,14 @@ SELECTION_DELAY = 100
 # After the text stops changing for this long, the whole text is read once
 # more and sent to the worker, as a safety net for the incremental updates.
 RESYNC_DELAY = 1500
+# Showing a new count is not free: a label whose text changes makes GTK
+# re-measure and re-allocate the whole window (1.5-3 ms of main-thread time
+# per keystroke on a long document, tests/perf). While the user types, the
+# label is therefore refreshed when typing pauses for LABEL_PAUSE ms, and at
+# least every LABEL_MAX ms during continuous typing. Counting itself keeps
+# its own cadence on the worker thread.
+LABEL_PAUSE = 300
+LABEL_MAX = 2000
 # Edits further apart than this (characters) are sent separately.
 DIRTY_GAP = 4096
 # A change covering more than this fraction of the document is sent whole.
@@ -83,6 +91,8 @@ class StatsHandler:
         self._destroyed = False
         self._had_selection = False
         self._last_change = 0
+        self._label_timer = None
+        self._label_shown_at = 0
         self._burst_start = 0
 
         self._handler_ids = [
@@ -326,7 +336,25 @@ class StatsHandler:
          self.sentences,
          self.paragraphs,
          self.read_time) = stats
+        self._show_count_when_typing_pauses()
+
+    def _show_count_when_typing_pauses(self):
+        if self._destroyed:
+            return GLib.SOURCE_REMOVE
+        now = GLib.get_monotonic_time() // 1000
+        pause_at = self._last_change + LABEL_PAUSE
+        if now < pause_at and now - self._label_shown_at < LABEL_MAX:
+            if self._label_timer is None:
+                self._label_timer = GLib.timeout_add(
+                    max(1, min(pause_at, self._label_shown_at + LABEL_MAX) - now),
+                    self._on_label_timer)
+            return GLib.SOURCE_REMOVE
         self.update_default_stat(False)
+        return GLib.SOURCE_REMOVE
+
+    def _on_label_timer(self):
+        self._label_timer = None
+        return self._show_count_when_typing_pauses()
 
     def update_selection_stats(self, stats):
         (self.selected_characters,
@@ -339,7 +367,13 @@ class StatsHandler:
     def update_default_stat(self, close_popover=True):
         stat = self.settings.get_enum("stat-default")
         text = self.get_text_for_stat(stat)
-        self.stats_button.set_label(text)
+        self._label_shown_at = GLib.get_monotonic_time() // 1000
+        if self._label_timer is not None:
+            GLib.source_remove(self._label_timer)
+            self._label_timer = None
+        # set_label always re-measures the window, even for the same text.
+        if text != self.stats_button.get_label():
+            self.stats_button.set_label(text)
         if close_popover and self.popover:
             self.popover.popdown()
 
@@ -350,11 +384,11 @@ class StatsHandler:
             return
         self._destroyed = True
         for timer in (self._document_timer, self._selection_timer,
-                      self._resync_timer):
+                      self._resync_timer, self._label_timer):
             if timer is not None:
                 GLib.source_remove(timer)
         self._document_timer = self._selection_timer = None
-        self._resync_timer = None
+        self._resync_timer = self._label_timer = None
         for handler_id in self._handler_ids:
             self.buffer.disconnect(handler_id)
         self._handler_ids = []
