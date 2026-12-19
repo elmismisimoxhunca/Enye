@@ -23,22 +23,28 @@ class Inhibitor:
 
     def __init__(self):
         self.__cookie = 0
+        # Set when inhibiting failed (no session manager or portal): it is
+        # called on every keystroke, and each attempt is a D-Bus round trip.
+        # Retried after the next uninhibit() (save).
+        self.__failed = False
 
     def inhibit(self, flags):
         """
             Disable flags
             @param flags as Gtk.ApplicationInhibitFlags
         """
-        if not self.__cookie:
+        if not self.__cookie and not self.__failed:
             self.__cookie = App().inhibit(
                 App().get_active_window(),
                 flags,
                 _("Unsaved documents"))
+            self.__failed = not self.__cookie
 
     def uninhibit(self):
         """
             Remove all the powermanagement settings
         """
+        self.__failed = False
         if self.__cookie:
             App().uninhibit(self.__cookie)
             self.__cookie = 0
