@@ -1,5 +1,22 @@
+Enye
+====
+
+Enye is a fork of Apostrophe. Contributors to Enye are listed in the git
+history (git shortlog -sne).
+
+Apostrophe and UberWriter
+=========================
+
+Enye is built on the work of the authors of Apostrophe
+(https://gitlab.gnome.org/World/apostrophe) and of its predecessor,
+UberWriter. The original authors list is kept below unchanged.
+
 Wolf Vollprecht <w.vollprecht@gmail.com>
 Vova Kolobok <vovkkk@ya.ru>
 Manuel Genovés <manuel.genoves@gmail.com>
 Gonçalo Silva <goncalossilva@gmail.com>
 Thomas Lavend <lavendthomas@outlook.be>
+
+Further Apostrophe contributors, including its many translators, are recorded
+in the git history inherited from Apostrophe and in the headers of the files
+in po/.

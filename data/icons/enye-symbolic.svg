@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Enye symbolic icon: a lowercase "ñ". Filled shapes only, so GTK can recolor it.
+     Original artwork for Enye. SPDX-License-Identifier: CC-BY-SA-4.0 OR GPL-3.0-only -->
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <path d="M2.5 9.5 C 3.5 6.5, 5.5 6.2, 7 8 S 11 9.6, 13.5 6.5" fill="none" stroke="#222222" stroke-width="2" stroke-linecap="round"/>
+  <path fill="#222222" d="M3 15 V7 H5 V7.9 C5.7 7.2 6.7 6.8 8 6.8 C10.5 6.8 12 8.3 12 10.8 V15 H10 V11 C10 9.6 9.3 8.8 8 8.8 C6.3 8.8 5 9.8 5 11.4 V15 Z"/>
+  <path fill="#222222" d="M2.6 4.6 C3.4 2.7 5 2.2 6.6 3 L8.5 3.9 C9.5 4.4 10.3 4.1 10.9 3 L12.6 3.9 C11.7 5.8 10.1 6.5 8.4 5.7 L6.6 4.8 C5.6 4.3 4.9 4.6 4.4 5.5 Z"/>
 </svg>

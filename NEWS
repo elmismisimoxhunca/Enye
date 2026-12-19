@@ -1,3 +1,27 @@
+Enye 0.1.0
+~~~~~~~~~~
+Released: unreleased (TODO: set the date on release)
+
+Enye is a fork of Apostrophe 3.5 (upstream main, commit f7c518a). The entries
+below this section are Apostrophe's own release history, kept unchanged.
+
+Notes:
+- New name, application ID, icon and data directories, so Enye can be
+  installed next to Apostrophe
+- Open contribution policy that also accepts AI-assisted contributions, with
+  disclosure and human accountability (see CONTRIBUTING.md)
+- Requires GTK 4.18 and libadwaita 1.7
+
+Features:
+- TODO(lead): incremental, paragraph-level Markdown styling
+- TODO(lead): document statistics without worker processes
+- TODO(lead): stall recorder (~/.local/state/enye/stalls.log)
+- TODO(lead): atomic saving and recovery of unsaved changes
+
+Bugfixes:
+- TODO(lead): list the freezes fixed
+
+
 Version 3.5
 ~~~~~~~~~~~~~~~
 Released: 2026-10-08
