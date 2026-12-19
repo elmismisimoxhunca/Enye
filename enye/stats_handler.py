@@ -6,13 +6,15 @@ from gi.repository import Gio, GLib, Gtk
 from enye.settings import Settings
 from enye.stats_counter import StatsCounter
 
-# Statistics are recounted at most this often while typing or selecting,
-# and at most this long after the last change (milliseconds).  Counting
-# itself happens on a worker thread; see stats_counter.py.
-# Small documents count in a few milliseconds, so they can update sooner.
-DOCUMENT_DELAY = 150
-DOCUMENT_DELAY_SMALL = 50
-SMALL_DOCUMENT = 200000
+# While the text changes, statistics are recounted when typing pauses for
+# TYPING_PAUSE milliseconds, and at least every TYPING_MAX milliseconds
+# during continuous typing.  Counting happens on a worker thread (see
+# stats_counter.py), but showing the result does not: a new label text
+# makes GTK re-measure and re-allocate the whole window, which cost 2-5 ms
+# of main-thread time per keystroke when it happened on every keystroke
+# (tests/perf).
+TYPING_PAUSE = 300
+TYPING_MAX = 2000
 SELECTION_DELAY = 100
 # After the text stops changing for this long, the whole text is read once
 # more and sent to the worker, as a safety net for the incremental updates.
@@ -75,6 +77,8 @@ class StatsHandler:
         self._changed_since_resync = False
 
         self._document_timer = None
+        self._changes_since = None   # monotonic time (us) of the first
+                                     # change not yet counted
         self._selection_timer = None
         self._resync_timer = None
         self._destroyed = False
@@ -178,12 +182,16 @@ class StatsHandler:
 
     def on_text_changed(self, _buf):
         self._changed_since_resync = True
-        if self._document_timer is None:
-            delay = (DOCUMENT_DELAY_SMALL
-                     if self.buffer.get_char_count() < SMALL_DOCUMENT
-                     else DOCUMENT_DELAY)
-            self._document_timer = GLib.timeout_add(delay,
-                                                    self._on_document_timer)
+        # Debounce: (re)arm the timer on every change, but never let the
+        # count lag more than TYPING_MAX behind the first uncounted change.
+        now = GLib.get_monotonic_time()
+        if self._changes_since is None:
+            self._changes_since = now
+        if self._document_timer is not None:
+            GLib.source_remove(self._document_timer)
+        waited = (now - self._changes_since) // 1000
+        delay = max(0, min(TYPING_PAUSE, TYPING_MAX - waited))
+        self._document_timer = GLib.timeout_add(delay, self._on_document_timer)
         if self._resync_timer is not None:
             GLib.source_remove(self._resync_timer)
         self._resync_timer = GLib.timeout_add(RESYNC_DELAY,
@@ -232,6 +240,7 @@ class StatsHandler:
 
     def _on_document_timer(self):
         self._document_timer = None
+        self._changes_since = None
         self._send_changes()
         self.stats_counter.count_document()
         return GLib.SOURCE_REMOVE
@@ -313,7 +322,8 @@ class StatsHandler:
     def update_default_stat(self, close_popover=True):
         stat = self.settings.get_enum("stat-default")
         text = self.get_text_for_stat(stat)
-        self.stats_button.set_label(text)
+        if text != self.stats_button.get_label():
+            self.stats_button.set_label(text)
         if close_popover and self.popover:
             self.popover.popdown()
 
