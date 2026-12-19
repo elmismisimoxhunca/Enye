@@ -288,6 +288,8 @@ def apply_variants(win, view, variants):
             view.smooth_scroll_to = lambda *a: None
         elif v == "no_spell":
             view.spell.stop()
+        elif v == "no_blink":
+            Gtk.Settings.get_default().set_property("gtk-cursor-blink", False)
         elif v == "no_hl_line":
             view.set_highlight_current_line(False)
         else:
@@ -314,9 +316,14 @@ def breakdown(app, win, result):
     yield PARAMS.get("settle_ms", 3000)
 
     mode = PARAMS.get("mode", "enye")
-    if mode == "plain":
+    if mode in ("plain", "plain_styled"):
         view = make_plain_view(win, view)
         buf = view.get_buffer()
+        if mode == "plain_styled":
+            # Enye's styling engine only: same tags as Enye, nothing else.
+            from enye.text_view_markup_handler import MarkupHandler
+            view.markup = MarkupHandler(view)
+            yield from wait_until(lambda: view.markup.is_idle(), 60000)
         yield 3000
     result["mode"] = mode
     result["variants"] = apply_variants(win, view, PARAMS.get("variants", []))
@@ -470,6 +477,7 @@ def breakdown(app, win, result):
             rec["tag_calls_per_key"] = summarize([len(t) for t in tags_per[5:]])
             rec["tag_sample"] = tags_per[5:8]
         rec["raw_total"] = [round(k["total"], 2) for k in use]
+        rec["raw_rows"] = [[round(k[x], 2) for x in ("total", "insert", "markup", "update", "layout", "paint", "rest", "pango_total")] for k in use]
         result["positions"][where] = rec
         if pyspy is not None:
             pyspy.wait()
