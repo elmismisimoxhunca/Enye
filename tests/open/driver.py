@@ -1,20 +1,19 @@
 """Runs Enye with a slow file probe and reports main-loop gaps (JSON).
 
-driver.py PREFIX SCENARIO FILE    (SCENARIO: slow | hang | missing)
+driver.py PYTHON_PATH GRESOURCE SCENARIO FILE    (SCENARIO: slow | hang | missing)
+Started by test_open_async.py inside the shared harness's sandbox.
 """
 import os
 import sys
 import json
 import time
 
-pfx, scenario, path = sys.argv[1], sys.argv[2], sys.argv[3]
-os.environ['GSETTINGS_BACKEND'] = 'memory'
-os.environ['GSETTINGS_SCHEMA_DIR'] = os.path.join(pfx, 'share', 'glib-2.0', 'schemas')
-sys.path.insert(0, os.path.join(pfx, 'share', 'enye', 'python'))
+python_path, gresource, scenario, path = sys.argv[1:5]
+sys.path.insert(0, python_path)
 sys.argv = ['enye', path]
 
 from gi.repository import Gio, GLib  # noqa: E402
-Gio.Resource._register(Gio.resource_load(os.path.join(pfx, 'share', 'enye', 'enye.gresource')))
+Gio.Resource._register(Gio.resource_load(gresource))
 from enye import application  # noqa: E402
 
 real_probe = application.probe_files
