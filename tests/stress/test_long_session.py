@@ -6,7 +6,8 @@ document. A 3-minute variant runs in the 'full' tier and in CI.
 
 Pass criteria:
   * no hang, no stall > 1 s;
-  * RSS growth < 2 MB/min over the session (no leak);
+  * RSS growth < 2 MB/min over the second half of the session (after
+    warm-up of caches; a leak keeps growing);
   * CPU % of the last quarter <= CPU % of the first quarter * 1.5 + 5
     (work per minute doesn't grow as the session goes on).
 """
@@ -28,7 +29,8 @@ def run_session(editor, corpus, record, minutes, name):
     tr = res.trend()
     assert tr, "no resource samples"
     assert res.max_stall_ms() <= 1000, res.describe()
-    assert tr["rss_mb_per_min"] < RSS_MB_PER_MIN, f"RSS grows: {tr}\n{res.describe()}"
+    assert tr["rss_mb_per_min_second_half"] < RSS_MB_PER_MIN, (
+        f"RSS grows: {tr}\n{res.describe()}")
     assert tr["cpu_pct_last_quarter"] <= tr["cpu_pct_first_quarter"] * 1.5 + 5, (
         f"CPU per minute grows: {tr}\n{res.describe()}")
     return res

@@ -106,6 +106,8 @@ class RunResult:
             "rss_mb_end": round(rss[-1], 1),
             "rss_mb_max": round(max(rss), 1),
             "rss_mb_per_min": round(slope(t, rss) * 60, 2),
+            # after warm-up (font/glyph caches, first preview...): leak signal
+            "rss_mb_per_min_second_half": round(slope(t[n // 2:], rss[n // 2:]) * 60, 2),
         }
 
     def describe(self, label=None):
