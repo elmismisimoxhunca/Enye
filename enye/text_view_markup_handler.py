@@ -37,6 +37,7 @@ Design (see markup_engine for the styling rules):
   loop waiting for another process.
 """
 
+import collections
 import time
 
 import gi
@@ -190,7 +191,10 @@ class MarkupHandler:
         self._focus_idle_id = None
 
         # Statistics for tests and the stall recorder.
-        self.stats = {'units': 0, 'slices': 0, 'resyncs': 0}
+        self.stats = {'units': 0, 'slices': 0, 'resyncs': 0,
+                      'lines_tagged': 0, 'busy_s': 0.0, 'max_slice_s': 0.0}
+        # Durations of the most recent styling slices (seconds).
+        self.slice_times = collections.deque(maxlen=20000)
 
         self._handlers = [
             buffer.connect('insert-text', self._on_insert_before),
@@ -419,7 +423,13 @@ class MarkupHandler:
         if self._stopped:
             return False
         budget = self.BUDGET_S
-        self._run(deadline=time.perf_counter() + budget if budget is not None else None)
+        t0 = time.perf_counter()
+        self._run(deadline=t0 + budget if budget is not None else None)
+        dt = time.perf_counter() - t0
+        self.stats['busy_s'] += dt
+        if dt > self.stats['max_slice_s']:
+            self.stats['max_slice_s'] = dt
+        self.slice_times.append(dt)
         if self._tasks:
             self._schedule(self.PRIORITY_BACKGROUND)
         return False
@@ -576,7 +586,7 @@ class MarkupHandler:
                     _, e_iter = buffer.get_iter_at_line_offset(ln, e)
                 buffer.apply_tag(tag, s_iter, e_iter)
             cache[ln] = new
-            self.stats['lines_tagged'] = self.stats.get('lines_tagged', 0) + 1
+            self.stats['lines_tagged'] += 1
 
     # ------------------------------------------------------------------
     # Focus mode: everything but the current sentence is grayed out.
