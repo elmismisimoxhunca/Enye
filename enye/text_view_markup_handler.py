@@ -76,10 +76,13 @@ class MarkupHandler:
     # Time budget for one slice of restyling work on the main thread.
     # Tests may lower it to exercise pausing/resuming at every unit.
     BUDGET_S = 0.004
-    # Priority of the first slice after an edit: before GTK's layout and
-    # paint (GDK_PRIORITY_REDRAW = G_PRIORITY_HIGH_IDLE + 20) so the edited
-    # line is laid out once, already styled.
-    PRIORITY_EDIT = GLib.PRIORITY_HIGH_IDLE + 10
+    # Priority of the first slice after an edit. It must run before
+    # GtkTextView's first_validate_callback (GTK_PRIORITY_RESIZE - 2 =
+    # G_PRIORITY_HIGH_IDLE + 8), which re-wraps the invalid paragraphs on
+    # screen, and before layout and paint (GDK_PRIORITY_REDRAW =
+    # G_PRIORITY_HIGH_IDLE + 20). Otherwise GTK shapes the edited paragraph
+    # with stale tags, the slice changes them, and GTK shapes it again.
+    PRIORITY_EDIT = GLib.PRIORITY_HIGH_IDLE
     # Priority of follow-up slices: after painting, so long rescans never
     # delay frames or input.
     PRIORITY_BACKGROUND = GLib.PRIORITY_DEFAULT_IDLE
