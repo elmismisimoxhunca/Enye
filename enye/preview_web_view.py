@@ -25,6 +25,28 @@ from gi.repository import GObject, WebKit
 from enye import helpers
 
 
+# The preview's web process grows by about 1 MB per page load (every
+# rendered edit is a load_html) and WebKit only starts giving memory back
+# when the system runs short: in a long session with the preview shown it
+# went from 150 MB to 350 MB in 10 minutes. A context of our own lets us
+# set a lower memory limit, so it frees its caches much earlier
+# (conservatively at a third of the limit, strictly at a half; it is never
+# killed): with these settings it stays between 140 and 215 MB.
+PREVIEW_MEMORY_LIMIT_MB = 300
+PREVIEW_MEMORY_POLL_S = 5.0
+_context = None
+
+
+def _web_context():
+    global _context  # pylint: disable=global-statement
+    if _context is None:
+        settings = WebKit.MemoryPressureSettings.new()
+        settings.set_memory_limit(PREVIEW_MEMORY_LIMIT_MB)
+        settings.set_poll_interval(PREVIEW_MEMORY_POLL_S)
+        _context = WebKit.WebContext(memory_pressure_settings=settings)
+    return _context
+
+
 class PreviewWebView(WebKit.WebView):
     """A WebView that provides read/write access to scroll.
 
@@ -77,7 +99,7 @@ class PreviewWebView(WebKit.WebView):
         self.notify("top_margin")
 
     def __init__(self):
-        super().__init__()
+        super().__init__(web_context=_web_context())
 
         self.connect("decide-policy", self.on_decide_policy)
 
@@ -95,6 +117,16 @@ class PreviewWebView(WebKit.WebView):
         self.content_manager.connect("script-message-received::rendered", self.on_rendered)
         self.content_manager.register_script_message_handler("scrollChanged", None)
         self.content_manager.register_script_message_handler("rendered", None)
+
+    def release(self):
+        """Disconnect every handler (closed window): see
+        PreviewHandler._release_web_view."""
+        manager = self.content_manager
+        for name in ("scrollChanged", "rendered"):
+            manager.unregister_script_message_handler(name, None)
+        GObject.signal_handlers_destroy(manager)
+        GObject.signal_handlers_destroy(self)
+        self.content_manager = None
 
     def on_webview_scroll(self, content_manager, value):
         if value.is_number():

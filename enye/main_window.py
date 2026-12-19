@@ -80,6 +80,7 @@ class MainWindow(Adw.ApplicationWindow):
     topbars_height = GObject.Property(type=int, default=0)
 
     close_anyway = False
+    _closed = False
     file_monitor = None
     recovery_dialog = None
 
@@ -1116,9 +1117,7 @@ class MainWindow(Adw.ApplicationWindow):
         LOGGER.info('close request called')
 
         if self.close_anyway:
-            self.textview.markup.stop()
-            self.editor.stats_handler.on_destroy()
-            self.run_dispose()
+            self._finish_close()
             return False
 
         # called if check_change decides we can throw away the contents of the textview
@@ -1128,7 +1127,7 @@ class MainWindow(Adw.ApplicationWindow):
                 # the text is kept in the recovery history.
                 window.recovery.archive_current()
             window.close_anyway = True
-            window.do_close_request()
+            window._finish_close()
 
         if self.did_change:
             # Protect the newest text while the dialog is shown (the session
@@ -1136,6 +1135,36 @@ class MainWindow(Adw.ApplicationWindow):
             self.recovery.flush()
         self.check_change(callback)
         return True
+
+    def _finish_close(self):
+        """Destroy the window and stop everything that works for it.
+
+        Upstream only called run_dispose(), and from a direct call whose
+        return value nobody read, so the window was never destroyed: GTK's
+        list of toplevels kept every closed window alive for the rest of the
+        session (about 3 MB for a 75 KB document) and, if its preview had
+        been shown, its WebKit web process too (140 MB or more each)."""
+        if self._closed:
+            return
+        self._closed = True
+        self.textview.markup.stop()
+        self.editor.stats_handler.on_destroy()
+        self.textview.spell.stop()
+        if self.file_monitor is not None:
+            self.file_monitor.cancel()
+        # The "fullscreen" and "preview" GPropertyActions hold a reference
+        # to this window and are kept in its own action map: a reference
+        # cycle that GTK's dispose does not break.
+        for name in self.list_actions():
+            self.remove_action(name)
+        # Leave GTK's toplevel list and the application (gtk_window_close()
+        # would be ignored here: we may be inside this window's
+        # close-request emission)...
+        self.destroy()
+        # ...and break the window's internal reference cycles: dispose
+        # unparents its widgets and emits "destroy" (the preview handler
+        # then terminates its web process).
+        self.run_dispose()
 
     def do_dispose(self):
         # Stop recovery timers. A copy being written is completed by the

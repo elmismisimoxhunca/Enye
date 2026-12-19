@@ -130,10 +130,23 @@ def select_all_type(s):
 def mixed_session(s):
     """Mixed activity for params['minutes'] (default 20): typing bursts,
     pauses, backspaces, jumps, scrolls, paste+undo, preview toggles.
-    Records a resource sample per minute in custom['per_minute']."""
+    Records a resource sample per minute in custom['per_minute'].
+
+    Like a writer, about a third of the typing bursts end a paragraph
+    (params['paragraph_breaks'], default True). Without breaks every burst
+    lengthens the paragraph at the cursor: after 20 minutes it is several
+    thousand characters long, and since GTK lays out (and Enye styles and
+    spell checks) a whole paragraph per keystroke, the cost per key grows
+    with it (8 ms at 300 characters, 25 ms at 10 000, 46 ms at 20 000 on
+    the test machine). That is a performance property measured by the perf
+    suite, not resource growth, which is what this session checks."""
     p = s.params
     minutes = p.get("minutes", 20)
     preview = p.get("preview", False)
+    breaks = p.get("paragraph_breaks", True)
+    if "spellcheck" in p:
+        from enye.settings import Settings  # pylint: disable=import-outside-toplevel
+        Settings.new().set_boolean("spellcheck", bool(p["spellcheck"]))
     t_end = time.perf_counter() + minutes * 60
     per_minute = []
     next_mark = time.perf_counter() + 60
@@ -151,7 +164,10 @@ def mixed_session(s):
                                                   (0.45, 0.60, 0.70, 0.80, 0.85, 0.90))],
                          s.char_count, smp.get("rss_self_kb")))
         if what < 0.45:
-            yield from s.type(_text(rng.randint(40, 200)), cps=rng.choice([10, 20, 40]),
+            text = _text(rng.randint(40, 200))
+            if breaks and rng.random() < 0.35:
+                text = text.rstrip() + "\n\n"
+            yield from s.type(text, cps=rng.choice([10, 20, 40]),
                               where=rng.choice([None, None, "middle", "end", rng.random()]),
                               label="session_type")
         elif what < 0.60:
@@ -178,6 +194,7 @@ def mixed_session(s):
     s.record("per_minute", per_minute)
     s.record("timeline", timeline)
     s.record("cycles", cycle)
+    s.record("longest_line", max(len(line) for line in s.text.split("\n")))
 
 
 def stay_alive(s):

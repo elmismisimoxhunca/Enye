@@ -398,7 +398,15 @@ class MarkupHandler:
             if self.text_buffer.handler_is_connected(handler):
                 self.text_buffer.disconnect(handler)
         self._handlers = []
+        for task in self._tasks:
+            self._delete_task_marks(task)
         self._tasks = []
+        # Per-line caches: not needed any more (a closed window may stay
+        # alive in reference cycles).
+        self.states = [engine.START]
+        self.ustart = [True]
+        self.spans = [()]
+        self.slice_times.clear()
 
     def is_idle(self):
         """True when every line is styled for the current text."""
@@ -448,8 +456,10 @@ class MarkupHandler:
             n = len(text)
             start = location.copy()
             start.backward_chars(n)
-            inherited = [self._key_of_tag[t] for t in start.get_tags()
-                         if t in self._key_of_tag]
+            # has_tag(), not get_tags(): PyGObject 3.50 leaks 48 bytes for
+            # every empty list returned (plain text: most keystrokes).
+            inherited = [key for tag, key in self._key_of_tag.items()
+                         if start.has_tag(tag)]
             self.spans[line] = _cover_insert(
                 _coverage(self.spans[line]), start.get_line_offset(), n,
                 inherited)

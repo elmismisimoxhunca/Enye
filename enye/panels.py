@@ -138,8 +138,18 @@ class EnyePanels(Gtk.Widget, Gtk.Orientable):
     @panel_progress.setter
     def panel_progress(self, value):
         self.panel_progress_ = value
+        self._update_panel_mapped()
         self.queue_resize()
         self.queue_allocate()
+
+    def _update_panel_mapped(self):
+        # A closed panel is only moved out of view by its transform. Unmap
+        # it as well: otherwise its widgets keep running while nobody sees
+        # them (the preview's AdwSpinner animated at 60 frames per second
+        # for the whole session, repainting the window: ~6 % of a CPU core
+        # at idle; a hidden web view also kept rendering).
+        if self.panel_container is not None:
+            self.panel_container.set_child_visible(self.panel_progress_ > 0)
 
     def __init__(self):
         super().__init__()
@@ -152,6 +162,7 @@ class EnyePanels(Gtk.Widget, Gtk.Orientable):
         self.content_tw = Adw.TimedAnimation.new(self, 0, 0, 0, Adw.PropertyAnimationTarget.new(self, "content-progress"))
         self.panel_tw = Adw.TimedAnimation.new(self, 0, 0, 0, Adw.PropertyAnimationTarget.new(self, "panel-progress"))
         self.panels_collapsed_size = (self.get_size(Gtk.Orientation.HORIZONTAL), self.get_size(Gtk.Orientation.VERTICAL))
+        self._update_panel_mapped()
 
     def do_size_allocate(self, width, height, baseline):
         if not self.content_progress + self.panel_progress >= 1:
@@ -262,6 +273,7 @@ class EnyePanels(Gtk.Widget, Gtk.Orientable):
 
         if not self.panel_container.get_parent():
             self.panel_container.set_parent(self)
+            self._update_panel_mapped()
 
         if not self.separator.get_parent():
             self.separator.set_parent(self)

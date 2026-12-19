@@ -82,9 +82,16 @@ MAX_CORRECTIONS = 5
 WORKER_SLICE_S = 0.008
 # Paragraphs longer than this are checked in pieces on the worker only.
 MAX_SYNC_PARAGRAPH = 4000
-# A cache this large is dropped and rebuilt (memory bound).
+# Cache bounds (memory). Both caches are keyed by paragraph text, and every
+# keystroke makes a new version of the edited paragraph, so without a bound
+# on their size they fill with stale versions: typing in a 6000-character
+# paragraph with many misspellings added ~50 KB per keystroke. Entries are
+# evicted oldest first (stale versions are the oldest), down to half the
+# limits; what is on screen is kept.
 MAX_PARAGRAPH_CACHE = 4000
+MAX_PARAGRAPH_COST = 4_000_000        # bytes, estimated by _paragraph_cost
 MAX_GEOMETRY_CACHE = 600
+MAX_GEOMETRY_COST = 4_000_000         # bytes, estimated by _geometry_cost
 MAX_WORD_CACHE = 300000
 # Main-thread time per frame for computing squiggle positions; the rest is
 # done in the next frames (squiggles of huge all-wrong regions fill in over a
@@ -252,6 +259,82 @@ def cached_misspellings(text, cache):
     return tuple(out)
 
 
+class BoundedCache:
+    """A dict bounded by its number of entries and by an estimate of its
+    memory use (``cost``, given for each entry). ``trim(keep)`` evicts the
+    oldest entries but ``keep`` until both are at half their limits."""
+
+    __slots__ = ("_data", "_costs", "cost", "max_entries", "max_cost")
+
+    def __init__(self, max_entries, max_cost):
+        self._data = {}
+        self._costs = {}
+        self.cost = 0
+        self.max_entries = max_entries
+        self.max_cost = max_cost
+
+    def get(self, key, default=None):
+        return self._data.get(key, default)
+
+    def __contains__(self, key):
+        return key in self._data
+
+    def __len__(self):
+        return len(self._data)
+
+    def __iter__(self):
+        return iter(self._data)
+
+    def items(self):
+        return self._data.items()
+
+    def put(self, key, value, cost):
+        if key in self._data:
+            del self._data[key]          # re-inserted as the newest
+            self.cost -= self._costs.pop(key)
+        self._data[key] = value
+        self._costs[key] = cost
+        self.cost += cost
+
+    def remove(self, key):
+        if key in self._data:
+            del self._data[key]
+            self.cost -= self._costs.pop(key)
+
+    def clear(self):
+        self._data.clear()
+        self._costs.clear()
+        self.cost = 0
+
+    def full(self):
+        return len(self._data) > self.max_entries or self.cost > self.max_cost
+
+    def trim(self, keep=()):
+        n_target, cost_target = self.max_entries // 2, self.max_cost // 2
+        for key in list(self._data):
+            if len(self._data) <= n_target and self.cost <= cost_target:
+                break
+            if key not in keep:
+                self.remove(key)
+
+    def filter(self, predicate):
+        """Keep only the entries whose key satisfies ``predicate``."""
+        for key in [k for k in self._data if not predicate(k)]:
+            self.remove(key)
+
+
+def _paragraph_cost(text, ranges):
+    # str (1 byte per char for Latin-1 text) + dict slot, plus a 2-tuple of
+    # ints per misspelled word.
+    return 100 + len(text) + 120 * len(ranges or ())
+
+
+def _geometry_cost(text, ranges):
+    # The key's text plus, per misspelled word, its render nodes (texture
+    # node, repeat node, maybe a container; C structures and wrappers).
+    return 200 + len(text) + 600 * len(ranges or ())
+
+
 # ---- worker -----------------------------------------------------------------
 
 class _Worker:
@@ -353,8 +436,13 @@ class _Worker:
         results = []
         t0 = time.monotonic()
         pending = list(texts)
+        still_wanted = getattr(client, "still_wanted", None)
         while pending:
             text = pending.pop()
+            if still_wanted is not None and not still_wanted(text):
+                # A newer version of the paragraph was requested meanwhile
+                # (typing in a long paragraph): don't check this one.
+                continue
             results.append((text, find_misspellings(text, is_correct)))
             if time.monotonic() - t0 > WORKER_SLICE_S and pending:
                 # Hand back what is done; the rest goes back on the stack
@@ -406,9 +494,11 @@ class SpellChecker(GObject.Object):
         self._words = {}              # word -> bool, shared with the worker
         self._dictionary = None       # set by the worker once loaded
         self._loaded_gen = -1
-        self._paragraphs = {}         # text -> ((start, end), ...)
+        # text -> ((start, end), ...)
+        self._paragraphs = BoundedCache(MAX_PARAGRAPH_CACHE, MAX_PARAGRAPH_COST)
         self._requested = set()       # texts sent to the worker (this gen)
-        self._geometry = {}           # (text, layout key) -> _Geometry
+        # (text, layout key) -> _Geometry
+        self._geometry = BoundedCache(MAX_GEOMETRY_CACHE, MAX_GEOMETRY_COST)
         self._line_geometry = {}      # line -> (text, _Geometry), last frame
         self._continue_timer = 0
         self._line_text = {}          # line -> text (None: not prose)
@@ -499,15 +589,24 @@ class SpellChecker(GObject.Object):
             if getattr(self, timer):
                 GLib.source_remove(getattr(self, timer))
                 setattr(self, timer, 0)
+        # Free the caches (a closed window may stay alive in reference
+        # cycles). The worker no longer reads _words once _stopped is set.
+        self._paragraphs.clear()
+        self._geometry.clear()
+        self._line_geometry = {}
+        self._line_text = {}
+        self._drawn = {}
+        self._requested = set()
+        self._words = {}
 
     def is_idle(self):
         """True when no check is outstanding (tests)."""
         return not self._requested and self._loaded_gen == self._gen
 
     def _invalidate_results(self):
-        self._paragraphs = {}
+        self._paragraphs.clear()
         self._requested = set()
-        self._geometry = {}
+        self._geometry.clear()
         self.view.queue_draw()
 
     def _load(self, code):
@@ -542,17 +641,13 @@ class SpellChecker(GObject.Object):
     def on_results(self, gen, results):
         if gen != self._gen or self._stopped:
             return GLib.SOURCE_REMOVE
-        if len(self._paragraphs) > MAX_PARAGRAPH_CACHE:
-            # Keep what is on screen (no flash of unchecked text).
-            keep = set(self._line_text.values())
-            self._paragraphs = {t: r for t, r in self._paragraphs.items() if t in keep}
         if len(self._words) > MAX_WORD_CACHE:
             self._words.clear()
         redraw = False
         drawn = self._drawn
         visible = None
         for text, ranges in results:
-            self._paragraphs[text] = ranges
+            self._store_ranges(text, ranges)
             self._requested.discard(text)
             if redraw:
                 continue
@@ -569,11 +664,24 @@ class SpellChecker(GObject.Object):
                 if visible is None:
                     visible = set(self._line_text.values())
                 redraw = text in visible
+        if self._paragraphs.full():
+            # Keep what is on screen (no flash of unchecked text).
+            self._paragraphs.trim(set(self._line_text.values()))
         self.stats["results"] += len(results)
         if redraw:
             self.stats["result_redraws"] += 1
             self.view.queue_draw()
         return GLib.SOURCE_REMOVE
+
+    def _store_ranges(self, text, ranges):
+        self._paragraphs.put(text, ranges, _paragraph_cost(text, ranges))
+
+    def still_wanted(self, text):
+        """(worker thread) False once a check of ``text`` is no longer
+        needed. A set lookup: safe without a lock (a stale answer only
+        checks a paragraph once too often, or drops a check that is
+        requested again at the next frame)."""
+        return text in self._requested
 
     def _request(self, texts):
         texts = [t for t in texts if t not in self._requested]
@@ -650,7 +758,7 @@ class SpellChecker(GObject.Object):
         if self._texture_key != key:
             self._squiggle = squiggle_texture(self._color, scale)
             self._texture_key = key
-            self._geometry = {}
+            self._geometry.clear()
             self._line_geometry = {}
         return self._squiggle
 
@@ -716,9 +824,12 @@ class SpellChecker(GObject.Object):
         else:
             ranges, complete = None, False
         if complete:
-            self._paragraphs[text] = ranges
+            self._store_ranges(text, ranges)
             self.stats["sync"] += 1
             return ranges
+        if old_text is not None and old_text != text:
+            # Superseded by this version: the worker may skip it.
+            self._requested.discard(old_text)
         self._request([text])
         # Meanwhile (a word not looked up yet, usually the one being typed)
         # show what is known.
@@ -802,7 +913,7 @@ class SpellChecker(GObject.Object):
                 previous = line_geometry.get(line)
                 if previous is not None and previous[1] is not None and previous[0] != text:
                     self._reuse_prefix(geom, previous, line_iter, text)
-                self._geometry[key] = geom
+                self._geometry.put(key, geom, _geometry_cost(text, ranges))
             line_geometry[line] = (text, geom)
             if not geom.fill(self, line_iter, y, ranges, deadline, texture):
                 incomplete = True
@@ -818,9 +929,8 @@ class SpellChecker(GObject.Object):
             snapshot.append_node(Gsk.ContainerNode.new(nodes))
         if typing_now:
             self._budget_left = max(0.0, self._budget_left - (time.perf_counter() - t0))
-        if len(self._geometry) > MAX_GEOMETRY_CACHE:
-            keep = {(text, layout_key) for _l, text, _r, _h in todo}
-            self._geometry = {k: v for k, v in self._geometry.items() if k in keep}
+        if self._geometry.full():
+            self._geometry.trim({(text, layout_key) for _l, text, _r, _h in todo})
         if incomplete:
             # Continue when typing pauses (each frame pushes it back).
             if self._continue_timer:
@@ -1087,8 +1197,8 @@ class SpellChecker(GObject.Object):
             GLib.idle_add(self._after_accept, gen)
 
         self._words[word] = True
-        self._paragraphs = {t: r for t, r in self._paragraphs.items() if word not in t}
-        self._geometry = {}
+        self._paragraphs.filter(lambda t: word not in t)
+        self._geometry.clear()
         self._requested = set()
         self._show_target(None, None)
         self.worker.submit(run)
