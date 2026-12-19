@@ -28,6 +28,7 @@ from enye.helpers import get_debug_info, set_up_logging, get_media_path
 from enye.preferences_dialog import EnyePreferencesDialog
 from enye.inhibitor import Inhibitor
 from enye.main_window import MainWindow
+from enye.recovery import RecoveryStore
 from enye.settings import Settings
 from enye.theme_switcher import Theme
 
@@ -205,46 +206,40 @@ class Application(Adw.Application):
             window.present()
     
     def restore_snapshots(self):
-        snapshot_dir = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_state_dir(),"snapshots"]))
-        if not snapshot_dir.query_exists(None):
+        """Offer recovery copies of documents that have no file to be opened
+        with (never saved, or the file is gone). Copies of existing files
+        are offered when the file is opened (MainWindow.load_file).
+
+        Upstream Apostrophe kept snapshots in GLib.get_user_state_dir()/
+        snapshots, a directory shared by every native app, and opened every
+        file found there. Enye never reads or deletes anything in that
+        directory; its recovery area is $XDG_DATA_HOME/enye/recovery (see
+        recovery.py)."""
+        try:
+            entries = RecoveryStore().orphans()
+        except OSError as error:
+            LOGGER.warning("cannot list recovery copies: %s", error)
             return
-        snapshotsEnum = snapshot_dir.enumerate_children('standard::name,standard::type', Gio.FileQueryInfoFlags.NONE)
-
-        for i, snapshot_info in enumerate(snapshotsEnum):
-            snapshot = snapshotsEnum.get_child(snapshot_info)
-            if not snapshot.query_exists(None):
-                LOGGER.warning(f"{snapshot.get_path()} doesn't exist")
+        for entry in entries:
+            try:
+                text = RecoveryStore().load_text(entry)
+            except (OSError, ValueError) as error:
+                LOGGER.warning("cannot read %s: %s", entry.text_path, error)
                 continue
-
-            empty_windows = list(filter(lambda window: 
-                                        window.textview.get_text() == "" and\
-                                        not window.did_change, self.get_main_windows()))
-
-            if i < len(empty_windows):
-                window = empty_windows[i]
+            if not text:
+                continue
+            empty_windows = [window for window in self.get_main_windows()
+                             if window.textview.get_text() == ""
+                             and not window.did_change
+                             and window.recovery_dialog is None]
+            if empty_windows:
+                window = empty_windows[0]
             else:
                 window = MainWindow(self)
-
                 group = Gtk.WindowGroup.new()
                 group.add_window(window)
-
-            window.load_snapshot(snapshot)
             window.present()
-
-    def delete_snapshot(self, snapshot):
-        self.hold()
-        snapshot.delete_async(
-            GLib.PRIORITY_DEFAULT,
-            None,
-            self._delete_snapshot_finish
-        )
-
-    def _delete_snapshot_finish(self, gfile, result, callback=None):
-        try:
-            gfile.delete_finish(result)
-        except GLib.Error as e:
-            LOGGER.warning(f"Snapshot delete failed: {e}")
-        self.release()
+            window.offer_recovery(entry, text)
 
     def get_main_windows(self):
         return [window for window in self.get_windows() if isinstance(window, MainWindow)]
