@@ -34,6 +34,28 @@ from harness.environment import SandboxError  # noqa: E402
 from corpus import generate as corpus_gen  # noqa: E402
 
 
+# tests/engine/test_markup_incremental.py is a standalone script run by
+# tests/run-engine-tests.sh (it exits at import without ENYE_PREFIX);
+# scripts/run-tests runs it as its own step.
+collect_ignore_glob = [] if os.environ.get("ENYE_PREFIX") else ["engine/*"]
+
+
+def pytest_configure(config):
+    # tests/save/conftest.py looks for a meson build dir; point it at the
+    # harness build of this tree so those tests don't skip.
+    if os.environ.get("ENYE_BUILD_DIR") or not shutil.which("meson"):
+        return
+    if config.getoption("--target").split(":")[0] != "enye":
+        return
+    try:
+        tgt = targets.enye(config.getoption("--target").partition(":")[2] or None)
+    except Exception:  # noqa: BLE001 - reported by the target fixture later
+        return
+    build = Path(tgt.python_path).parents[3] / "build"
+    if (build / "config.py").exists():
+        os.environ["ENYE_BUILD_DIR"] = str(build)
+
+
 def pytest_addoption(parser):
     g = parser.getgroup("enye")
     g.addoption("--target", default=os.environ.get("ENYE_TEST_TARGET", "enye"),

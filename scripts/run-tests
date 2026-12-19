@@ -13,6 +13,8 @@ Options (anything else is passed to pytest):
     --report          perf limits are reported, not enforced (slow/shared CI)
     --results DIR     where JSON results + summary.md go
                       (default: build/test-results/<tier>)
+    --no-engine       skip the styling-engine tests (tests/run-engine-tests.sh),
+                      which otherwise run after pytest in quick/full/long
 
 The editor always runs inside a private Xvfb + D-Bus with temporary
 XDG dirs and in-memory GSettings: no window appears on your desktop and
@@ -64,12 +66,20 @@ def main(argv):
     elif argv and argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    extra, results = [], None
+    extra, results, engine = [], None, tier in ("quick", "full", "long")
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == "--report":
             extra.append("--perf-mode=report")
+        elif a == "--no-engine":
+            engine = False
+        elif a == "--target" and not argv[i + 1].startswith("enye"):
+            engine = False
+            extra.append(a)
+        elif a.startswith("--target=") and not a.split("=", 1)[1].startswith("enye"):
+            engine = False
+            extra.append(a)
         elif a == "--results":
             results = argv[i + 1]
             i += 1
@@ -88,8 +98,16 @@ def main(argv):
     print(f"== Enye tests: tier '{tier}'\n   {' '.join(cmd)}", flush=True)
     t0 = time.time()
     rc = subprocess.call(cmd, cwd=ROOT)
+    steps = [("pytest", rc)]
+    script = ROOT / "tests" / "run-engine-tests.sh"
+    if engine and script.exists():
+        print(f"== styling-engine tests: {script}", flush=True)
+        erc = subprocess.call([str(script)], cwd=ROOT)
+        steps.append(("engine", erc))
+        rc = rc or erc
+    status = ", ".join(f"{n} {'ok' if c == 0 else 'FAILED (%d)' % c}" for n, c in steps)
     print(f"== tier '{tier}' finished in {time.time() - t0:.0f} s: "
-          f"{'PASSED' if rc == 0 else 'FAILED (exit %d)' % rc}; results in {results}")
+          f"{'PASSED' if rc == 0 else 'FAILED'} ({status}); results in {results}")
     return rc
 
 
