@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Run Enye's test suite.
+
+    scripts/run-tests            # quick tier (default)
+    scripts/run-tests quick      # unit tests + harness self-tests + smoke   (~1 min)
+    scripts/run-tests full       # + perf limits, stress, 3-min session, hygiene (~15 min)
+    scripts/run-tests long       # + the 20-minute mixed session            (~35 min)
+    scripts/run-tests perf|stress|hygiene   # one suite only
+
+Options (anything else is passed to pytest):
+    --target NAME     enye (default, this tree), apostrophe-debian,
+                      apostrophe-upstream[:rev], enye:/path/to/tree
+    --report          perf limits are reported, not enforced (slow/shared CI)
+    --results DIR     where JSON results + summary.md go
+                      (default: build/test-results/<tier>)
+    --no-engine       skip the styling-engine tests (tests/run-engine-tests.sh),
+                      which otherwise run after pytest in quick/full/long
+
+The editor always runs inside a private Xvfb + D-Bus with temporary
+XDG dirs and in-memory GSettings: no window appears on your desktop and
+your settings and documents are never touched.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TIERS = {
+    "quick": ["-m", "not (perf or stress or long or hygiene)"],
+    "full": ["-m", "not long"],
+    "long": [],
+    "perf": ["-m", "perf"],
+    "stress": ["-m", "stress"],
+    "hygiene": ["-m", "hygiene"],
+}
+
+
+def find_python():
+    """A Python with pytest and the system's gi/regex modules."""
+    probe = "import pytest, gi, regex"
+    if subprocess.run([sys.executable, "-c", probe], capture_output=True).returncode == 0:
+        return sys.executable
+    cache = Path(os.environ.get("ENYE_TEST_CACHE", Path.home() / ".cache" / "enye-tests"))
+    venv = cache / "venv"
+    py = venv / "bin" / "python"
+    if not py.exists():
+        print(f"pytest not found; creating {venv} (system site packages + pytest)...",
+              file=sys.stderr)
+        subprocess.run([sys.executable, "-m", "venv", "--system-site-packages", str(venv)],
+                       check=True)
+        subprocess.run([str(py), "-m", "pip", "install", "-q", "pytest"], check=True)
+    if subprocess.run([str(py), "-c", probe], capture_output=True).returncode != 0:
+        sys.exit("need python3-gi, python3-regex and pytest (Debian: apt install "
+                 "python3-pytest python3-gi python3-regex)")
+    return str(py)
+
+
+def suites():
+    """(name, [paths]) per test directory, plus the top-level test files."""
+    tests = ROOT / "tests"
+    top = sorted(str(p) for p in tests.glob("test_*.py"))
+    out = [("top", top)] if top else []
+    for d in sorted(p for p in tests.iterdir() if p.is_dir()):
+        if d.name in ("engine", "__pycache__", "baselines") or not any(d.glob("test_*.py")):
+            continue
+        out.append((d.name, [str(d)]))
+    return out
+
+
+def main(argv):
+    tier = "quick"
+    if argv and argv[0] in TIERS:
+        tier, argv = argv[0], argv[1:]
+    elif argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    extra, results, engine = [], None, tier in ("quick", "full", "long")
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--report":
+            extra.append("--perf-mode=report")
+        elif a == "--no-engine":
+            engine = False
+        elif a == "--target" and not argv[i + 1].startswith("enye"):
+            engine = False
+            extra.append(a)
+        elif a.startswith("--target=") and not a.split("=", 1)[1].startswith("enye"):
+            engine = False
+            extra.append(a)
+        elif a == "--results":
+            results = argv[i + 1]
+            i += 1
+        else:
+            extra.append(a)
+        i += 1
+    results = Path(results or os.environ.get("ENYE_RESULTS_DIR")
+                   or ROOT / "build" / "test-results" / tier)
+    if results.exists():
+        shutil.rmtree(results)
+    py = find_python()
+    t0 = time.time()
+    steps = []
+    # Each suite runs in its own pytest process: suites import modules with
+    # the same names (harness, corpus...) and some use GTK in-process, so
+    # sharing one interpreter makes them interfere.
+    for name, paths in suites():
+        cmd = [py, "-m", "pytest", *paths, *TIERS[tier],
+               f"--results-dir={results / name}", *extra]
+        if tier in ("full", "long"):
+            cmd.append("--durations=10")
+        print(f"\n== Enye tests: tier '{tier}', suite '{name}'\n   {' '.join(cmd)}", flush=True)
+        prc = subprocess.call(cmd, cwd=ROOT)
+        steps.append((name, 0 if prc == 5 else prc))   # 5: nothing selected
+    rc = max((c != 0 for _, c in steps), default=False) and 1 or 0
+    script = ROOT / "tests" / "run-engine-tests.sh"
+    if engine and script.exists():
+        print(f"== styling-engine tests: {script}", flush=True)
+        erc = subprocess.call([str(script)], cwd=ROOT)
+        steps.append(("engine", erc))
+        rc = rc or (erc != 0)
+    status = ", ".join(f"{n} {'ok' if c == 0 else 'FAILED (%d)' % c}" for n, c in steps)
+    print(f"== tier '{tier}' finished in {time.time() - t0:.0f} s: "
+          f"{'PASSED' if rc == 0 else 'FAILED'} ({status}); results in {results}")
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

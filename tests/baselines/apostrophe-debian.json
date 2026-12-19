@@ -1,0 +1,2898 @@
+{
+ "target": {
+  "name": "apostrophe-debian",
+  "package": "apostrophe",
+  "python_path": "/usr/lib/python3/dist-packages",
+  "gresource": "/usr/share/apostrophe/apostrophe.gresource",
+  "schema_dir": "",
+  "description": "Debian apostrophe 3.2-3",
+  "revision": "3.2-3"
+ },
+ "date": "2026-12-19 02:26",
+ "machine": {
+  "cpus": 16,
+  "load_at_start": [
+   21.23779296875,
+   13.31689453125,
+   9.37841796875
+  ],
+  "kernel": "6.12.121+deb13-amd64"
+ },
+ "renderer": "cairo",
+ "runs": [
+  {
+   "suite": "perf/keystroke",
+   "doc": "mixed-35k",
+   "doc_kb": 37,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 624,
+   "actions": {
+    "type@start": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 5.117,
+      "p50": 4.258,
+      "p95": 9.228,
+      "p99": 11.149,
+      "max": 13.431
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 58.277,
+      "p50": 58.667,
+      "p95": 66.062,
+      "p99": 67.393,
+      "max": 69.599
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 574.075,
+      "p50": 440.646,
+      "p95": 1529.126,
+      "p99": 1665.963,
+      "max": 1729.974
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 2.637,
+      "p50": 2.046,
+      "p95": 6.226,
+      "p99": 9.567,
+      "max": 11.394
+     }
+    },
+    "type@paragraph": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 4.681,
+      "p50": 4.125,
+      "p95": 8.17,
+      "p99": 9.172,
+      "max": 10.46
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 61.178,
+      "p50": 61.773,
+      "p95": 69.278,
+      "p99": 73.026,
+      "max": 124.757
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 1633.777,
+      "p50": 1179.251,
+      "p95": 4145.939,
+      "p99": 4407.145,
+      "max": 4475.778
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 3.388,
+      "p50": 2.538,
+      "p95": 7.111,
+      "p99": 9.828,
+      "max": 60.899
+     }
+    },
+    "type@end": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 4.519,
+      "p50": 4.158,
+      "p95": 6.887,
+      "p99": 8.363,
+      "max": 8.422
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 61.06,
+      "p50": 61.563,
+      "p95": 67.403,
+      "p99": 70.425,
+      "max": 70.535
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 485.174,
+      "p50": 393.313,
+      "p95": 1414.908,
+      "p99": 1677.45,
+      "max": 1747.372
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 2.55,
+      "p50": 2.324,
+      "p95": 5.969,
+      "p99": 6.186,
+      "max": 6.248
+     }
+    },
+    "type@table": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 5.442,
+      "p50": 4.271,
+      "p95": 10.944,
+      "p99": 14.925,
+      "max": 15.877
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 59.037,
+      "p50": 60.817,
+      "p95": 67.699,
+      "p99": 69.842,
+      "max": 78.523
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 1011.996,
+      "p50": 878.907,
+      "p95": 2477.531,
+      "p99": 2747.679,
+      "max": 2810.925
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 2.936,
+      "p50": 2.15,
+      "p95": 6.493,
+      "p99": 15.594,
+      "max": 22.772
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 2403,
+    "max_gap_ms": 117.3,
+    "gaps_over_50ms": 1,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 117.3,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.46,
+    "cpu_pct_mean": 117.5,
+    "cpu_pct_first_quarter": 117.2,
+    "cpu_pct_last_quarter": 114.4,
+    "rss_mb_start": 330.8,
+    "rss_mb_end": 404.9,
+    "rss_mb_max": 404.9,
+    "rss_mb_per_min": 200.82
+   },
+   "custom": {},
+   "wall_s": 32.0
+  },
+  {
+   "suite": "perf/keystroke",
+   "doc": "tables-140k",
+   "doc_kb": 141,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 668,
+   "actions": {
+    "type@start": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 10.008,
+      "p50": 10.372,
+      "p95": 16.179,
+      "p99": 18.645,
+      "max": 19.741
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 60.56,
+      "p50": 58.566,
+      "p95": 102.547,
+      "p99": 106.177,
+      "max": 107.084
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 3507.981,
+      "p50": 3523.802,
+      "p95": 6461.326,
+      "p99": 6751.901,
+      "max": 6806.187
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 15.559,
+      "p50": 5.617,
+      "p95": 44.733,
+      "p99": 47.767,
+      "max": 48.043
+     }
+    },
+    "type@paragraph": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 9.743,
+      "p50": 10.584,
+      "p95": 13.558,
+      "p99": 17.735,
+      "max": 17.987
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 61.274,
+      "p50": 63.724,
+      "p95": 99.383,
+      "p99": 103.053,
+      "max": 105.654
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 3641.123,
+      "p50": 3643.641,
+      "p95": 6616.658,
+      "p99": 6856.788,
+      "max": 6953.743
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 16.5,
+      "p50": 6.671,
+      "p95": 42.47,
+      "p99": 47.701,
+      "max": 47.942
+     }
+    },
+    "type@end": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 9.508,
+      "p50": 9.443,
+      "p95": 14.832,
+      "p99": 18.958,
+      "max": 21.309
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 61.076,
+      "p50": 64.264,
+      "p95": 97.176,
+      "p99": 98.397,
+      "max": 99.821
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 3561.238,
+      "p50": 3576.092,
+      "p95": 6523.659,
+      "p99": 6794.965,
+      "max": 6875.83
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 17.381,
+      "p50": 6.595,
+      "p95": 46.385,
+      "p99": 50.103,
+      "max": 56.024
+     }
+    },
+    "type@table": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 8.141,
+      "p50": 8.414,
+      "p95": 11.186,
+      "p99": 12.046,
+      "max": 13.143
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 64.143,
+      "p50": 69.269,
+      "p95": 96.825,
+      "p99": 99.954,
+      "max": 109.387
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 3514.013,
+      "p50": 3512.467,
+      "p95": 6482.477,
+      "p99": 6754.004,
+      "max": 6827.06
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 15.766,
+      "p50": 11.124,
+      "p95": 39.352,
+      "p99": 44.708,
+      "max": 48.291
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 1962,
+    "max_gap_ms": 114.7,
+    "gaps_over_50ms": 46,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 114.7,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.48,
+    "cpu_pct_mean": 154.6,
+    "cpu_pct_first_quarter": 157.2,
+    "cpu_pct_last_quarter": 154.8,
+    "rss_mb_start": 333.7,
+    "rss_mb_end": 389.5,
+    "rss_mb_max": 389.5,
+    "rss_mb_per_min": 113.29
+   },
+   "custom": {},
+   "wall_s": 33.3
+  },
+  {
+   "suite": "perf/keystroke",
+   "doc": "mixed-1m",
+   "doc_kb": 1027,
+   "ok": false,
+   "hang": true,
+   "timed_out": false,
+   "returncode": 3,
+   "error": "hang: main loop blocked",
+   "startup_ms": 634,
+   "actions": {
+    "type@start": {
+     "count": 7,
+     "sync_ms": {
+      "n": 7,
+      "mean": 31.389,
+      "p50": 26.703,
+      "p95": 48.882,
+      "p99": 55.284,
+      "max": 56.884
+     },
+     "cpu_ms": {
+      "n": 6,
+      "mean": 63.323,
+      "p50": 63.947,
+      "p95": 65.717,
+      "p99": 65.727,
+      "max": 65.729
+     },
+     "settle_ms": {
+      "n": 0
+     },
+     "late_ms": {
+      "n": 7,
+      "mean": 1.612,
+      "p50": 0.936,
+      "p95": 3.954,
+      "p99": 4.264,
+      "max": 4.342
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 294,
+    "max_gap_ms": 30012.3,
+    "gaps_over_50ms": 4,
+    "gaps_over_100ms": 3,
+    "gaps_over_250ms": 3,
+    "gaps_over_1s": 1
+   },
+   "max_stall_ms": 30012.3,
+   "stalls": [
+    {
+     "duration_ms": 30012.3,
+     "phase": "scenario",
+     "label": "type@start",
+     "hang": true,
+     "wchan": {
+      "main": "sock_alloc_send_pskb [write]",
+      "parked_threads": "7",
+      "child/python/1776190": "sock_alloc_send_pskb [write] state=S",
+      "child/python/1776191": "unix_stream_read_generic [read] state=S",
+      "child/python/1776192": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 878, in <module>\n    spec_path = sys.argv[sys.argv.index(\"--spec\") + 1]\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 867, in main\n    info[\"non_daemon_threads\"] = sorted(\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 650, in run\n    \"gtk\": f\"{Gtk.get_major_version()}.{Gtk.get_minor_version()}.\"\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669, in <lambda>\n    func_fdtransform = lambda _, cond, *data: callback(channel, cond, *data)\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295, in on_parsed\n    self.apply()  # self.apply clears the apply pending flag.\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179, in apply\n    self.parent_conn.send(text)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206, in send\n    self._send_bytes(_ForkingPickler.dumps(obj))\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421, in _send_bytes\n    self._send(buf)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384, in _send\n    n = write(self._handle, buf)\n"
+    },
+    {
+     "duration_ms": 526.22,
+     "phase": "scenario",
+     "label": "",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "22",
+      "child/python/1776190": "sock_alloc_send_pskb [write] state=S",
+      "child/python/1776191": "unix_stream_read_generic [read] state=S",
+      "child/python/1776192": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 878, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 867, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 650, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n"
+    },
+    {
+     "duration_ms": 281.79,
+     "phase": "scenario",
+     "label": "",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "22",
+      "child/python/1776190": "unix_stream_read_generic [read] state=S",
+      "child/python/1776191": "unix_stream_read_generic [read] state=S",
+      "child/python/1776192": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 878, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 867, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 650, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669, in <lambda>\n    func_fdtransform = lambda _, cond, *data: callback(channel, cond, *data)\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 299, in on_parsed\n    self.do_apply(*self.parent_conn.recv())\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 334, in do_apply\n    buffer.get_iter_at_offset(tag_start),\n"
+    }
+   ],
+   "trend": {
+    "minutes": 0.52,
+    "cpu_pct_mean": 6.2,
+    "cpu_pct_first_quarter": 18.6,
+    "cpu_pct_last_quarter": 1.8,
+    "rss_mb_start": 367.3,
+    "rss_mb_end": 368.8,
+    "rss_mb_max": 369.3,
+    "rss_mb_per_min": -0.78
+   },
+   "custom": {},
+   "fault_dump": "*** HANG: main loop silent for > 30s; dumping all threads ***\nThread 0x00007fd2155fc6c0 (most recent call first):\n  File \"/usr/lib/python3.13/threading.py\", line 359 in wait\n  File \"/usr/lib/python3.13/queue.py\", line 202 in get\n  File \"/usr/lib/python3/dist-packages/apostrophe/preview_converter.py\", line 38 in __do_convert\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nCurrent thread 0x00007fd216dff6c0 (most recent call first):\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 229 in _hang\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 138 in _watch\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nThread 0x00007fd28bf13780 (most recent call first):\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384 in _send\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421 in _send_bytes\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206 in send\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179 in apply\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295 in on_parsed\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669 in <lambda>\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 650 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 867 in main\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 878 in <module>\n",
+   "wall_s": 35.5
+  },
+  {
+   "suite": "perf/keystroke",
+   "doc": "private-prose-73k",
+   "doc_kb": 72,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 520,
+   "actions": {
+    "type@start": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 2.376,
+      "p50": 2.347,
+      "p95": 3.147,
+      "p99": 4.833,
+      "max": 5.141
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 57.974,
+      "p50": 59.949,
+      "p95": 66.016,
+      "p99": 66.616,
+      "max": 67.087
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 67.327,
+      "p50": 17.626,
+      "p95": 283.328,
+      "p99": 339.778,
+      "max": 350.536
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 1.374,
+      "p50": 1.208,
+      "p95": 3.204,
+      "p99": 4.127,
+      "max": 4.15
+     }
+    },
+    "type@paragraph": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 2.086,
+      "p50": 2.045,
+      "p95": 2.54,
+      "p99": 3.029,
+      "max": 3.895
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 58.911,
+      "p50": 59.799,
+      "p95": 65.758,
+      "p99": 67.209,
+      "max": 67.691
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 42.319,
+      "p50": 12.492,
+      "p95": 154.039,
+      "p99": 295.484,
+      "max": 361.313
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 1.092,
+      "p50": 0.723,
+      "p95": 3.194,
+      "p99": 4.035,
+      "max": 4.515
+     }
+    },
+    "type@end": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 2.203,
+      "p50": 2.102,
+      "p95": 2.641,
+      "p99": 6.551,
+      "max": 6.847
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 55.349,
+      "p50": 55.494,
+      "p95": 66.478,
+      "p99": 68.232,
+      "max": 70.222
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 42.46,
+      "p50": 13.041,
+      "p95": 214.3,
+      "p99": 294.061,
+      "max": 299.796
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 1.204,
+      "p50": 0.968,
+      "p95": 3.565,
+      "p99": 4.75,
+      "max": 5.138
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 2151,
+    "max_gap_ms": 39.9,
+    "gaps_over_50ms": 0,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 39.9,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.34,
+    "cpu_pct_mean": 205.4,
+    "cpu_pct_first_quarter": 205.2,
+    "cpu_pct_last_quarter": 207.1,
+    "rss_mb_start": 331.4,
+    "rss_mb_end": 335.9,
+    "rss_mb_max": 336.1,
+    "rss_mb_per_min": 13.7
+   },
+   "custom": {},
+   "wall_s": 24.7
+  },
+  {
+   "suite": "perf/keystroke",
+   "doc": "private-tables-35k",
+   "doc_kb": 34,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 520,
+   "actions": {
+    "type@start": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 4.499,
+      "p50": 2.282,
+      "p95": 12.797,
+      "p99": 21.54,
+      "max": 22.337
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 37.96,
+      "p50": 38.678,
+      "p95": 50.238,
+      "p99": 55.102,
+      "max": 58.475
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 154.962,
+      "p50": 3.604,
+      "p95": 1021.399,
+      "p99": 1276.905,
+      "max": 1351.946
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 1.191,
+      "p50": 0.323,
+      "p95": 6.294,
+      "p99": 12.264,
+      "max": 12.452
+     }
+    },
+    "type@paragraph": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 8.605,
+      "p50": 7.066,
+      "p95": 19.143,
+      "p99": 29.927,
+      "max": 33.647
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 31.587,
+      "p50": 28.865,
+      "p95": 56.729,
+      "p99": 60.983,
+      "max": 61.539
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 862.617,
+      "p50": 613.278,
+      "p95": 2538.585,
+      "p99": 2796.476,
+      "max": 2854.829
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 5.99,
+      "p50": 3.951,
+      "p95": 19.873,
+      "p99": 23.927,
+      "max": 48.248
+     }
+    },
+    "type@end": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 7.347,
+      "p50": 6.508,
+      "p95": 16.791,
+      "p99": 19.701,
+      "max": 24.982
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 33.301,
+      "p50": 31.309,
+      "p95": 52.92,
+      "p99": 60.223,
+      "max": 61.548
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 190.471,
+      "p50": 143.963,
+      "p95": 548.092,
+      "p99": 696.987,
+      "max": 728.975
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 4.756,
+      "p50": 2.903,
+      "p95": 14.721,
+      "p99": 22.942,
+      "max": 30.488
+     }
+    },
+    "type@table": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 8.718,
+      "p50": 8.245,
+      "p95": 16.371,
+      "p99": 18.651,
+      "max": 20.019
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 26.62,
+      "p50": 24.655,
+      "p95": 47.297,
+      "p99": 50.01,
+      "max": 53.486
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 1155.849,
+      "p50": 1067.029,
+      "p95": 2542.099,
+      "p99": 2687.343,
+      "max": 2752.429
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 5.217,
+      "p50": 3.482,
+      "p95": 15.588,
+      "p99": 18.488,
+      "max": 20.848
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 2260,
+    "max_gap_ms": 62.4,
+    "gaps_over_50ms": 3,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 62.4,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.46,
+    "cpu_pct_mean": 95.6,
+    "cpu_pct_first_quarter": 131.0,
+    "cpu_pct_last_quarter": 64.5,
+    "rss_mb_start": 329.6,
+    "rss_mb_end": 344.9,
+    "rss_mb_max": 345.4,
+    "rss_mb_per_min": 37.74
+   },
+   "custom": {},
+   "wall_s": 32.3
+  },
+  {
+   "suite": "perf/keystroke",
+   "doc": "private-tables-140k",
+   "doc_kb": 138,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 967,
+   "actions": {
+    "type@start": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 20.648,
+      "p50": 17.053,
+      "p95": 38.738,
+      "p99": 49.499,
+      "max": 52.294
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 40.695,
+      "p50": 38.678,
+      "p95": 64.251,
+      "p99": 66.91,
+      "max": 81.728
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 3792.544,
+      "p50": 3772.048,
+      "p95": 6763.542,
+      "p99": 7025.764,
+      "max": 7099.119
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 7.79,
+      "p50": 5.592,
+      "p95": 27.557,
+      "p99": 35.052,
+      "max": 36.331
+     }
+    },
+    "type@paragraph": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 18.077,
+      "p50": 15.907,
+      "p95": 33.435,
+      "p99": 36.738,
+      "max": 36.747
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 51.112,
+      "p50": 51.751,
+      "p95": 68.119,
+      "p99": 75.321,
+      "max": 136.142
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 3586.286,
+      "p50": 3592.814,
+      "p95": 6553.105,
+      "p99": 6809.562,
+      "max": 6887.415
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 8.104,
+      "p50": 6.205,
+      "p95": 25.203,
+      "p99": 32.551,
+      "max": 36.063
+     }
+    },
+    "type@end": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 15.2,
+      "p50": 14.773,
+      "p95": 23.82,
+      "p99": 31.428,
+      "max": 31.721
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 59.871,
+      "p50": 59.669,
+      "p95": 114.339,
+      "p99": 139.453,
+      "max": 139.476
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 3741.95,
+      "p50": 3741.573,
+      "p95": 6709.74,
+      "p99": 6977.882,
+      "max": 7047.945
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 8.723,
+      "p50": 3.97,
+      "p95": 57.787,
+      "p99": 78.504,
+      "max": 92.381
+     }
+    },
+    "type@table": {
+     "count": 100,
+     "sync_ms": {
+      "n": 100,
+      "mean": 13.949,
+      "p50": 14.133,
+      "p95": 22.64,
+      "p99": 25.456,
+      "max": 25.88
+     },
+     "cpu_ms": {
+      "n": 100,
+      "mean": 59.574,
+      "p50": 58.16,
+      "p95": 132.03,
+      "p99": 142.838,
+      "max": 147.867
+     },
+     "settle_ms": {
+      "n": 100,
+      "mean": 3774.359,
+      "p50": 3786.47,
+      "p95": 6755.252,
+      "p99": 6940.875,
+      "max": 7088.469
+     },
+     "late_ms": {
+      "n": 100,
+      "mean": 15.956,
+      "p50": 5.235,
+      "p95": 80.134,
+      "p99": 85.738,
+      "max": 89.898
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 1913,
+    "max_gap_ms": 184.1,
+    "gaps_over_50ms": 37,
+    "gaps_over_100ms": 7,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 411.2,
+   "stalls": [
+    {
+     "duration_ms": 411.2,
+     "phase": "startup",
+     "label": "",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "8",
+      "child/python/1782461": "unix_stream_read_generic [read] state=S",
+      "child/python/1782462": "unix_stream_read_generic [read] state=S",
+      "child/python/1782463": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/apostrophe/application.py\", line 147, in do_open\n    self.activate()\n  File \"/usr/lib/python3/dist-packages/apostrophe/application.py\", line 138, in do_activate\n    self.get_windows()[-1].present()\n"
+    },
+    {
+     "duration_ms": 264.29,
+     "phase": "settle",
+     "label": "",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "22",
+      "child/python/1782461": "unix_stream_read_generic [read] state=S",
+      "child/python/1782462": "unix_stream_read_generic [read] state=S",
+      "child/python/1782463": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n"
+    }
+   ],
+   "trend": {
+    "minutes": 0.5,
+    "cpu_pct_mean": 162.3,
+    "cpu_pct_first_quarter": 145.2,
+    "cpu_pct_last_quarter": 166.7,
+    "rss_mb_start": 338.1,
+    "rss_mb_end": 442.6,
+    "rss_mb_max": 442.6,
+    "rss_mb_per_min": 212.18
+   },
+   "custom": {},
+   "wall_s": 35.1
+  },
+  {
+   "suite": "stress/typing40",
+   "doc": "mixed-35k",
+   "doc_kb": 37,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 742,
+   "actions": {
+    "stress_key": {
+     "count": 2400,
+     "sync_ms": {
+      "n": 2400,
+      "mean": 3.609,
+      "p50": 3.397,
+      "p95": 5.317,
+      "p99": 7.871,
+      "max": 20.116
+     },
+     "cpu_ms": {
+      "n": 2400,
+      "mean": 23.98,
+      "p50": 24.397,
+      "p95": 30.299,
+      "p99": 40.231,
+      "max": 45.24
+     },
+     "settle_ms": {
+      "n": 2400,
+      "mean": 30214.561,
+      "p50": 30219.65,
+      "p95": 57108.047,
+      "p99": 59501.991,
+      "max": 60100.335
+     },
+     "late_ms": {
+      "n": 2400,
+      "mean": 8.95,
+      "p50": 6.449,
+      "p95": 23.68,
+      "p99": 27.348,
+      "max": 53.869
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 4711,
+    "max_gap_ms": 227.6,
+    "gaps_over_50ms": 1,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 268.3,
+   "stalls": [
+    {
+     "duration_ms": 268.3,
+     "phase": "startup",
+     "label": "",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "22",
+      "child/python/1784539": "unix_stream_read_generic [read] state=S",
+      "child/python/1784540": "unix_stream_read_generic [read] state=S",
+      "child/python/1784541": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n"
+    }
+   ],
+   "trend": {
+    "minutes": 0.99,
+    "cpu_pct_mean": 138.7,
+    "cpu_pct_first_quarter": 136.1,
+    "cpu_pct_last_quarter": 139.1,
+    "rss_mb_start": 341.0,
+    "rss_mb_end": 1545.6,
+    "rss_mb_max": 1545.6,
+    "rss_mb_per_min": 1267.41
+   },
+   "custom": {},
+   "wall_s": 64.5
+  },
+  {
+   "suite": "stress/typing40",
+   "doc": "tables-140k",
+   "doc_kb": 141,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 502,
+   "actions": {
+    "stress_key": {
+     "count": 2400,
+     "sync_ms": {
+      "n": 2400,
+      "mean": 7.675,
+      "p50": 7.631,
+      "p95": 10.997,
+      "p99": 11.974,
+      "max": 15.312
+     },
+     "cpu_ms": {
+      "n": 2400,
+      "mean": 24.263,
+      "p50": 24.073,
+      "p95": 36.913,
+      "p99": 65.827,
+      "max": 106.13
+     },
+     "settle_ms": {
+      "n": 2400,
+      "mean": 30422.27,
+      "p50": 30413.541,
+      "p95": 57290.408,
+      "p99": 59636.679,
+      "max": 60267.252
+     },
+     "late_ms": {
+      "n": 2400,
+      "mean": 13.564,
+      "p50": 10.981,
+      "p95": 31.45,
+      "p99": 57.244,
+      "max": 99.28
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 4445,
+    "max_gap_ms": 296.9,
+    "gaps_over_50ms": 31,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 1,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 296.9,
+   "stalls": [
+    {
+     "duration_ms": 296.89,
+     "phase": "scenario",
+     "label": "stress_key",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "7",
+      "child/python/1789304": "unix_stream_read_generic [read] state=S",
+      "child/python/1789305": "unix_stream_read_generic [read] state=S",
+      "child/python/1789306": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_scroller.py\", line 50, in smooth_scroll_to_mark\n    target_pos = self.get_target_pos_for_mark(mark, center)\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_scroller.py\", line 60, in get_target_pos_for_mark\n    mark_iter = self.textview.get_buffer().get_iter_at_mark(mark)\n"
+    }
+   ],
+   "trend": {
+    "minutes": 1.0,
+    "cpu_pct_mean": 194.0,
+    "cpu_pct_first_quarter": 195.2,
+    "cpu_pct_last_quarter": 191.3,
+    "rss_mb_start": 343.4,
+    "rss_mb_end": 773.8,
+    "rss_mb_max": 773.8,
+    "rss_mb_per_min": 439.93
+   },
+   "custom": {},
+   "wall_s": 64.5
+  },
+  {
+   "suite": "stress/typing40",
+   "doc": "mixed-1m",
+   "doc_kb": 1027,
+   "ok": false,
+   "hang": true,
+   "timed_out": false,
+   "returncode": 3,
+   "error": "hang: main loop blocked",
+   "startup_ms": 862,
+   "actions": {
+    "stress_key": {
+     "count": 19,
+     "sync_ms": {
+      "n": 19,
+      "mean": 9.68,
+      "p50": 9.521,
+      "p95": 10.657,
+      "p99": 11.125,
+      "max": 11.242
+     },
+     "cpu_ms": {
+      "n": 18,
+      "mean": 23.112,
+      "p50": 22.827,
+      "p95": 28.388,
+      "p99": 30.846,
+      "max": 31.461
+     },
+     "settle_ms": {
+      "n": 0
+     },
+     "late_ms": {
+      "n": 19,
+      "mean": 13.374,
+      "p50": 13.241,
+      "p95": 20.695,
+      "p99": 20.738,
+      "max": 20.748
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 269,
+    "max_gap_ms": 30019.3,
+    "gaps_over_50ms": 1,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 1,
+    "gaps_over_1s": 1
+   },
+   "max_stall_ms": 30019.3,
+   "stalls": [
+    {
+     "duration_ms": 30019.3,
+     "phase": "scenario",
+     "label": "stress_key",
+     "hang": true,
+     "wchan": {
+      "main": "sock_alloc_send_pskb [write]",
+      "parked_threads": "7",
+      "child/python/1794474": "sock_alloc_send_pskb [write] state=S",
+      "child/python/1794475": "unix_stream_read_generic [read] state=S",
+      "child/python/1794476": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669, in <lambda>\n    func_fdtransform = lambda _, cond, *data: callback(channel, cond, *data)\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295, in on_parsed\n    self.apply()  # self.apply clears the apply pending flag.\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179, in apply\n    self.parent_conn.send(text)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206, in send\n    self._send_bytes(_ForkingPickler.dumps(obj))\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421, in _send_bytes\n    self._send(buf)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384, in _send\n    n = write(self._handle, buf)\n"
+    },
+    {
+     "duration_ms": 276.78,
+     "phase": "startup",
+     "label": "",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "22",
+      "child/python/1794474": "unix_stream_read_generic [read] state=S",
+      "child/python/1794475": "unix_stream_read_generic [read] state=S",
+      "child/python/1794476": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/apostrophe/application.py\", line 147, in do_open\n    self.activate()\n  File \"/usr/lib/python3/dist-packages/apostrophe/application.py\", line 138, in do_activate\n    self.get_windows()[-1].present()\n  File \"/usr/lib/python3/dist-packages/apostrophe/panels.py\", line 226, in do_measure\n    panel = self.panel_container.measure(orientation, for_size)\n"
+    }
+   ],
+   "trend": {
+    "minutes": 0.5,
+    "cpu_pct_mean": 1.9,
+    "cpu_pct_first_quarter": 2.0,
+    "cpu_pct_last_quarter": 1.6,
+    "rss_mb_start": 360.1,
+    "rss_mb_end": 359.6,
+    "rss_mb_max": 360.1,
+    "rss_mb_per_min": -1.36
+   },
+   "custom": {},
+   "fault_dump": "*** HANG: main loop silent for > 30s; dumping all threads ***\nThread 0x00007f712b7fe6c0 (most recent call first):\n  File \"/usr/lib/python3.13/threading.py\", line 359 in wait\n  File \"/usr/lib/python3.13/queue.py\", line 202 in get\n  File \"/usr/lib/python3/dist-packages/apostrophe/preview_converter.py\", line 38 in __do_convert\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nCurrent thread 0x00007f71317ff6c0 (most recent call first):\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 229 in _hang\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 138 in _watch\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nThread 0x00007f71a671f780 (most recent call first):\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384 in _send\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421 in _send_bytes\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206 in send\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179 in apply\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295 in on_parsed\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669 in <lambda>\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884 in main\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895 in <module>\n",
+   "wall_s": 34.6
+  },
+  {
+   "suite": "stress/typing40",
+   "doc": "private-prose-73k",
+   "doc_kb": 72,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 499,
+   "actions": {
+    "stress_key": {
+     "count": 2400,
+     "sync_ms": {
+      "n": 2400,
+      "mean": 2.178,
+      "p50": 2.084,
+      "p95": 3.041,
+      "p99": 4.737,
+      "max": 9.256
+     },
+     "cpu_ms": {
+      "n": 2400,
+      "mean": 23.682,
+      "p50": 23.861,
+      "p95": 26.347,
+      "p99": 27.357,
+      "max": 29.009
+     },
+     "settle_ms": {
+      "n": 2400,
+      "mean": 30091.103,
+      "p50": 30094.852,
+      "p95": 57026.814,
+      "p99": 59418.451,
+      "max": 60004.275
+     },
+     "late_ms": {
+      "n": 2400,
+      "mean": 3.835,
+      "p50": 3.602,
+      "p95": 6.527,
+      "p99": 8.069,
+      "max": 14.986
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 5489,
+    "max_gap_ms": 127.3,
+    "gaps_over_50ms": 1,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 127.3,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.99,
+    "cpu_pct_mean": 170.2,
+    "cpu_pct_first_quarter": 172.7,
+    "cpu_pct_last_quarter": 162.2,
+    "rss_mb_start": 338.5,
+    "rss_mb_end": 786.2,
+    "rss_mb_max": 786.2,
+    "rss_mb_per_min": 458.9
+   },
+   "custom": {},
+   "wall_s": 64.0
+  },
+  {
+   "suite": "stress/typing40",
+   "doc": "private-tables-35k",
+   "doc_kb": 34,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 451,
+   "actions": {
+    "stress_key": {
+     "count": 2400,
+     "sync_ms": {
+      "n": 2400,
+      "mean": 1.996,
+      "p50": 1.921,
+      "p95": 2.598,
+      "p99": 3.819,
+      "max": 11.614
+     },
+     "cpu_ms": {
+      "n": 2400,
+      "mean": 23.791,
+      "p50": 23.871,
+      "p95": 26.427,
+      "p99": 28.187,
+      "max": 99.19
+     },
+     "settle_ms": {
+      "n": 2400,
+      "mean": 1107.346,
+      "p50": 774.647,
+      "p95": 3395.484,
+      "p99": 3870.863,
+      "max": 3986.171
+     },
+     "late_ms": {
+      "n": 2400,
+      "mean": 4.136,
+      "p50": 3.548,
+      "p95": 6.352,
+      "p99": 12.337,
+      "max": 147.619
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 5464,
+    "max_gap_ms": 99.7,
+    "gaps_over_50ms": 5,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 99.7,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.99,
+    "cpu_pct_mean": 142.8,
+    "cpu_pct_first_quarter": 145.7,
+    "cpu_pct_last_quarter": 146.0,
+    "rss_mb_start": 335.7,
+    "rss_mb_end": 440.5,
+    "rss_mb_max": 440.5,
+    "rss_mb_per_min": 104.06
+   },
+   "custom": {},
+   "wall_s": 63.8
+  },
+  {
+   "suite": "stress/typing40",
+   "doc": "private-tables-140k",
+   "doc_kb": 138,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 450,
+   "actions": {
+    "stress_key": {
+     "count": 2400,
+     "sync_ms": {
+      "n": 2400,
+      "mean": 8.346,
+      "p50": 8.607,
+      "p95": 13.403,
+      "p99": 15.015,
+      "max": 25.731
+     },
+     "cpu_ms": {
+      "n": 2400,
+      "mean": 24.439,
+      "p50": 22.834,
+      "p95": 71.085,
+      "p99": 121.573,
+      "max": 155.329
+     },
+     "settle_ms": {
+      "n": 2400,
+      "mean": 30309.518,
+      "p50": 30280.13,
+      "p95": 57202.602,
+      "p99": 59603.281,
+      "max": 60207.279
+     },
+     "late_ms": {
+      "n": 2400,
+      "mean": 23.601,
+      "p50": 14.19,
+      "p95": 78.003,
+      "p99": 116.492,
+      "max": 154.223
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 3575,
+    "max_gap_ms": 220.9,
+    "gaps_over_50ms": 196,
+    "gaps_over_100ms": 19,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 220.9,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.99,
+    "cpu_pct_mean": 190.0,
+    "cpu_pct_first_quarter": 190.5,
+    "cpu_pct_last_quarter": 188.6,
+    "rss_mb_start": 357.0,
+    "rss_mb_end": 1140.3,
+    "rss_mb_max": 1140.3,
+    "rss_mb_per_min": 754.28
+   },
+   "custom": {},
+   "wall_s": 64.3
+  },
+  {
+   "suite": "stress/backspace",
+   "doc": "mixed-35k",
+   "doc_kb": 37,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 469,
+   "actions": {
+    "backspace": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 3.543,
+      "p50": 3.36,
+      "p95": 4.601,
+      "p99": 5.83,
+      "max": 7.466
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 29.229,
+      "p50": 29.244,
+      "p95": 32.271,
+      "p99": 34.725,
+      "max": 46.637
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 4591.833,
+      "p50": 4589.882,
+      "p95": 8663.579,
+      "p99": 9019.037,
+      "max": 9120.703
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 2.143,
+      "p50": 1.771,
+      "p95": 4.801,
+      "p99": 11.161,
+      "max": 19.168
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 1029,
+    "max_gap_ms": 27.7,
+    "gaps_over_50ms": 0,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 27.7,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.14,
+    "cpu_pct_mean": 130.4,
+    "cpu_pct_first_quarter": 132.8,
+    "cpu_pct_last_quarter": 134.1,
+    "rss_mb_start": 353.4,
+    "rss_mb_end": 556.8,
+    "rss_mb_max": 556.8,
+    "rss_mb_per_min": 1466.29
+   },
+   "custom": {},
+   "wall_s": 12.9
+  },
+  {
+   "suite": "stress/backspace",
+   "doc": "tables-140k",
+   "doc_kb": 141,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 563,
+   "actions": {
+    "backspace": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 7.521,
+      "p50": 7.383,
+      "p95": 9.983,
+      "p99": 10.522,
+      "max": 10.99
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 29.346,
+      "p50": 29.091,
+      "p95": 35.239,
+      "p99": 53.43,
+      "max": 59.536
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 4682.202,
+      "p50": 4684.545,
+      "p95": 8757.968,
+      "p99": 9120.75,
+      "max": 9213.401
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 3.674,
+      "p50": 2.654,
+      "p95": 9.57,
+      "p99": 25.202,
+      "max": 30.737
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 966,
+    "max_gap_ms": 148.3,
+    "gaps_over_50ms": 1,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 148.3,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.14,
+    "cpu_pct_mean": 191.6,
+    "cpu_pct_first_quarter": 194.1,
+    "cpu_pct_last_quarter": 178.2,
+    "rss_mb_start": 348.3,
+    "rss_mb_end": 447.6,
+    "rss_mb_max": 447.6,
+    "rss_mb_per_min": 693.6
+   },
+   "custom": {},
+   "wall_s": 13.3
+  },
+  {
+   "suite": "stress/backspace",
+   "doc": "mixed-1m",
+   "doc_kb": 1027,
+   "ok": false,
+   "hang": true,
+   "timed_out": false,
+   "returncode": 3,
+   "error": "hang: main loop blocked",
+   "startup_ms": 494,
+   "actions": {
+    "backspace": {
+     "count": 9,
+     "sync_ms": {
+      "n": 9,
+      "mean": 21.608,
+      "p50": 20.887,
+      "p95": 25.148,
+      "p99": 26.71,
+      "max": 27.101
+     },
+     "cpu_ms": {
+      "n": 8,
+      "mean": 30.157,
+      "p50": 31.418,
+      "p95": 35.197,
+      "p99": 35.427,
+      "max": 35.484
+     },
+     "settle_ms": {
+      "n": 0
+     },
+     "late_ms": {
+      "n": 9,
+      "mean": 4.229,
+      "p50": 3.531,
+      "p95": 8.858,
+      "p99": 9.051,
+      "max": 9.099
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 222,
+    "max_gap_ms": 30019.1,
+    "gaps_over_50ms": 2,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 1,
+    "gaps_over_1s": 1
+   },
+   "max_stall_ms": 30019.1,
+   "stalls": [
+    {
+     "duration_ms": 30019.1,
+     "phase": "scenario",
+     "label": "backspace",
+     "hang": true,
+     "wchan": {
+      "main": "sock_alloc_send_pskb [write]",
+      "parked_threads": "7",
+      "child/python/1809664": "sock_alloc_send_pskb [write] state=S",
+      "child/python/1809665": "unix_stream_read_generic [read] state=S",
+      "child/python/1809666": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669, in <lambda>\n    func_fdtransform = lambda _, cond, *data: callback(channel, cond, *data)\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295, in on_parsed\n    self.apply()  # self.apply clears the apply pending flag.\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179, in apply\n    self.parent_conn.send(text)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206, in send\n    self._send_bytes(_ForkingPickler.dumps(obj))\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421, in _send_bytes\n    self._send(buf)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384, in _send\n    n = write(self._handle, buf)\n"
+    },
+    {
+     "duration_ms": 432.82,
+     "phase": "settle",
+     "label": "",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "22",
+      "child/python/1809664": "unix_stream_read_generic [read] state=S",
+      "child/python/1809665": "unix_stream_read_generic [read] state=S",
+      "child/python/1809666": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n"
+    }
+   ],
+   "trend": {
+    "minutes": 0.49,
+    "cpu_pct_mean": 1.9,
+    "cpu_pct_first_quarter": 1.8,
+    "cpu_pct_last_quarter": 1.9,
+    "rss_mb_start": 372.8,
+    "rss_mb_end": 372.6,
+    "rss_mb_max": 372.8,
+    "rss_mb_per_min": -0.42
+   },
+   "custom": {},
+   "fault_dump": "*** HANG: main loop silent for > 30s; dumping all threads ***\nThread 0x00007f259cbfc6c0 (most recent call first):\n  File \"/usr/lib/python3.13/threading.py\", line 359 in wait\n  File \"/usr/lib/python3.13/queue.py\", line 202 in get\n  File \"/usr/lib/python3/dist-packages/apostrophe/preview_converter.py\", line 38 in __do_convert\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nCurrent thread 0x00007f259e3ff6c0 (most recent call first):\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 229 in _hang\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 138 in _watch\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nThread 0x00007f26130d5780 (most recent call first):\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384 in _send\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421 in _send_bytes\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206 in send\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179 in apply\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295 in on_parsed\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669 in <lambda>\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884 in main\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895 in <module>\n",
+   "wall_s": 34.0
+  },
+  {
+   "suite": "stress/backspace",
+   "doc": "private-prose-73k",
+   "doc_kb": 72,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 496,
+   "actions": {
+    "backspace": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 2.428,
+      "p50": 2.281,
+      "p95": 3.036,
+      "p99": 5.96,
+      "max": 13.023
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 29.019,
+      "p50": 29.052,
+      "p95": 31.541,
+      "p99": 32.487,
+      "max": 33.929
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 4598.752,
+      "p50": 4598.156,
+      "p95": 8672.978,
+      "p99": 9033.794,
+      "max": 9127.184
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 1.48,
+      "p50": 1.413,
+      "p95": 3.271,
+      "p99": 4.197,
+      "max": 4.601
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 1089,
+    "max_gap_ms": 41.6,
+    "gaps_over_50ms": 0,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 41.6,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.14,
+    "cpu_pct_mean": 156.9,
+    "cpu_pct_first_quarter": 157.6,
+    "cpu_pct_last_quarter": 160.8,
+    "rss_mb_start": 339.2,
+    "rss_mb_end": 411.2,
+    "rss_mb_max": 411.2,
+    "rss_mb_per_min": 520.76
+   },
+   "custom": {},
+   "wall_s": 12.9
+  },
+  {
+   "suite": "stress/backspace",
+   "doc": "private-tables-35k",
+   "doc_kb": 34,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 519,
+   "actions": {
+    "backspace": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 2.296,
+      "p50": 2.074,
+      "p95": 2.936,
+      "p99": 5.06,
+      "max": 13.425
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 28.454,
+      "p50": 28.802,
+      "p95": 30.982,
+      "p99": 31.986,
+      "max": 33.672
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 136.008,
+      "p50": 68.189,
+      "p95": 619.395,
+      "p99": 799.346,
+      "max": 890.171
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 1.274,
+      "p50": 1.155,
+      "p95": 2.946,
+      "p99": 3.734,
+      "max": 6.169
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 1098,
+    "max_gap_ms": 28.4,
+    "gaps_over_50ms": 0,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 28.4,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.14,
+    "cpu_pct_mean": 184.9,
+    "cpu_pct_first_quarter": 162.7,
+    "cpu_pct_last_quarter": 186.7,
+    "rss_mb_start": 332.2,
+    "rss_mb_end": 334.6,
+    "rss_mb_max": 334.6,
+    "rss_mb_per_min": 12.62
+   },
+   "custom": {},
+   "wall_s": 12.8
+  },
+  {
+   "suite": "stress/backspace",
+   "doc": "private-tables-140k",
+   "doc_kb": 138,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 448,
+   "actions": {
+    "backspace": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 9.862,
+      "p50": 9.567,
+      "p95": 13.799,
+      "p99": 14.513,
+      "max": 14.879
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 29.459,
+      "p50": 29.341,
+      "p95": 36.527,
+      "p99": 40.121,
+      "max": 103.05
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 4760.295,
+      "p50": 4761.818,
+      "p95": 8832.703,
+      "p99": 9194.788,
+      "max": 9286.66
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 4.375,
+      "p50": 2.977,
+      "p95": 11.008,
+      "p99": 19.74,
+      "max": 77.787
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 903,
+    "max_gap_ms": 91.0,
+    "gaps_over_50ms": 2,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 91.0,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.14,
+    "cpu_pct_mean": 193.9,
+    "cpu_pct_first_quarter": 191.6,
+    "cpu_pct_last_quarter": 183.2,
+    "rss_mb_start": 366.7,
+    "rss_mb_end": 561.0,
+    "rss_mb_max": 561.0,
+    "rss_mb_per_min": 1338.29
+   },
+   "custom": {},
+   "wall_s": 13.1
+  },
+  {
+   "suite": "stress/jumps",
+   "doc": "mixed-35k",
+   "doc_kb": 37,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 604,
+   "actions": {
+    "jump": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 2.041,
+      "p50": 1.862,
+      "p95": 3.136,
+      "p99": 4.128,
+      "max": 5.527
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 31.535,
+      "p50": 31.777,
+      "p95": 37.286,
+      "p99": 39.928,
+      "max": 42.81
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 5022.299,
+      "p50": 5025.583,
+      "p95": 9503.623,
+      "p99": 9904.769,
+      "max": 10002.091
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 4.033,
+      "p50": 3.558,
+      "p95": 8.716,
+      "p99": 10.857,
+      "max": 12.776
+     }
+    },
+    "arrow": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 1.313,
+      "p50": 1.306,
+      "p95": 1.57,
+      "p99": 1.775,
+      "max": 2.136
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 32.311,
+      "p50": 32.147,
+      "p95": 34.971,
+      "p99": 35.372,
+      "max": 225.868
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 3328.511,
+      "p50": 3332.356,
+      "p95": 6314.901,
+      "p99": 6452.961,
+      "max": 6455.128
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 4.998,
+      "p50": 1.689,
+      "p95": 3.614,
+      "p99": 129.256,
+      "max": 193.344
+     }
+    },
+    "scroll": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 0.147,
+      "p50": 0.145,
+      "p95": 0.186,
+      "p99": 0.226,
+      "max": 0.246
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 7.326,
+      "p50": 6.762,
+      "p95": 10.157,
+      "p99": 13.452,
+      "max": 24.177
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 1.599,
+      "p50": 0.596,
+      "p95": 7.858,
+      "p99": 8.645,
+      "max": 9.367
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 0.183,
+      "p50": 0.148,
+      "p95": 0.539,
+      "p99": 1.904,
+      "max": 3.068
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 2235,
+    "max_gap_ms": 138.9,
+    "gaps_over_50ms": 3,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 138.9,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.38,
+    "cpu_pct_mean": 95.6,
+    "cpu_pct_first_quarter": 123.8,
+    "cpu_pct_last_quarter": 21.7,
+    "rss_mb_start": 352.0,
+    "rss_mb_end": 537.4,
+    "rss_mb_max": 537.5,
+    "rss_mb_per_min": 445.85
+   },
+   "custom": {},
+   "wall_s": 27.3
+  },
+  {
+   "suite": "stress/jumps",
+   "doc": "tables-140k",
+   "doc_kb": 141,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 432,
+   "actions": {
+    "jump": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 2.228,
+      "p50": 0.93,
+      "p95": 4.47,
+      "p99": 4.856,
+      "max": 5.177
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 32.979,
+      "p50": 25.226,
+      "p95": 78.966,
+      "p99": 86.356,
+      "max": 94.905
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 5158.235,
+      "p50": 5153.952,
+      "p95": 9636.714,
+      "p99": 10051.571,
+      "max": 10113.567
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 21.985,
+      "p50": 19.834,
+      "p95": 53.32,
+      "p99": 62.719,
+      "max": 64.577
+     }
+    },
+    "arrow": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 2.392,
+      "p50": 3.48,
+      "p95": 4.193,
+      "p99": 4.527,
+      "max": 4.855
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 33.313,
+      "p50": 32.046,
+      "p95": 75.769,
+      "p99": 83.091,
+      "max": 83.612
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 3491.255,
+      "p50": 3510.484,
+      "p95": 6478.875,
+      "p99": 6751.959,
+      "max": 6807.152
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 19.123,
+      "p50": 15.772,
+      "p95": 49.571,
+      "p99": 53.542,
+      "max": 56.067
+     }
+    },
+    "scroll": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 0.161,
+      "p50": 0.15,
+      "p95": 0.202,
+      "p99": 0.224,
+      "max": 1.106
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 6.739,
+      "p50": 6.42,
+      "p95": 9.496,
+      "p99": 10.464,
+      "max": 10.877
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 0.805,
+      "p50": 0.555,
+      "p95": 0.867,
+      "p99": 8.557,
+      "max": 9.523
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 0.26,
+      "p50": 0.3,
+      "p95": 0.647,
+      "p99": 2.168,
+      "max": 2.49
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 1604,
+    "max_gap_ms": 81.8,
+    "gaps_over_50ms": 2,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 81.8,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.38,
+    "cpu_pct_mean": 125.1,
+    "cpu_pct_first_quarter": 172.7,
+    "cpu_pct_last_quarter": 20.6,
+    "rss_mb_start": 342.0,
+    "rss_mb_end": 386.6,
+    "rss_mb_max": 386.9,
+    "rss_mb_per_min": 111.09
+   },
+   "custom": {},
+   "wall_s": 27.5
+  },
+  {
+   "suite": "stress/jumps",
+   "doc": "mixed-1m",
+   "doc_kb": 1027,
+   "ok": false,
+   "hang": true,
+   "timed_out": false,
+   "returncode": 3,
+   "error": "hang: main loop blocked",
+   "startup_ms": 491,
+   "actions": {
+    "jump": {
+     "count": 13,
+     "sync_ms": {
+      "n": 13,
+      "mean": 2.633,
+      "p50": 0.825,
+      "p95": 10.342,
+      "p99": 20.229,
+      "max": 22.701
+     },
+     "cpu_ms": {
+      "n": 12,
+      "mean": 32.048,
+      "p50": 31.812,
+      "p95": 39.358,
+      "p99": 39.632,
+      "max": 39.7
+     },
+     "settle_ms": {
+      "n": 0
+     },
+     "late_ms": {
+      "n": 13,
+      "mean": 4.253,
+      "p50": 2.661,
+      "p95": 10.094,
+      "p99": 10.66,
+      "max": 10.802
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 230,
+    "max_gap_ms": 30002.6,
+    "gaps_over_50ms": 1,
+    "gaps_over_100ms": 1,
+    "gaps_over_250ms": 1,
+    "gaps_over_1s": 1
+   },
+   "max_stall_ms": 30002.6,
+   "stalls": [
+    {
+     "duration_ms": 30002.6,
+     "phase": "scenario",
+     "label": "jump",
+     "hang": true,
+     "wchan": {
+      "main": "sock_alloc_send_pskb [write]",
+      "parked_threads": "7",
+      "child/python/1815846": "sock_alloc_send_pskb [write] state=S",
+      "child/python/1815847": "unix_stream_read_generic [read] state=S",
+      "child/python/1815848": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669, in <lambda>\n    func_fdtransform = lambda _, cond, *data: callback(channel, cond, *data)\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295, in on_parsed\n    self.apply()  # self.apply clears the apply pending flag.\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179, in apply\n    self.parent_conn.send(text)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206, in send\n    self._send_bytes(_ForkingPickler.dumps(obj))\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421, in _send_bytes\n    self._send(buf)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384, in _send\n    n = write(self._handle, buf)\n"
+    },
+    {
+     "duration_ms": 460.78,
+     "phase": "settle",
+     "label": "",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "22",
+      "child/python/1815846": "unix_stream_read_generic [read] state=S",
+      "child/python/1815847": "unix_stream_read_generic [read] state=S",
+      "child/python/1815848": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n"
+    }
+   ],
+   "trend": {
+    "minutes": 0.49,
+    "cpu_pct_mean": 2.0,
+    "cpu_pct_first_quarter": 2.0,
+    "cpu_pct_last_quarter": 2.2,
+    "rss_mb_start": 373.2,
+    "rss_mb_end": 373.4,
+    "rss_mb_max": 373.4,
+    "rss_mb_per_min": 0.34
+   },
+   "custom": {},
+   "fault_dump": "*** HANG: main loop silent for > 30s; dumping all threads ***\nThread 0x00007fdb359fc6c0 (most recent call first):\n  File \"/usr/lib/python3.13/threading.py\", line 359 in wait\n  File \"/usr/lib/python3.13/queue.py\", line 202 in get\n  File \"/usr/lib/python3/dist-packages/apostrophe/preview_converter.py\", line 38 in __do_convert\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nCurrent thread 0x00007fdb371ff6c0 (most recent call first):\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 229 in _hang\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 138 in _watch\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nThread 0x00007fdbabf4b780 (most recent call first):\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384 in _send\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421 in _send_bytes\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206 in send\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179 in apply\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295 in on_parsed\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669 in <lambda>\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884 in main\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895 in <module>\n",
+   "wall_s": 34.1
+  },
+  {
+   "suite": "stress/jumps",
+   "doc": "private-prose-73k",
+   "doc_kb": 72,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 419,
+   "actions": {
+    "jump": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 1.321,
+      "p50": 1.274,
+      "p95": 1.715,
+      "p99": 2.241,
+      "max": 4.946
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 31.404,
+      "p50": 31.668,
+      "p95": 35.745,
+      "p99": 37.167,
+      "max": 37.454
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 5033.983,
+      "p50": 5032.454,
+      "p95": 9515.518,
+      "p99": 9914.135,
+      "max": 10004.281
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 2.082,
+      "p50": 1.477,
+      "p95": 6.477,
+      "p99": 7.532,
+      "max": 9.952
+     }
+    },
+    "arrow": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 1.148,
+      "p50": 1.047,
+      "p95": 1.458,
+      "p99": 3.644,
+      "max": 7.639
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 31.042,
+      "p50": 31.379,
+      "p95": 33.832,
+      "p99": 34.822,
+      "max": 53.967
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 3382.927,
+      "p50": 3382.078,
+      "p95": 6366.209,
+      "p99": 6630.697,
+      "max": 6676.898
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 1.66,
+      "p50": 1.463,
+      "p95": 3.758,
+      "p99": 5.052,
+      "max": 21.207
+     }
+    },
+    "scroll": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 0.152,
+      "p50": 0.147,
+      "p95": 0.186,
+      "p99": 0.242,
+      "max": 0.465
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 4.994,
+      "p50": 4.843,
+      "p95": 5.83,
+      "p99": 6.464,
+      "max": 36.262
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 0.78,
+      "p50": 0.578,
+      "p95": 1.32,
+      "p99": 5.339,
+      "max": 6.051
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 0.326,
+      "p50": 0.243,
+      "p95": 1.034,
+      "p99": 1.767,
+      "max": 4.236
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 2351,
+    "max_gap_ms": 32.2,
+    "gaps_over_50ms": 0,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 32.2,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.38,
+    "cpu_pct_mean": 110.6,
+    "cpu_pct_first_quarter": 147.9,
+    "cpu_pct_last_quarter": 14.5,
+    "rss_mb_start": 332.8,
+    "rss_mb_end": 410.6,
+    "rss_mb_max": 410.6,
+    "rss_mb_per_min": 185.91
+   },
+   "custom": {},
+   "wall_s": 27.2
+  },
+  {
+   "suite": "stress/jumps",
+   "doc": "private-tables-35k",
+   "doc_kb": 34,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 605,
+   "actions": {
+    "jump": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 1.423,
+      "p50": 1.292,
+      "p95": 2.232,
+      "p99": 2.913,
+      "max": 5.979
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 30.379,
+      "p50": 30.532,
+      "p95": 35.142,
+      "p99": 37.436,
+      "max": 45.545
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 650.887,
+      "p50": 520.023,
+      "p95": 1682.867,
+      "p99": 2048.64,
+      "max": 2148.624
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 3.682,
+      "p50": 3.887,
+      "p95": 6.96,
+      "p99": 9.454,
+      "max": 19.307
+     }
+    },
+    "arrow": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 1.088,
+      "p50": 1.053,
+      "p95": 1.405,
+      "p99": 2.68,
+      "max": 4.985
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 29.737,
+      "p50": 30.238,
+      "p95": 33.774,
+      "p99": 34.515,
+      "max": 35.724
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 481.486,
+      "p50": 310.146,
+      "p95": 1443.083,
+      "p99": 1707.043,
+      "max": 1774.281
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 1.737,
+      "p50": 1.576,
+      "p95": 3.917,
+      "p99": 4.887,
+      "max": 10.286
+     }
+    },
+    "scroll": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 0.149,
+      "p50": 0.146,
+      "p95": 0.191,
+      "p99": 0.248,
+      "max": 0.406
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 5.196,
+      "p50": 5.02,
+      "p95": 7.026,
+      "p99": 7.963,
+      "max": 9.568
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 0.767,
+      "p50": 0.584,
+      "p95": 1.515,
+      "p99": 4.848,
+      "max": 5.577
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 0.177,
+      "p50": 0.063,
+      "p95": 0.634,
+      "p99": 1.6,
+      "max": 3.618
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 2312,
+    "max_gap_ms": 10,
+    "gaps_over_50ms": 0,
+    "gaps_over_100ms": 0,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 10,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.38,
+    "cpu_pct_mean": 90.5,
+    "cpu_pct_first_quarter": 123.5,
+    "cpu_pct_last_quarter": 15.6,
+    "rss_mb_start": 340.5,
+    "rss_mb_end": 361.0,
+    "rss_mb_max": 361.1,
+    "rss_mb_per_min": 56.32
+   },
+   "custom": {},
+   "wall_s": 27.3
+  },
+  {
+   "suite": "stress/jumps",
+   "doc": "private-tables-140k",
+   "doc_kb": 138,
+   "ok": true,
+   "hang": false,
+   "timed_out": false,
+   "returncode": 0,
+   "error": null,
+   "startup_ms": 612,
+   "actions": {
+    "jump": {
+     "count": 300,
+     "sync_ms": {
+      "n": 300,
+      "mean": 2.061,
+      "p50": 1.094,
+      "p95": 5.921,
+      "p99": 7.116,
+      "max": 9.202
+     },
+     "cpu_ms": {
+      "n": 300,
+      "mean": 33.387,
+      "p50": 1.356,
+      "p95": 150.77,
+      "p99": 158.63,
+      "max": 189.475
+     },
+     "settle_ms": {
+      "n": 300,
+      "mean": 5216.503,
+      "p50": 5168.49,
+      "p95": 9766.974,
+      "p99": 10141.928,
+      "max": 10150.988
+     },
+     "late_ms": {
+      "n": 300,
+      "mean": 71.216,
+      "p50": 72.047,
+      "p95": 136.049,
+      "p99": 160.047,
+      "max": 210.796
+     }
+    },
+    "arrow": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 2.314,
+      "p50": 1.17,
+      "p95": 5.989,
+      "p99": 7.311,
+      "max": 34.665
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 33.872,
+      "p50": 1.356,
+      "p95": 143.378,
+      "p99": 149.687,
+      "max": 154.283
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 3602.658,
+      "p50": 3586.593,
+      "p95": 6525.909,
+      "p99": 6814.181,
+      "max": 6984.156
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 67.744,
+      "p50": 66.86,
+      "p95": 130.104,
+      "p99": 140.19,
+      "max": 148.812
+     }
+    },
+    "scroll": {
+     "count": 200,
+     "sync_ms": {
+      "n": 200,
+      "mean": 0.198,
+      "p50": 0.188,
+      "p95": 0.264,
+      "p99": 0.341,
+      "max": 0.961
+     },
+     "cpu_ms": {
+      "n": 200,
+      "mean": 8.739,
+      "p50": 8.519,
+      "p95": 10.876,
+      "p99": 12.704,
+      "max": 14.239
+     },
+     "settle_ms": {
+      "n": 200,
+      "mean": 1.336,
+      "p50": 0.597,
+      "p95": 7.21,
+      "p99": 9.303,
+      "max": 10.131
+     },
+     "late_ms": {
+      "n": 200,
+      "mean": 0.244,
+      "p50": 0.151,
+      "p95": 1.238,
+      "p99": 2.465,
+      "max": 3.56
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 1138,
+    "max_gap_ms": 133.1,
+    "gaps_over_50ms": 223,
+    "gaps_over_100ms": 4,
+    "gaps_over_250ms": 0,
+    "gaps_over_1s": 0
+   },
+   "max_stall_ms": 133.1,
+   "stalls": [],
+   "trend": {
+    "minutes": 0.39,
+    "cpu_pct_mean": 126.4,
+    "cpu_pct_first_quarter": 174.3,
+    "cpu_pct_last_quarter": 26.3,
+    "rss_mb_start": 345.7,
+    "rss_mb_end": 381.2,
+    "rss_mb_max": 381.3,
+    "rss_mb_per_min": 78.75
+   },
+   "custom": {},
+   "wall_s": 28.0
+  },
+  {
+   "suite": "paste/paste500k",
+   "doc": "mixed-35k",
+   "doc_kb": 37,
+   "ok": false,
+   "hang": true,
+   "timed_out": false,
+   "returncode": 3,
+   "error": "hang: main loop blocked",
+   "startup_ms": 616,
+   "actions": {
+    "paste": {
+     "count": 1,
+     "sync_ms": {
+      "n": 1,
+      "mean": 0.439,
+      "p50": 0.439,
+      "p95": 0.439,
+      "p99": 0.439,
+      "max": 0.439
+     },
+     "cpu_ms": {
+      "n": 1,
+      "mean": 140.753,
+      "p50": 140.753,
+      "p95": 140.753,
+      "p99": 140.753,
+      "max": 140.753
+     },
+     "settle_ms": {
+      "n": 1,
+      "mean": 1.703,
+      "p50": 1.703,
+      "p95": 1.703,
+      "p99": 1.703,
+      "max": 1.703
+     },
+     "done_ms": {
+      "n": 1,
+      "mean": 95.244,
+      "p50": 95.244,
+      "p95": 95.244,
+      "p99": 95.244,
+      "max": 95.244
+     }
+    },
+    "undo": {
+     "count": 1,
+     "sync_ms": {
+      "n": 1,
+      "mean": 146.223,
+      "p50": 146.223,
+      "p95": 146.223,
+      "p99": 146.223,
+      "max": 146.223
+     },
+     "cpu_ms": {
+      "n": 1,
+      "mean": 192.98,
+      "p50": 192.98,
+      "p95": 192.98,
+      "p99": 192.98,
+      "max": 192.98
+     },
+     "settle_ms": {
+      "n": 1,
+      "mean": 245.628,
+      "p50": 245.628,
+      "p95": 245.628,
+      "p99": 245.628,
+      "max": 245.628
+     }
+    },
+    "redo": {
+     "count": 1,
+     "sync_ms": {
+      "n": 1,
+      "mean": 19.161,
+      "p50": 19.161,
+      "p95": 19.161,
+      "p99": 19.161,
+      "max": 19.161
+     },
+     "cpu_ms": {
+      "n": 1,
+      "mean": 64.212,
+      "p50": 64.212,
+      "p95": 64.212,
+      "p99": 64.212,
+      "max": 64.212
+     },
+     "settle_ms": {
+      "n": 0
+     }
+    }
+   },
+   "heartbeat": {
+    "period_ms": 10,
+    "beats": 417,
+    "max_gap_ms": 30011.3,
+    "gaps_over_50ms": 5,
+    "gaps_over_100ms": 3,
+    "gaps_over_250ms": 2,
+    "gaps_over_1s": 1
+   },
+   "max_stall_ms": 30011.3,
+   "stalls": [
+    {
+     "duration_ms": 30011.3,
+     "phase": "scenario",
+     "label": "redo",
+     "hang": true,
+     "wchan": {
+      "main": "sock_alloc_send_pskb [write]",
+      "parked_threads": "7",
+      "child/python/1821698": "sock_alloc_send_pskb [write] state=S",
+      "child/python/1821709": "unix_stream_read_generic [read] state=S",
+      "child/python/1821710": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669, in <lambda>\n    func_fdtransform = lambda _, cond, *data: callback(channel, cond, *data)\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295, in on_parsed\n    self.apply()  # self.apply clears the apply pending flag.\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179, in apply\n    self.parent_conn.send(text)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206, in send\n    self._send_bytes(_ForkingPickler.dumps(obj))\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421, in _send_bytes\n    self._send(buf)\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384, in _send\n    n = write(self._handle, buf)\n"
+    },
+    {
+     "duration_ms": 526.86,
+     "phase": "scenario",
+     "label": "paste",
+     "hang": false,
+     "wchan": {
+      "main": "0 [running]",
+      "parked_threads": "22",
+      "child/python/1821698": "unix_stream_read_generic [read] state=S",
+      "child/python/1821709": "unix_stream_read_generic [read] state=S",
+      "child/python/1821710": "unix_stream_read_generic [read] state=S"
+     },
+     "top_stack": "  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895, in <module>\n    main()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884, in main\n    rc = agent.run()\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663, in run\n    rc = self.app.run(argv)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42, in run\n    return Gio.Application.run(self, *args, **kwargs)\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669, in <lambda>\n    func_fdtransform = lambda _, cond, *data: callback(channel, cond, *data)\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 299, in on_parsed\n    self.do_apply(*self.parent_conn.recv())\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 332, in do_apply\n    buffer.apply_tag(\n"
+    }
+   ],
+   "trend": {
+    "minutes": 0.53,
+    "cpu_pct_mean": 7.5,
+    "cpu_pct_first_quarter": 24.3,
+    "cpu_pct_last_quarter": 1.9,
+    "rss_mb_start": 358.0,
+    "rss_mb_end": 368.0,
+    "rss_mb_max": 368.5,
+    "rss_mb_per_min": 5.24
+   },
+   "custom": {
+    "undo_restored": true
+   },
+   "fault_dump": "*** HANG: main loop silent for > 30s; dumping all threads ***\nThread 0x00007febeebfc6c0 (most recent call first):\n  File \"/usr/lib/python3.13/threading.py\", line 359 in wait\n  File \"/usr/lib/python3.13/queue.py\", line 202 in get\n  File \"/usr/lib/python3/dist-packages/apostrophe/preview_converter.py\", line 38 in __do_convert\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nCurrent thread 0x00007febf03ff6c0 (most recent call first):\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 229 in _hang\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 138 in _watch\n  File \"/usr/lib/python3.13/threading.py\", line 994 in run\n  File \"/usr/lib/python3.13/threading.py\", line 1043 in _bootstrap_inner\n  File \"/usr/lib/python3.13/threading.py\", line 1014 in _bootstrap\n\nThread 0x00007fec6513b780 (most recent call first):\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 384 in _send\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 421 in _send_bytes\n  File \"/usr/lib/python3.13/multiprocessing/connection.py\", line 206 in send\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 179 in apply\n  File \"/usr/lib/python3/dist-packages/apostrophe/text_view_markup_handler.py\", line 295 in on_parsed\n  File \"/usr/lib/python3/dist-packages/gi/overrides/GLib.py\", line 669 in <lambda>\n  File \"/usr/lib/python3/dist-packages/gi/overrides/Gio.py\", line 42 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 663 in run\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 884 in main\n  File \"~/projects/enye-wt/tests/tests/harness/agent.py\", line 895 in <module>\n",
+   "wall_s": 36.2
+  }
+ ],
+ "load_at_end": [
+  10.9423828125,
+  10.3857421875,
+  10.3681640625
+ ]
+}
