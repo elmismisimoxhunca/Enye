@@ -1,4 +1,3 @@
-#
 # Miguel Ángel Nieto <correo@miguelangelnieto.net>, 2021.
 # Manuel Genovés <manuel.genoves@gmail.com>, 2022.
 # leo <daniel.mustieles@gmail.com>, 2022.
@@ -10,18 +9,19 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Enye\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 02:03-0300\n"
-"PO-Revision-Date: 2026-12-19 03:00-0300\n"
+"POT-Creation-Date: 2026-12-19 03:14-0300\n"
+"PO-Revision-Date: 2026-12-19 03:20-0300\n"
 "Last-Translator: Enye contributors\n"
 "Language-Team: es_ES\n"
 "Language: es_ES\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Gtranslator 48.0\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Gtranslator 48.0\n"
 
-#. Translators: Do NOT translate or transliterate this text: it is the application name, "Enye" in every language.
+#. Translators: Do NOT translate or transliterate this text: it is the
+#. application name, "Enye" in every language.
 #: data/enye.desktop.in.in:3
 msgid "@app-name@"
 msgstr ""
@@ -30,7 +30,8 @@ msgstr ""
 msgid "Markdown Editor"
 msgstr "Editor de Markdown"
 
-#. Translators: Search terms to find this application. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+#. Translators: Search terms to find this application. Do NOT translate or
+#. localize the semicolons! The list MUST also end with a semicolon!
 #: data/enye.desktop.in.in:6
 msgid "markdown;editor;text;write;writing;novel;enye;"
 msgstr "markdown;editor;texto;escribir;escritura;novela;enye;eñe;"
@@ -45,9 +46,9 @@ msgstr "Ventana nueva"
 
 #: data/enye.metainfo.xml.in:16
 msgid ""
-"Enye is a distraction-free Markdown editor for writers of long texts, such "
-"as novels, theses and documentation. It stays responsive while you type, "
-"even in very large documents."
+"Enye is a distraction-free Markdown editor for writers of long texts, such as"
+" novels, theses and documentation. It stays responsive while you type, even "
+"in very large documents."
 msgstr ""
 "Enye es un editor de Markdown sin distracciones para quienes escriben textos "
 "largos, como novelas, tesis o documentación. Responde al instante mientras "
@@ -277,15 +278,11 @@ msgstr "Si se importó la configuración de Apostrophe en el primer inicio"
 msgid ""
 "A distraction-free Markdown editor for long-form writing.\n"
 "\n"
-"Enye is a fork of Apostrophe, the Markdown editor by Manuel Genovés and "
-"contributors, which in turn grew out of UberWriter by Wolf Vollprecht. Thank "
-"you to everyone who built them."
+"Enye is a fork of Apostrophe, the Markdown editor by Manuel Genovés and contributors, which in turn grew out of UberWriter by Wolf Vollprecht. Thank you to everyone who built them."
 msgstr ""
 "Un editor de Markdown sin distracciones para textos largos.\n"
 "\n"
-"Enye es una bifurcación de Apostrophe, el editor de Markdown de Manuel "
-"Genovés y sus colaboradores, que a su vez nació de UberWriter, de Wolf "
-"Vollprecht. Gracias a todas las personas que los crearon."
+"Enye es una bifurcación de Apostrophe, el editor de Markdown de Manuel Genovés y sus colaboradores, que a su vez nació de UberWriter, de Wolf Vollprecht. Gracias a todas las personas que los crearon."
 
 #: data/ui/About.ui.in:17
 msgid "Enye contributors"
@@ -301,21 +298,14 @@ msgstr ""
 
 #: data/ui/AboutHemingway.ui:7
 msgid ""
-"The Hemingway Mode mimics the experience of writing on a typewriter, not "
-"allowing you to delete any text or doing any kind of editing. \n"
+"The Hemingway Mode mimics the experience of writing on a typewriter, not allowing you to delete any text or doing any kind of editing. \n"
 "\n"
-"Only being able to move forward may be frustrating, but can be an "
-"interesting exercise for improving your writing skills, gaining focus or "
-"facing the task on hand with a different mindset.\n"
+"Only being able to move forward may be frustrating, but can be an interesting exercise for improving your writing skills, gaining focus or facing the task on hand with a different mindset.\n"
 "  "
 msgstr ""
-"El modo Hemingway imita la experiencia de escritura en una máquina de "
-"escribir, no permitiéndole eliminar texto ni hacer cualquier otro tipo de "
-"edición.\n"
+"El modo Hemingway imita la experiencia de escritura en una máquina de escribir, no permitiéndole eliminar texto ni hacer cualquier otro tipo de edición.\n"
 "\n"
-"El hecho de poder moverse sólo hacia adelante tal vez sea frustrante, pero "
-"puede ser un ejercicio interesante para mejorar sus habilidades de "
-"escritura, ganar concentración o realizar la tarea con otra mentalidad.\n"
+"El hecho de poder moverse sólo hacia adelante tal vez sea frustrante, pero puede ser un ejercicio interesante para mejorar sus habilidades de escritura, ganar concentración o realizar la tarea con otra mentalidad.\n"
 "  "
 
 #: data/ui/AboutHemingway.ui:13
@@ -346,8 +336,8 @@ msgstr "Informar sobre la _incidencia"
 msgid "Formats"
 msgstr "Formatos"
 
-#: data/ui/Export.ui:67 enye/export_dialog.py:117 enye/export_dialog.py:323
-#: enye/export_dialog.py:327
+#: data/ui/Export.ui:67 enye/export_dialog.py:118 enye/export_dialog.py:334
+#: enye/export_dialog.py:338
 msgid "Export"
 msgstr "Exportar"
 
@@ -428,8 +418,11 @@ msgstr "Mostrar una viñeta tras otra en una presentación"
 msgid "Main Menu"
 msgstr "Menú principal"
 
+#. Save As to a new local file: it is only created by the
+#. atomic save.
 #: data/ui/HeaderbarNarrow.ui:51 data/ui/Headerbar.ui:10
-#: enye/main_window.py:894 enye/main_window.py:909
+#: enye/main_window.py:807 enye/main_window.py:1158 enye/main_window.py:1160
+#: enye/main_window.py:1176
 msgid "New File"
 msgstr "Nuevo archivo"
 
@@ -545,7 +538,7 @@ msgstr "Documentación de la variedad de Markdown"
 msgid "Desired level of security when rendering the preview"
 msgstr "Nivel de seguridad deseado al renderizar la vista previa"
 
-#: data/ui/PreviewLayoutSwitcher.ui:7 enye/preview_handler.py:214
+#: data/ui/PreviewLayoutSwitcher.ui:7 enye/preview_handler.py:386
 #: enye/preview_window.py:32
 msgid "Preview"
 msgstr "Vista previa"
@@ -570,7 +563,8 @@ msgstr "Coincidencia anterior"
 msgid "Next Match"
 msgstr "Coincidencia siguiente"
 
-#. Translators: This indicates case sensitivity, so it should be the first vowel of the language in lowercase and uppercase
+#. Translators: This indicates case sensitivity, so it should be the first
+#. vowel of the language in lowercase and uppercase
 #: data/ui/SearchBar.ui:55
 msgid "aA"
 msgstr "aA"
@@ -759,39 +753,26 @@ msgstr "Mostrar estadísticas"
 msgid "0 Words"
 msgstr "0 palabras"
 
-#: data/ui/TexliveWarning.ui:25 data/ui/TexliveWarning.ui:79
+#: data/ui/TexliveWarning.ui:25 data/ui/TexliveWarning.ui:80
 msgid "TexLive Required"
 msgstr "TexLive requerido"
 
-#: data/ui/TexliveWarning.ui:33
+# AI-assisted translation (Enye); please review.
+#: data/ui/TexliveWarning.ui:33 data/ui/TexliveWarning.ui:88
 msgid ""
-"Apostrophe needs the TeXLive extension\n"
-"in order to export PDF or LaTeX files.\n"
-"\n"
-"Install it from Apostrophe's page in Software\n"
-"or by running the following command in a terminal:"
-msgstr ""
-"Apostrophe necesita la extensión TeXLive\n"
-"para poder exportar a un archivo PDF o LaTeX.\n"
-"\n"
-"Instálela desde la página de Apostrophe en la aplicación Software\n"
-"o ejecutando este comando en una terminal:"
-
-#: data/ui/TexliveWarning.ui:53
-msgid "Copy to Clipboard"
-msgstr "Copiar al portapapeles"
-
-#: data/ui/TexliveWarning.ui:87
-msgid ""
-"Apostrophe needs TeXLive\n"
+"Enye needs TeXLive\n"
 "in order to export PDF or LaTeX files.\n"
 "\n"
 "Install it from your distribution repositories."
 msgstr ""
-"Apostrophe necesita TeXLive\n"
+"Enye necesita TeXLive\n"
 "para poder exportar a un archivo PDF o LaTeX.\n"
 "\n"
 "Instálelo desde los repositorios de su distribución."
+
+#: data/ui/TexliveWarning.ui:53
+msgid "Copy to Clipboard"
+msgstr "Copiar al portapapeles"
 
 #: data/ui/ThemeSwitcher.ui:17
 msgid "Use System Colors"
@@ -885,12 +866,10 @@ msgstr "Este archivo podría no ser seguro"
 #: data/ui/Window.ui:65
 msgid ""
 "Previewing files from untrusted sources can be dangerous.\n"
-"If you're unsure about the contents of this file, open it in the Restricted "
-"Preview where javascript and HTML are disabled."
+"If you're unsure about the contents of this file, open it in the Restricted Preview where javascript and HTML are disabled."
 msgstr ""
 "Previsualizar archivos de fuentes no confiables puede ser peligroso.\n"
-"Si no está seguro del contenido de este archivo, ábralo en la vista "
-"restringida, donde JavaScript y HTML están deshabilitados."
+"Si no está seguro del contenido de este archivo, ábralo en la vista restringida, donde JavaScript y HTML están deshabilitados."
 
 #: data/ui/Window.ui:75
 msgid "Load Preview"
@@ -919,23 +898,23 @@ msgstr "Otro programa ha modificado el archivo"
 msgid "_Discard Changes and Reload"
 msgstr "_Descartar cambios y volver a cargar"
 
-#: enye/application.py:324
+#: enye/application.py:334
 msgid "Apostrophe (upstream project)"
 msgstr "Apostrophe (proyecto original)"
 
-#: enye/application.py:327
+#: enye/application.py:337
 msgid "Apostrophe by"
 msgstr "Apostrophe, por"
 
-#: enye/application.py:329
+#: enye/application.py:339
 msgid "The Apostrophe contributors"
 msgstr "Los colaboradores de Apostrophe"
 
-#: enye/application.py:332
+#: enye/application.py:342
 msgid "UberWriter by"
 msgstr "UberWriter, por"
 
-#: enye/application.py:335
+#: enye/application.py:345
 msgid "Based on"
 msgstr "Basado en"
 
@@ -947,26 +926,26 @@ msgstr "Ocultar barra de herramientas"
 msgid "Show Toolbar"
 msgstr "Mostrar barra de herramientas"
 
-#: enye/export_dialog.py:120 enye/export_dialog.py:328
+#: enye/export_dialog.py:121 enye/export_dialog.py:339
 #, python-format
 msgid "Export to %s"
 msgstr "Exportar a %s"
 
-#: enye/export_dialog.py:122 enye/export_dialog.py:324
-#: enye/export_dialog.py:329 enye/main_window.py:447 enye/main_window.py:533
-#: enye/main_window.py:656
+#: enye/export_dialog.py:123 enye/export_dialog.py:335
+#: enye/export_dialog.py:340 enye/main_window.py:491 enye/main_window.py:633
+#: enye/main_window.py:954
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: enye/export_dialog.py:151
+#: enye/export_dialog.py:141
 msgid "Enye experienced an error while trying to export:"
 msgstr "Ocurrió un error en Enye al intentar exportar:"
 
-#: enye/export_dialog.py:230
+#: enye/export_dialog.py:232
 msgid "Export to {}"
 msgstr "Exportar {}"
 
-#: enye/export_dialog.py:317
+#: enye/export_dialog.py:305
 #, python-brace-format
 msgid ""
 "An error happened while trying to export:\n"
@@ -977,15 +956,15 @@ msgstr ""
 "\n"
 "{err_msg}"
 
-#: enye/export_dialog.py:324
+#: enye/export_dialog.py:335
 msgid "Select folder"
 msgstr "Seleccionar carpeta"
 
-#: enye/helpers.py:83
+#: enye/helpers.py:82
 msgid "Error"
 msgstr "Error"
 
-#: enye/helpers.py:84
+#: enye/helpers.py:83
 msgid "Close"
 msgstr "Cerrar"
 
@@ -993,68 +972,85 @@ msgstr "Cerrar"
 msgid "Unsaved documents"
 msgstr "Documentos no guardados"
 
-#: enye/inline_preview.py:303
+#: enye/inline_preview.py:334
 msgid "LaTeX not found"
 msgstr "No se encontró LaTeX"
 
-#: enye/inline_preview.py:305
+#: enye/inline_preview.py:336
 msgid "Formula looks incorrect:"
 msgstr "La fórmula parece incorrecta:"
 
-#: enye/inline_preview.py:373
+#: enye/inline_preview.py:400
 msgid "No matching footnote found"
 msgstr "No se encontró la nota al pie correspondiente"
 
-#: enye/inline_preview.py:406
+#: enye/inline_preview.py:429
 msgid "noun"
 msgstr "nombre"
 
-#: enye/inline_preview.py:408
+#: enye/inline_preview.py:431
 msgid "verb"
 msgstr "verbo"
 
-#: enye/inline_preview.py:410
+#: enye/inline_preview.py:433
 msgid "adjective"
 msgstr "adjetivo"
 
-#: enye/inline_preview.py:412
+#: enye/inline_preview.py:435
 msgid "adverb"
 msgstr "adverbio"
 
 #. Hemingway Toast
-#: enye/main_window.py:161
+#: enye/main_window.py:180
 msgid "Text can't be deleted while on Hemingway mode"
 msgstr "No se puede eliminar el texto estando el modo Hemingway"
 
-#: enye/main_window.py:164
+#: enye/main_window.py:183
 msgid "Tell me more"
 msgstr "Saber más"
 
-#: enye/main_window.py:443
+#: enye/main_window.py:487
 msgid "Save your File"
 msgstr "Guardar el archivo"
 
-#: enye/main_window.py:446 enye/main_window.py:658
+#: enye/main_window.py:490 enye/main_window.py:956
 msgid "Save"
 msgstr "Guardar"
 
-#: enye/main_window.py:522
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:519
+msgid "Unknown error"
+msgstr "Error desconocido"
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:537
+#, python-brace-format
+msgid ""
+"“{name}” could not be saved. The file on disk was not changed, and your text is still here and in Enye’s recovery copy.\n"
+"\n"
+"{error}"
+msgstr ""
+"No se pudo guardar «{name}». El archivo en disco no se modificó y su texto sigue aquí y en la copia de recuperación de Enye.\n"
+"\n"
+"{error}"
+
+#: enye/main_window.py:622
 msgid "Markdown Files"
 msgstr "Archivo de Markdown"
 
-#: enye/main_window.py:526
+#: enye/main_window.py:626
 msgid "Plain Text Files"
 msgstr "Archivo de texto plano"
 
-#: enye/main_window.py:529
+#: enye/main_window.py:629
 msgid "Open a .md file"
 msgstr "Abrir un archivo .md"
 
-#: enye/main_window.py:532
+#: enye/main_window.py:632
 msgid "Open"
 msgstr "Abrir"
 
-#: enye/main_window.py:610
+#: enye/main_window.py:717
 #, python-brace-format
 msgid ""
 "Failed to detect encoding for file:\n"
@@ -1069,11 +1065,66 @@ msgstr ""
 "El error fue:\n"
 "{err_msg}"
 
-#: enye/main_window.py:650
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:759
+#, python-brace-format
+msgid "Recovery copy could not be written: {error}"
+msgstr "No se pudo escribir la copia de recuperación: {error}"
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:779
+msgid "The recovery copy could not be read"
+msgstr "No se pudo leer la copia de recuperación"
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:812
+msgid "Recover unsaved changes?"
+msgstr "¿Recuperar los cambios sin guardar?"
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:813
+#, python-format
+msgid ""
+"Enye closed before “%s” was saved. A recovery copy from %s is available."
+msgstr ""
+"Enye se cerró antes de que se guardara «%s». Hay una copia de recuperación "
+"del %s."
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:815
+msgid "_Discard"
+msgstr "_Descartar"
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:816
+msgid "Keep for _Later"
+msgstr "Conservar para _después"
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:818
+msgid "Open _Both"
+msgstr "Abrir _ambos"
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:819
+msgid "_Recover"
+msgstr "_Recuperar"
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:850
+msgid "Show Differences"
+msgstr "Mostrar las diferencias"
+
+# AI-assisted translation (Enye); please review.
+#: enye/main_window.py:851
+msgid "Show Text"
+msgstr "Mostrar el texto"
+
+#: enye/main_window.py:948
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: enye/main_window.py:651
+#: enye/main_window.py:949
 #, python-format
 msgid ""
 "“%s” contains unsaved changes. If you don’t save, all your changes will be "
@@ -1082,21 +1133,37 @@ msgstr ""
 "«%s» contiene cambios no guardados. Si no se guarda todos los cambios se "
 "perderán permanentemente."
 
-#: enye/main_window.py:657
+#: enye/main_window.py:955
 msgid "Discard"
 msgstr "Descartar"
 
-#: enye/preferences_dialog.py:97
+#: enye/preferences_dialog.py:96
 msgid "Always Ask"
 msgstr "Preguntar siempre"
 
-#: enye/preferences_dialog.py:101
+#: enye/preferences_dialog.py:100
 msgid "Always Use Restricted Preview"
 msgstr "Usar siempre la vista restringida"
 
-#: enye/preferences_dialog.py:105
+#: enye/preferences_dialog.py:104
 msgid "Always Use Unrestricted Preview"
 msgstr "Usar siempre la vista no restringida"
+
+# AI-assisted translation (Enye); please review.
+#: enye/preview_handler.py:346
+msgid "Retry"
+msgstr "Reintentar"
+
+# AI-assisted translation (Enye); please review.
+#: enye/preview_handler.py:351
+msgid "The Preview Is Not Responding"
+msgstr "La vista previa no responde"
+
+# AI-assisted translation (Enye); please review.
+#: enye/preview_handler.py:352
+msgid "The preview took too long to render. Your text is not affected."
+msgstr ""
+"La vista previa tardó demasiado en generarse. Su texto no se ve afectado."
 
 #: enye/preview_layout_switcher.py:41
 msgid "Full-Width"
@@ -1114,51 +1181,51 @@ msgstr "Altura partida"
 msgid "Windowed"
 msgstr "Ventana"
 
-#: enye/stats_handler.py:122
+#: enye/stats_handler.py:271
 msgid "{:n} of {:n} Characters"
 msgstr "{:n} de {:n} caracteres"
 
-#: enye/stats_handler.py:124
+#: enye/stats_handler.py:273
 msgid "{:n} Character"
 msgid_plural "{:n} Characters"
 msgstr[0] "{:n} Carácter"
 msgstr[1] "{:n} Carácteres"
 
-#: enye/stats_handler.py:127
+#: enye/stats_handler.py:276
 msgid "{:n} of {:n} Words"
 msgstr "{:n} de {:n} palabras"
 
-#: enye/stats_handler.py:129
+#: enye/stats_handler.py:278
 msgid "{:n} Word"
 msgid_plural "{:n} Words"
 msgstr[0] "{:n} Palabra"
 msgstr[1] "{:n} Palabras"
 
-#: enye/stats_handler.py:132
+#: enye/stats_handler.py:281
 msgid "{:n} of {:n} Sentences"
 msgstr "{:n} de {:n} frases"
 
-#: enye/stats_handler.py:134
+#: enye/stats_handler.py:283
 msgid "{:n} Sentence"
 msgid_plural "{:n} Sentences"
 msgstr[0] "{:n} Frase"
 msgstr[1] "{:n} Frases"
 
-#: enye/stats_handler.py:137
+#: enye/stats_handler.py:286
 msgid "{:n} of {:n} Paragraphs"
 msgstr "{:n} de {:n} párrafos"
 
-#: enye/stats_handler.py:139
+#: enye/stats_handler.py:288
 msgid "{:n} Paragraph"
 msgid_plural "{:n} Paragraphs"
 msgstr[0] "{:n} Párrafo"
 msgstr[1] "{:n} Párrafos"
 
-#: enye/stats_handler.py:142
+#: enye/stats_handler.py:291
 msgid "{:d}:{:02d}:{:02d} of {:d}:{:02d}:{:02d} Read Time"
 msgstr "{:d}:{:02d}:{:02d} de {:d}:{:02d}:{:02d} tiempo de lectura"
 
-#: enye/stats_handler.py:144
+#: enye/stats_handler.py:293
 msgid "{:d}:{:02d}:{:02d} Read Time"
 msgstr "{:d}:{:02d}:{:02d} Tiempo de lectura"
 
@@ -1219,6 +1286,19 @@ msgstr ""
 msgid "web page"
 msgstr "sitio web"
 
+#~ msgid ""
+#~ "Apostrophe needs the TeXLive extension\n"
+#~ "in order to export PDF or LaTeX files.\n"
+#~ "\n"
+#~ "Install it from Apostrophe's page in Software\n"
+#~ "or by running the following command in a terminal:"
+#~ msgstr ""
+#~ "Apostrophe necesita la extensión TeXLive\n"
+#~ "para poder exportar a un archivo PDF o LaTeX.\n"
+#~ "\n"
+#~ "Instálela desde la página de Apostrophe en la aplicación Software\n"
+#~ "o ejecutando este comando en una terminal:"
+
 #~ msgid "Apostrophe"
 #~ msgstr "Apostrophe"
 
@@ -1234,8 +1314,7 @@ msgstr "sitio web"
 #~ msgid "Manuel Genovés"
 #~ msgstr "Manuel Genovés"
 
-#~ msgid ""
-#~ "Focus on your writing with a clean, distraction-free markdown editor."
+#~ msgid "Focus on your writing with a clean, distraction-free markdown editor."
 #~ msgstr ""
 #~ "Enfóquese en su escritura con un editor de Markdown claro y libre de "
 #~ "distracciones."
@@ -1250,8 +1329,8 @@ msgstr "sitio web"
 #~ msgstr "Tema oscuro, claro y sepia"
 
 #~ msgid ""
-#~ "Everything you expect from a text editor, such as spellchecking or "
-#~ "document statistics"
+#~ "Everything you expect from a text editor, such as spellchecking or document "
+#~ "statistics"
 #~ msgstr ""
 #~ "Todo lo que espera de un editor de texto, como corrector ortográfico o "
 #~ "estadísticas del documento"
@@ -1431,8 +1510,7 @@ msgstr "sitio web"
 #~ msgstr "Seleccionar todo el texto"
 
 #~ msgid ""
-#~ "Apostrophe closed unexpectedly. This file has been recovered from an "
-#~ "autosave"
+#~ "Apostrophe closed unexpectedly. This file has been recovered from an autosave"
 #~ msgstr ""
 #~ "Apostrophe se cerró inesperadamente. Este archivo se recuperó desde un "
 #~ "guardado automático"
@@ -1555,13 +1633,13 @@ msgstr "sitio web"
 
 #~ msgid ""
 #~ "Apostrophe is a GTK based distraction free Markdown editor, originally "
-#~ "created by Wolf Vollprecht and maintained by Manuel Genovés. It uses "
-#~ "pandoc as backend for markdown parsing and offers a very clean and sleek "
-#~ "user interface."
+#~ "created by Wolf Vollprecht and maintained by Manuel Genovés. It uses pandoc "
+#~ "as backend for markdown parsing and offers a very clean and sleek user "
+#~ "interface."
 #~ msgstr ""
-#~ "Apostrophe es un editor Markdown libre de distracciones, originalmente "
-#~ "creado por Wolf Vollprech y mantenido por Manuel Genovés. Usa pandoc como "
-#~ "backend para markdown parsing y ofrece una interfaz muy limpia y pulcra."
+#~ "Apostrophe es un editor Markdown libre de distracciones, originalmente creado"
+#~ " por Wolf Vollprech y mantenido por Manuel Genovés. Usa pandoc como backend "
+#~ "para markdown parsing y ofrece una interfaz muy limpia y pulcra."
 
 #~ msgid "You can install the recommended TexLive extension with the command:"
 #~ msgstr "Puede instalar la extensión recomendada TextLive con el comando:"

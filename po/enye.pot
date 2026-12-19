@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: enye\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 02:03-0300\n"
+"POT-Creation-Date: 2026-12-19 03:14-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -315,8 +315,8 @@ msgstr ""
 msgid "Formats"
 msgstr ""
 
-#: data/ui/Export.ui:67 enye/export_dialog.py:117 enye/export_dialog.py:323
-#: enye/export_dialog.py:327
+#: data/ui/Export.ui:67 enye/export_dialog.py:118 enye/export_dialog.py:334
+#: enye/export_dialog.py:338
 msgid "Export"
 msgstr ""
 
@@ -395,8 +395,11 @@ msgstr ""
 msgid "Main Menu"
 msgstr ""
 
+#. Save As to a new local file: it is only created by the
+#. atomic save.
 #: data/ui/HeaderbarNarrow.ui:51 data/ui/Headerbar.ui:10
-#: enye/main_window.py:894 enye/main_window.py:909
+#: enye/main_window.py:807 enye/main_window.py:1158 enye/main_window.py:1160
+#: enye/main_window.py:1176
 msgid "New File"
 msgstr ""
 
@@ -509,7 +512,7 @@ msgstr ""
 msgid "Desired level of security when rendering the preview"
 msgstr ""
 
-#: data/ui/PreviewLayoutSwitcher.ui:7 enye/preview_handler.py:214
+#: data/ui/PreviewLayoutSwitcher.ui:7 enye/preview_handler.py:386
 #: enye/preview_window.py:32
 msgid "Preview"
 msgstr ""
@@ -723,29 +726,20 @@ msgstr ""
 msgid "0 Words"
 msgstr ""
 
-#: data/ui/TexliveWarning.ui:25 data/ui/TexliveWarning.ui:79
+#: data/ui/TexliveWarning.ui:25 data/ui/TexliveWarning.ui:80
 msgid "TexLive Required"
 msgstr ""
 
-#: data/ui/TexliveWarning.ui:33
+#: data/ui/TexliveWarning.ui:33 data/ui/TexliveWarning.ui:88
 msgid ""
-"Apostrophe needs the TeXLive extension\n"
+"Enye needs TeXLive\n"
 "in order to export PDF or LaTeX files.\n"
 "\n"
-"Install it from Apostrophe's page in Software\n"
-"or by running the following command in a terminal:"
+"Install it from your distribution repositories."
 msgstr ""
 
 #: data/ui/TexliveWarning.ui:53
 msgid "Copy to Clipboard"
-msgstr ""
-
-#: data/ui/TexliveWarning.ui:87
-msgid ""
-"Apostrophe needs TeXLive\n"
-"in order to export PDF or LaTeX files.\n"
-"\n"
-"Install it from your distribution repositories."
 msgstr ""
 
 #: data/ui/ThemeSwitcher.ui:17
@@ -869,23 +863,23 @@ msgstr ""
 msgid "_Discard Changes and Reload"
 msgstr ""
 
-#: enye/application.py:324
+#: enye/application.py:334
 msgid "Apostrophe (upstream project)"
 msgstr ""
 
-#: enye/application.py:327
+#: enye/application.py:337
 msgid "Apostrophe by"
 msgstr ""
 
-#: enye/application.py:329
+#: enye/application.py:339
 msgid "The Apostrophe contributors"
 msgstr ""
 
-#: enye/application.py:332
+#: enye/application.py:342
 msgid "UberWriter by"
 msgstr ""
 
-#: enye/application.py:335
+#: enye/application.py:345
 msgid "Based on"
 msgstr ""
 
@@ -897,26 +891,26 @@ msgstr ""
 msgid "Show Toolbar"
 msgstr ""
 
-#: enye/export_dialog.py:120 enye/export_dialog.py:328
+#: enye/export_dialog.py:121 enye/export_dialog.py:339
 #, python-format
 msgid "Export to %s"
 msgstr ""
 
-#: enye/export_dialog.py:122 enye/export_dialog.py:324
-#: enye/export_dialog.py:329 enye/main_window.py:447 enye/main_window.py:533
-#: enye/main_window.py:656
+#: enye/export_dialog.py:123 enye/export_dialog.py:335
+#: enye/export_dialog.py:340 enye/main_window.py:491 enye/main_window.py:633
+#: enye/main_window.py:954
 msgid "Cancel"
 msgstr ""
 
-#: enye/export_dialog.py:151
+#: enye/export_dialog.py:141
 msgid "Enye experienced an error while trying to export:"
 msgstr ""
 
-#: enye/export_dialog.py:230
+#: enye/export_dialog.py:232
 msgid "Export to {}"
 msgstr ""
 
-#: enye/export_dialog.py:317
+#: enye/export_dialog.py:305
 #, python-brace-format
 msgid ""
 "An error happened while trying to export:\n"
@@ -924,15 +918,15 @@ msgid ""
 "{err_msg}"
 msgstr ""
 
-#: enye/export_dialog.py:324
+#: enye/export_dialog.py:335
 msgid "Select folder"
 msgstr ""
 
-#: enye/helpers.py:83
+#: enye/helpers.py:82
 msgid "Error"
 msgstr ""
 
-#: enye/helpers.py:84
+#: enye/helpers.py:83
 msgid "Close"
 msgstr ""
 
@@ -940,68 +934,81 @@ msgstr ""
 msgid "Unsaved documents"
 msgstr ""
 
-#: enye/inline_preview.py:303
+#: enye/inline_preview.py:334
 msgid "LaTeX not found"
 msgstr ""
 
-#: enye/inline_preview.py:305
+#: enye/inline_preview.py:336
 msgid "Formula looks incorrect:"
 msgstr ""
 
-#: enye/inline_preview.py:373
+#: enye/inline_preview.py:400
 msgid "No matching footnote found"
 msgstr ""
 
-#: enye/inline_preview.py:406
+#: enye/inline_preview.py:429
 msgid "noun"
 msgstr ""
 
-#: enye/inline_preview.py:408
+#: enye/inline_preview.py:431
 msgid "verb"
 msgstr ""
 
-#: enye/inline_preview.py:410
+#: enye/inline_preview.py:433
 msgid "adjective"
 msgstr ""
 
-#: enye/inline_preview.py:412
+#: enye/inline_preview.py:435
 msgid "adverb"
 msgstr ""
 
 #. Hemingway Toast
-#: enye/main_window.py:161
+#: enye/main_window.py:180
 msgid "Text can't be deleted while on Hemingway mode"
 msgstr ""
 
-#: enye/main_window.py:164
+#: enye/main_window.py:183
 msgid "Tell me more"
 msgstr ""
 
-#: enye/main_window.py:443
+#: enye/main_window.py:487
 msgid "Save your File"
 msgstr ""
 
-#: enye/main_window.py:446 enye/main_window.py:658
+#: enye/main_window.py:490 enye/main_window.py:956
 msgid "Save"
 msgstr ""
 
-#: enye/main_window.py:522
+#: enye/main_window.py:519
+msgid "Unknown error"
+msgstr ""
+
+#: enye/main_window.py:537
+#, python-brace-format
+msgid ""
+"“{name}” could not be saved. The file on disk was not changed, and your text "
+"is still here and in Enye’s recovery copy.\n"
+"\n"
+"{error}"
+msgstr ""
+
+#: enye/main_window.py:622
 msgid "Markdown Files"
 msgstr ""
 
-#: enye/main_window.py:526
+#: enye/main_window.py:626
 msgid "Plain Text Files"
 msgstr ""
 
-#: enye/main_window.py:529
+#: enye/main_window.py:629
 msgid "Open a .md file"
 msgstr ""
 
-#: enye/main_window.py:532
+#: enye/main_window.py:632
 msgid "Open"
 msgstr ""
 
-#: enye/main_window.py:610
+#: enye/main_window.py:717
 #, python-brace-format
 msgid ""
 "Failed to detect encoding for file:\n"
@@ -1011,31 +1018,86 @@ msgid ""
 "{err_msg}"
 msgstr ""
 
-#: enye/main_window.py:650
+#: enye/main_window.py:759
+#, python-brace-format
+msgid "Recovery copy could not be written: {error}"
+msgstr ""
+
+#: enye/main_window.py:779
+msgid "The recovery copy could not be read"
+msgstr ""
+
+#: enye/main_window.py:812
+msgid "Recover unsaved changes?"
+msgstr ""
+
+#: enye/main_window.py:813
+#, python-format
+msgid ""
+"Enye closed before “%s” was saved. A recovery copy from %s is available."
+msgstr ""
+
+#: enye/main_window.py:815
+msgid "_Discard"
+msgstr ""
+
+#: enye/main_window.py:816
+msgid "Keep for _Later"
+msgstr ""
+
+#: enye/main_window.py:818
+msgid "Open _Both"
+msgstr ""
+
+#: enye/main_window.py:819
+msgid "_Recover"
+msgstr ""
+
+#: enye/main_window.py:850
+msgid "Show Differences"
+msgstr ""
+
+#: enye/main_window.py:851
+msgid "Show Text"
+msgstr ""
+
+#: enye/main_window.py:948
 msgid "Save Changes?"
 msgstr ""
 
-#: enye/main_window.py:651
+#: enye/main_window.py:949
 #, python-format
 msgid ""
 "“%s” contains unsaved changes. If you don’t save, all your changes will be "
 "permanently lost."
 msgstr ""
 
-#: enye/main_window.py:657
+#: enye/main_window.py:955
 msgid "Discard"
 msgstr ""
 
-#: enye/preferences_dialog.py:97
+#: enye/preferences_dialog.py:96
 msgid "Always Ask"
 msgstr ""
 
-#: enye/preferences_dialog.py:101
+#: enye/preferences_dialog.py:100
 msgid "Always Use Restricted Preview"
 msgstr ""
 
-#: enye/preferences_dialog.py:105
+#: enye/preferences_dialog.py:104
 msgid "Always Use Unrestricted Preview"
+msgstr ""
+
+#: enye/preview_handler.py:346
+msgid "Retry"
+msgstr ""
+
+#: enye/preview_handler.py:351
+msgid "The Preview Is Not Responding"
+msgstr ""
+
+#: enye/preview_handler.py:352
+msgid "The preview took too long to render. Your text is not affected."
 msgstr ""
 
 #: enye/preview_layout_switcher.py:41
@@ -1054,51 +1116,51 @@ msgstr ""
 msgid "Windowed"
 msgstr ""
 
-#: enye/stats_handler.py:122
+#: enye/stats_handler.py:271
 msgid "{:n} of {:n} Characters"
 msgstr ""
 
-#: enye/stats_handler.py:124
+#: enye/stats_handler.py:273
 msgid "{:n} Character"
 msgid_plural "{:n} Characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: enye/stats_handler.py:127
+#: enye/stats_handler.py:276
 msgid "{:n} of {:n} Words"
 msgstr ""
 
-#: enye/stats_handler.py:129
+#: enye/stats_handler.py:278
 msgid "{:n} Word"
 msgid_plural "{:n} Words"
 msgstr[0] ""
 msgstr[1] ""
 
-#: enye/stats_handler.py:132
+#: enye/stats_handler.py:281
 msgid "{:n} of {:n} Sentences"
 msgstr ""
 
-#: enye/stats_handler.py:134
+#: enye/stats_handler.py:283
 msgid "{:n} Sentence"
 msgid_plural "{:n} Sentences"
 msgstr[0] ""
 msgstr[1] ""
 
-#: enye/stats_handler.py:137
+#: enye/stats_handler.py:286
 msgid "{:n} of {:n} Paragraphs"
 msgstr ""
 
-#: enye/stats_handler.py:139
+#: enye/stats_handler.py:288
 msgid "{:n} Paragraph"
 msgid_plural "{:n} Paragraphs"
 msgstr[0] ""
 msgstr[1] ""
 
-#: enye/stats_handler.py:142
+#: enye/stats_handler.py:291
 msgid "{:d}:{:02d}:{:02d} of {:d}:{:02d}:{:02d} Read Time"
 msgstr ""
 
-#: enye/stats_handler.py:144
+#: enye/stats_handler.py:293
 msgid "{:d}:{:02d}:{:02d} Read Time"
 msgstr ""
 
