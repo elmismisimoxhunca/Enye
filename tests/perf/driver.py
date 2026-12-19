@@ -286,6 +286,7 @@ def apply_variants(win, view, variants):
             ctx.run_dispose()
         elif v == "no_scroll":
             view.smooth_scroll_to = lambda *a: None
+            view._scroll_after_frame = lambda: setattr(view, "_scroll_idle_id", None)
         elif v == "no_spell":
             view.spell.stop()
         elif v == "no_blink":
