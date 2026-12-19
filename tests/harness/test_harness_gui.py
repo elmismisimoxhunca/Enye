@@ -59,3 +59,16 @@ def test_hard_timeout_kills_only_our_processes(editor, corpus):
     assert res.timed_out and not res.ok
     assert "agent.py" in res.stderr                  # stack dump on timeout
     _assert_all_dead(res)
+
+
+def test_events_park_and_kill(editor, corpus):
+    import signal
+    r = editor.start(st.emit_and_park, corpus["mixed-35k"])
+    try:
+        ev = r.read_until(lambda e: e.get("event") == "typed", timeout=120)
+        assert ev["tail"] == "xyz" and ev["pid"] == r.pid
+        r.send(signal.SIGKILL)
+        assert r.wait_exit(10) == -signal.SIGKILL
+    finally:
+        r.kill_all()
+    _assert_all_dead(r.finish())

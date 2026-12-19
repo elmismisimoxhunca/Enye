@@ -1,12 +1,58 @@
-include: 'https://gitlab.gnome.org/GNOME/citemplates/raw/master/flatpak/flatpak_ci_initiative.yml'
+# Enye CI: the test suite is the quality gate for every contribution.
+# Runs headless (private Xvfb + D-Bus started by the harness) in Debian 13.
+# Local equivalent: scripts/run-tests [quick|full|long]
 
-flatpak:
-    image: 'quay.io/gnome_infrastructure/gnome-runtime-images:gnome-master'
-    variables:
-        MANIFEST_PATH: "build-aux/flatpak/org.gnome.gitlab.somas.Apostrophe.json"
-        MESON_ARGS: "-Dprofile=Devel"
-        FLATPAK_MODULE: "apostrophe"
-        APP_ID: "org.gnome.gitlab.somas.Apostrophe"
-        RUNTIME_REPO: "https://nightly.gnome.org/gnome-nightly.flatpakrepo"
-        BUNDLE: "apostrophe-dev.flatpak"
-    extends: .flatpak
+stages:
+  - quick
+  - full
+  - long
+
+variables:
+  DEBIAN_FRONTEND: noninteractive
+  # Shared runners are slow and noisy: perf limits are reported, not
+  # enforced. Stalls, hangs, deadlocks and hygiene are always enforced.
+  ENYE_PERF_MODE: report
+  ENYE_TEST_CACHE: "$CI_PROJECT_DIR/.cache/enye-tests"
+
+.debian13:
+  image: debian:trixie
+  before_script:
+    - apt-get update -qq
+    - >
+      apt-get install -y -qq --no-install-recommends
+      git meson ninja-build gettext desktop-file-utils appstream
+      libglib2.0-bin libgio-2.0-dev-bin libgtk-4-bin blueprint-compiler
+      python3 python3-gi python3-gi-cairo python3-cairo python3-regex
+      python3-pypandoc python3-chardet python3-pytest pylint
+      gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gtksource-5 gir1.2-webkit-6.0
+      gir1.2-spelling-1 pandoc xvfb xauth dbus dbus-daemon
+      fonts-dejavu-core hunspell-en-us
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - build/test-results/
+
+quick:
+  extends: .debian13
+  stage: quick
+  script:
+    - scripts/run-tests quick
+
+full:
+  extends: .debian13
+  stage: full
+  timeout: 1h
+  script:
+    - scripts/run-tests full --report
+
+long:
+  extends: .debian13
+  stage: long
+  timeout: 2h
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - when: manual
+      allow_failure: true
+  script:
+    - scripts/run-tests long --report

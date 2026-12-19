@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 from . import procfs
+from .environment import make_profile
 from .stats import slope
 
 AGENT = Path(__file__).resolve().parent / "agent.py"
@@ -158,6 +159,49 @@ class Running:
             if self.proc.poll() is not None:
                 return
 
+    @property
+    def events_path(self):
+        return Path(self.spec["events"])
+
+    def events(self):
+        """Events emitted so far by the scenario with ``s.emit(...)``."""
+        try:
+            lines = self.events_path.read_text().splitlines()
+        except OSError:
+            return []
+        out = []
+        for line in lines:
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                pass        # partially written last line
+        return out
+
+    def read_until(self, predicate, timeout=30):
+        """Wait for an event matching *predicate*; raise AssertionError on
+        timeout, on a scenario error or if the editor exits first."""
+        end = time.monotonic() + timeout
+        seen = 0
+        while time.monotonic() < end:
+            evs = self.events()
+            for ev in evs[seen:]:
+                if predicate(ev):
+                    return ev
+            seen = len(evs)
+            if self.out.exists():
+                data = json.loads(self.out.read_text())
+                if data.get("error"):
+                    raise AssertionError("scenario error:\n" + data["error"])
+            if self.proc.poll() is not None:
+                evs = self.events()
+                for ev in evs[seen:]:
+                    if predicate(ev):
+                        return ev
+                break
+            time.sleep(0.05)
+        raise AssertionError(f"event not seen within {timeout}s; events: {self.events()}\n"
+                             f"stderr tail:\n{self.stderr()[-2000:]}")
+
     def result_ready(self):
         return self.out.exists()
 
@@ -258,6 +302,7 @@ class Editor:
 
     def _prepare(self, scenario, doc, params, settle_s, quit, stall_ms, hang_s,
                  copy_doc, doc_label, raw, startup_timeout, profile=False):
+        """Create the run directory and spec."""
         self._n += 1
         workdir = self.workroot / f"run{self._n:03d}"
         workdir.mkdir(parents=True, exist_ok=True)
@@ -285,6 +330,7 @@ class Editor:
             "raw": raw,
             "profile": profile,
             "out": str(workdir / "result.json"),
+            "events": str(workdir / "events.jsonl"),
             "workdir": str(workdir),
             "startup_timeout": startup_timeout,
         }
@@ -293,13 +339,16 @@ class Editor:
 
     def start(self, scenario, doc=None, *, params=None, settle_s=3.0, quit="normal",
               stall_ms=250, hang_s=20.0, copy_doc=True, doc_label=None, raw=False,
-              env=None, startup_timeout=60, profile=False):
+              env=None, startup_timeout=60, profile=False, home=None):
         """Start a run and return a ``Running`` handle (for tests that need
         to signal the process, e.g. hygiene tests). Most tests want ``run``."""
         workdir, spec = self._prepare(scenario, doc, params, settle_s, quit,
                                       stall_ms, hang_s, copy_doc, doc_label, raw,
                                       startup_timeout, profile)
-        full_env = self.sandbox.env_for(self.target)
+        # Every run gets its own HOME/XDG dirs unless the test passes a
+        # shared one (home=editor.new_home()) to simulate restarts.
+        home = Path(home) if home is not None else make_profile(workdir / "home")
+        full_env = self.sandbox.env_for(self.target, home)
         full_env.update(env or {})
         stderr_path = workdir / "stderr.txt"
         with open(stderr_path, "wb") as err:
@@ -309,6 +358,7 @@ class Editor:
                 cwd=workdir, env=full_env, stdin=subprocess.DEVNULL,
                 stdout=err, stderr=err, start_new_session=True)
         running = Running(proc, spec, workdir, stderr_path, time.monotonic())
+        running.home = home
         self.running.append(running)
         return running
 
@@ -343,6 +393,12 @@ class Editor:
         result.exit_timeout = (result.returncode is None and not timed_out
                                and kw.get("quit", "normal") != "stay")
         return result
+
+    def new_home(self):
+        """A fresh HOME/XDG profile to share between several runs (e.g. kill
+        the editor, start it again and check what it recovers)."""
+        self._n_homes = getattr(self, "_n_homes", 0) + 1
+        return make_profile(self.workroot / f"home{self._n_homes:03d}")
 
     def close(self):
         for r in self.running:

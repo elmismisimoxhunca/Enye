@@ -77,6 +77,65 @@ def pytest_collection_modifyitems(config, items):
 
 
 # ---------------------------------------------------------------------------
+# Isolation guard: the user's real Enye dirs must not change during tests.
+# ---------------------------------------------------------------------------
+class RealDirsGuard:
+    DIRS = [Path.home() / ".local" / "share" / "enye",
+            Path.home() / ".local" / "state" / "enye",
+            Path.home() / ".config" / "enye",
+            Path.home() / ".cache" / "enye"]
+
+    def __init__(self):
+        self.before = self.manifest()
+
+    def manifest(self):
+        out = {}
+        for d in self.DIRS:
+            if not d.exists():
+                continue
+            out[str(d)] = None
+            for root, _dirs, files in os.walk(d):
+                for f in files:
+                    p = os.path.join(root, f)
+                    try:
+                        st = os.stat(p)
+                        out[p] = (st.st_size, st.st_mtime_ns)
+                    except OSError:
+                        pass
+        return out
+
+    def changes(self):
+        now = self.manifest()
+        return sorted(p for p in set(now) | set(self.before)
+                      if now.get(p, "gone") != self.before.get(p, "gone"))
+
+
+def pytest_sessionstart(session):
+    session.config._enye_guard = RealDirsGuard()
+
+
+def pytest_sessionfinish(session, exitstatus):
+    guard = getattr(session.config, "_enye_guard", None)
+    if guard is None:
+        return
+    changed = guard.changes()
+    if changed:
+        tr = session.config.pluginmanager.get_plugin("terminalreporter")
+        msg = ("ISOLATION BREACH: the user's real Enye directories changed during the "
+               "test session (a test escaped the sandbox):\n  " + "\n  ".join(changed[:20]))
+        if tr:
+            tr.write_line(msg, red=True, bold=True)
+        else:
+            print(msg, file=sys.stderr)
+        session.exitstatus = 1
+
+
+@pytest.fixture(scope="session")
+def real_dirs_guard(request):
+    return request.config._enye_guard
+
+
+# ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
 @pytest.fixture(scope="session")

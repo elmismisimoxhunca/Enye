@@ -266,6 +266,11 @@ class ScenarioTimeout(AssertionError):
     pass
 
 
+#: ``yield PARK`` (or ``yield None``): stop advancing the scenario but keep
+#: the editor running (results are written; the test kills or signals it).
+PARK = None
+
+
 class Session:
     """Handle given to scenario generators. See tests/harness/README.md."""
 
@@ -297,6 +302,12 @@ class Session:
     @property
     def cursor(self):
         return self.buffer.get_iter_at_mark(self.buffer.get_insert()).get_offset()
+
+    def emit(self, **data):
+        """Send an event to the test while the scenario runs (the test reads
+        it with ``running.read_until(...)``). One JSON object per line."""
+        with open(self._agent.spec["events"], "a") as f:
+            f.write(json.dumps(data, default=str) + "\n")
 
     def record(self, key, value):
         """Store a JSON-serialisable value in the result (``result['custom']``)."""
@@ -569,6 +580,8 @@ class Session:
 
 
 def _mark_unmodified(window):
+    if hasattr(window, "close_anyway"):
+        window.close_anyway = True      # Enye: skip the "save changes?" dialog
     try:
         window.set_property("did_change", False)
     except TypeError:
@@ -729,7 +742,11 @@ class Agent:
                 return False
             GLib.timeout_add(max(1, int(item.poll * 1000)), poll)
             return False
-        delay = float(item or 0.0)
+        if item is PARK:
+            self.result["parked"] = True
+            self._finish(ok=True, park=True)
+            return False
+        delay = float(item)
         if delay <= 0:
             GLib.idle_add(self._step, priority=GLib.PRIORITY_DEFAULT)
         else:
@@ -805,7 +822,7 @@ class Agent:
         self._collect()
         self._write()
 
-    def _finish(self, ok, error=None):
+    def _finish(self, ok, error=None, park=False):
         if self._done:
             return
         self._done = True
@@ -815,7 +832,7 @@ class Agent:
             sys.stderr.write(f"scenario error:\n{error}\n")
         self._collect()
         self._write()
-        mode = self.spec.get("quit", "normal")
+        mode = "stay" if park else self.spec.get("quit", "normal")
         if mode == "stay":
             sys.stderr.write("agent: results written, staying alive (quit=stay)\n")
             sys.stderr.flush()

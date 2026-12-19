@@ -35,6 +35,26 @@ class SandboxError(RuntimeError):
     pass
 
 
+PROFILE_DIRS = {"HOME": "home", "XDG_DATA_HOME": "data", "XDG_CONFIG_HOME": "config",
+                "XDG_STATE_HOME": "state", "XDG_CACHE_HOME": "cache"}
+
+
+def make_profile(path):
+    """Create a fresh per-run profile (HOME + XDG data/config/state/cache)
+    under *path* and return it. Runs that share a profile share recovery
+    copies, settings files, recent files...; by default every run gets its
+    own."""
+    path = Path(path)
+    for sub in PROFILE_DIRS.values():
+        (path / sub).mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def profile_env(path):
+    path = Path(path)
+    return {var: str(path / sub) for var, sub in PROFILE_DIRS.items()}
+
+
 class Sandbox:
     def __init__(self, root=None, screen="1600x1000x24"):
         self._own_root = root is None
@@ -152,9 +172,15 @@ class Sandbox:
             env["DBUS_SESSION_BUS_ADDRESS"] = self.bus_address
         return env
 
-    def env_for(self, target):
-        """Environment for running *target* (a ``targets.Target``)."""
+    def env_for(self, target, profile=None):
+        """Environment for running *target* (a ``targets.Target``).
+
+        *profile* is a directory holding this run's HOME and XDG_* dirs
+        (see ``make_profile``); without it the sandbox-wide dirs are used.
+        """
         env = self.base_env()
+        if profile is not None:
+            env.update(profile_env(profile))
         if target.schema_dir:
             env["GSETTINGS_SCHEMA_DIR"] = target.schema_dir
         return env

@@ -25,3 +25,10 @@ def record_things(s):
     s.record("cursor", s.cursor)
     yield from s.undo()
     s.record("after_undo_tail", s.text[-3:])
+
+
+def emit_and_park(s):
+    import os
+    yield from s.type("xyz", cps=30, where="end")
+    s.emit(event="typed", pid=os.getpid(), tail=s.text[-3:])
+    yield None          # park: keep running until the test ends it
