@@ -123,3 +123,13 @@ Cell: longest main-loop stall (ms) / per-action main-thread CPU p95 (ms) / max k
 |---|---|---|---|
 | mixed-35k | **HANG (deadlock)** after 3 actions | **HANG (deadlock)** after 3 actions | 57 / 133.5 / - / 458 / 76 |
 
+
+## Status on Enye main fb86bb4 (2026-12-19, same machine, `scripts/run-tests <suite> --report`)
+
+| suite | result |
+|---|---|
+| perf (p95 < 8 ms, max < 50 ms) | **exceeds p95** everywhere: p95 12-30 ms (35 KB), 12-20 ms (140 KB), 12-25 ms (1 MB); max 22-38 ms is within the limit |
+| stress: typing 40/s, backspace repeat, 500 KB paste + undo, cursor storm | pass (longest stall 53 ms, no hang; typing 40/s on 1 MB: CPU p95 11.9 ms/key) |
+| stress: 3-minute mixed session | **fails**: RSS keeps growing after warm-up (5.6 MB/min in the second half, 153 -> 177 MB) |
+| long: 20-minute mixed session (run on 653228f+) | **fails**: main-process RSS 155 -> 577 MB, total with WebKit 285 -> 1172 MB; CPU 112 % -> 167 % (first vs last quarter); input backlog p95 297 ms, max 4.5 s. RSS jumps happen during typing, not only around previews (timeline in the result JSON) |
+| hygiene: quit / SIGTERM / SIGKILL, with and without preview | pass |
