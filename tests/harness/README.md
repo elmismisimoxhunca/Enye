@@ -235,9 +235,18 @@ as `tests/save/app_harness.py` did. Read them with `running.read_until`.
 
 Xvfb numbers are relative (software rendering, shared machines). For
 numbers that match what a user feels, run on a real display:
-`ENYE_TEST_USE_DISPLAY=1 ENYE_TEST_GSK_RENDERER=ngl scripts/run-tests perf`
-(windows will appear on that display; your settings and documents are still
-isolated).
+`ENYE_TEST_REAL_DISPLAY=1 scripts/run-tests perf` (X11 or Wayland; GTK's
+default renderer unless `ENYE_TEST_GSK_RENDERER` is set; windows appear on
+that display; the bus, HOME/XDG dirs and settings stay private).
+`MESA_SHADER_CACHE_DIR` always points to the persistent
+`~/.cache/enye-tests/mesa-shader-cache`, so GL first frames don't pay a
+shader compile that real users see only once after a Mesa upgrade.
+
+Startup is measured in every run: `phases.process_to_window_ms`,
+`phases.process_to_first_frame_ms` (from process start, first
+`after-paint`), and `phases.main_blocked_before_window` (intervals >= 20 ms
+in which the main thread was in uninterruptible sleep, with wchan and
+syscall, sampled from before Gtk is imported).
 
 ## Other editors (baselines)
 

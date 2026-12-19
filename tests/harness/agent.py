@@ -677,11 +677,28 @@ class Agent:
             return True
         self.window = win
         self.result["phases"]["startup_ms"] = round((perf() - self._t_start) * 1000)
+        self.result["phases"]["process_to_window_ms"] = round(
+            (time.clock_gettime(time.CLOCK_BOOTTIME) - _process_start()) * 1000)
+        self._connect_first_frame(win)
+        _EARLY.stop()
+        self.result["phases"]["main_blocked_before_window"] = _EARLY.blocked
         self.probes.set_phase("settle")
         self._settle_t0, self._settle_c0 = perf(), tcpu()
         self.GLib.timeout_add(int(self.spec.get("settle_s", 3.0) * 1000),
                               self._start_scenario)
         return False
+
+    def _connect_first_frame(self, win):
+        clock = win.get_frame_clock()
+        if clock is None:
+            return
+        ph = self.result["phases"]
+
+        def painted(clk):
+            ph.setdefault("process_to_first_frame_ms", round(
+                (time.clock_gettime(time.CLOCK_BOOTTIME) - _process_start()) * 1000))
+            clk.disconnect(hid)
+        hid = clock.connect("after-paint", painted)
 
     def _start_scenario(self):
         el = perf() - self._settle_t0
@@ -901,7 +918,58 @@ class Agent:
         return info
 
 
+def _process_start():
+    """Process start on CLOCK_BOOTTIME (s)."""
+    with open("/proc/self/stat") as f:
+        fields = f.read().rsplit(")", 1)[1].split()
+    return int(fields[19]) / os.sysconf("SC_CLK_TCK")
+
+
+class _EarlyProbe:
+    """From before Gtk is imported until the window exists: every 5 ms,
+    note when the main thread is in uninterruptible sleep (state D, e.g. a
+    runtime-suspended GPU waking up) with its wchan, and for how long."""
+
+    def __init__(self):
+        self.tid = threading.get_native_id()
+        self.blocked = []
+        self._stop = threading.Event()
+        self._t = None
+
+    def start(self):
+        self._t = threading.Thread(target=self._run, name="enye-test-early", daemon=True)
+        self._t.start()
+
+    def stop(self):
+        self._stop.set()
+
+    def _run(self):
+        pid = os.getpid()
+        cur = None
+        while not self._stop.wait(0.005):
+            try:
+                with open(f"/proc/{pid}/task/{self.tid}/stat") as f:
+                    state = f.read().rsplit(")", 1)[1].split()[0]
+            except OSError:
+                return
+            t = time.clock_gettime(time.CLOCK_BOOTTIME)
+            if state == "D":
+                if cur is None:
+                    cur = {"start_ms": round((t - _process_start()) * 1000, 1),
+                           "wchan": procfs.wchan(pid, self.tid),
+                           "syscall": procfs.syscall(pid, self.tid)}
+                cur["duration_ms"] = round((t - _process_start()) * 1000 - cur["start_ms"], 1)
+            elif cur is not None:
+                if cur.get("duration_ms", 0) >= 20:
+                    self.blocked.append(cur)
+                cur = None
+
+
+_EARLY = _EarlyProbe()
+
+
 def main():
+    _EARLY.start()
     spec_path = sys.argv[sys.argv.index("--spec") + 1]
     spec = json.loads(Path(spec_path).read_text())
     faulthandler.enable(file=sys.stderr, all_threads=True)

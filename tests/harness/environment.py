@@ -48,6 +48,13 @@ DBUS_CONF = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configu
 """
 
 
+def _mesa_cache():
+    base = Path(os.environ.get("ENYE_TEST_CACHE", Path.home() / ".cache" / "enye-tests"))
+    d = base / "mesa-shader-cache"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 class SandboxError(RuntimeError):
     pass
 
@@ -81,15 +88,23 @@ class Sandbox:
         self.dbus = None
         self.display = None
         self.bus_address = None
+        self.wayland_display = None
+        # ENYE_TEST_USE_DISPLAY is the older name of the same switch.
+        self.real_display = (os.environ.get("ENYE_TEST_REAL_DISPLAY") == "1"
+                             or os.environ.get("ENYE_TEST_USE_DISPLAY") == "1")
 
     # -- lifecycle ---------------------------------------------------------
     def start(self):
         for sub in ("home", "data", "config", "state", "cache", "runtime"):
             (self.root / sub).mkdir(parents=True, exist_ok=True)
         os.chmod(self.root / "runtime", 0o700)
-        if os.environ.get("ENYE_TEST_USE_DISPLAY") == "1" and os.environ.get("DISPLAY"):
-            # Explicit opt-in to reuse an existing (e.g. xvfb-run) display.
-            self.display = os.environ["DISPLAY"]
+        if self.real_display:
+            # Explicit opt-in: the user's display (authoritative perf
+            # numbers). Bus, HOME/XDG and GSettings stay private.
+            if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+                raise SandboxError("ENYE_TEST_REAL_DISPLAY=1 needs DISPLAY or WAYLAND_DISPLAY")
+            self.display = os.environ.get("DISPLAY")
+            self.wayland_display = os.environ.get("WAYLAND_DISPLAY")
         else:
             self._start_xvfb()
         self._start_dbus()
@@ -186,13 +201,24 @@ class Sandbox:
             "LC_ALL": os.environ.get("ENYE_TEST_LANG", "C.UTF-8"),
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONFAULTHANDLER": "1",
-            # Software GL (llvmpipe) adds shader-compile stalls and thread
-            # noise that real GPUs don't have; cairo is deterministic.
-            "GSK_RENDERER": os.environ.get("ENYE_TEST_GSK_RENDERER", "cairo"),
+            # Persistent shader cache: with an empty one the GL renderer's
+            # first frame compiles shaders (~1 s), which users see only once
+            # after a Mesa upgrade.
+            "MESA_SHADER_CACHE_DIR": str(_mesa_cache()),
         })
-        if env["GSK_RENDERER"] == "cairo":
-            # don't even create a (software) GL context
-            env["GDK_DISABLE"] = "gl,vulkan"
+        # Xvfb only has llvmpipe: software GL adds shader-compile stalls and
+        # thread noise real GPUs don't have, so Xvfb runs default to cairo.
+        # On a real display GTK's default renderer is used.
+        renderer = os.environ.get("ENYE_TEST_GSK_RENDERER",
+                                  "default" if self.real_display else "cairo")
+        if renderer != "default":
+            env["GSK_RENDERER"] = renderer
+        if renderer == "cairo" and not self.real_display:
+            env["GDK_DISABLE"] = "gl,vulkan"   # don't even create a GL context
+        if self.real_display:
+            del env["GDK_BACKEND"]
+            if self.wayland_display:
+                env["WAYLAND_DISPLAY"] = self.wayland_display
         if self.display:
             env["DISPLAY"] = self.display
         if with_bus and self.bus_address:
