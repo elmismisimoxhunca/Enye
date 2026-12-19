@@ -659,8 +659,22 @@ class MainWindow(Adw.ApplicationWindow):
         if self.text_changed_handler_id:
             self.textview.get_buffer().disconnect(self.text_changed_handler_id)
 
-        if spelling_language := file.query_info("metadata::spelling-language", Gio.FileQueryInfoFlags.NONE).get_attribute_string("metadata::spelling-language"):
-            self.textview.spelling_checker.set_language(spelling_language)
+        # The per-file spelling language is read asynchronously: on remote
+        # (GVFS) files query_info is a D-Bus round trip that can hang.
+        def on_language_info(source, result):
+            try:
+                info = source.query_info_finish(result)
+            except GLib.Error:
+                return
+            if self.current.gfile is not source:
+                return  # another file was opened meanwhile
+            language = info.get_attribute_string("metadata::spelling-language")
+            if language:
+                self.textview.spelling_checker.set_language(language)
+
+        file.query_info_async("metadata::spelling-language",
+                              Gio.FileQueryInfoFlags.NONE,
+                              GLib.PRIORITY_DEFAULT, None, on_language_info)
 
         self.current.gfile.load_contents_async(None,
                                                self._load_contents_cb, None)
