@@ -25,7 +25,7 @@ import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
-from enye import config, helpers
+from enye import config, helpers, recovery
 from enye.editor import Editor
 from enye.export_dialog import AdvancedExportDialog, ExportDialog
 from enye.headerbars import BaseHeaderbar
@@ -81,6 +81,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     close_anyway = False
     file_monitor = None
+    recovery_dialog = None
 
     def __init__(self, app):
         """Set up the main window"""
@@ -103,7 +104,22 @@ class MainWindow(Adw.ApplicationWindow):
         # Setup text editor
         self.textview = self.editor.textview
         self.text_changed_handler_id = None
-        self.autosave_timer = None
+
+        # Recovery copies (see recovery.py). Writes happen on a worker
+        # thread; this window never waits for them.
+        self.recovery = recovery.RecoveryManager(
+            self.textview.get_text,
+            recovery.RecoveryStore(
+                snapshot_keep=max(1, self.settings.get_int("snapshot-keep"))),
+            interval=self.settings.get_int("autosave-period"),
+            snapshot_interval=self.settings.get_int("snapshot-period"),
+            post=recovery.glib_post,
+            timer=recovery.glib_timer,
+            cancel_timer=recovery.glib_cancel,
+            on_error=self._on_recovery_error)
+        self._recovery_error_shown = False
+        self._saving = False
+        self._save_waiters = None
 
         # save metadata for spellchecking language
         self.textview.spelling_checker.connect("notify::language", self._on_spellchecking_language_changed)
@@ -315,8 +331,8 @@ class MainWindow(Adw.ApplicationWindow):
         if self.did_change is False:
             self.did_change = True
 
-            # Autosaving
-            self.autosave_timer = GLib.timeout_add_seconds(self.settings.get_int("autosave-period"), self.autosave_snapshot)
+        # Recovery copy in autosave-period seconds (never the real file)
+        self.recovery.notify_changed()
 
         if self.snapshot_restored is True:
             self.snapshot_restored = False
@@ -363,52 +379,74 @@ class MainWindow(Adw.ApplicationWindow):
     def save_document(self, _action=None, _value=None, callback=None):
         """Try to save buffer in the current gfile.
         If the file doesn't exist calls save_document_as
+
+        Local files are written atomically on a worker thread (temporary
+        file in the same directory, fsync, rename, fsync of the directory;
+        see recovery.atomic_write_bytes). Remote (GVFS) files use GIO's
+        replace_contents, as upstream does. If saving fails the file on
+        disk is untouched, the document stays marked as unsaved and an
+        error is shown.
         """
 
         self.reveal_headerbar_bottombar()
-        if self.current.gfile:
-            LOGGER.info("saving")
-
-            # cancel any file monitor that is active
-            if self.file_monitor:
-                self.file_monitor.cancel()
-            self.discard_infobar.set_revealed(False)
-
-            # We try to encode the file with the given encoding
-            # if that doesn't work, we try with UTF-8
-            # if that fails as well, we return False
-            try:
-                try:
-                    encoded_text = self.textview.get_text()\
-                        .encode(self.current.encoding)
-                except UnicodeEncodeError:
-                    encoded_text = self.textview.get_text()\
-                        .encode("UTF-8")
-                    self.current.encoding = "UTF-8"
-            except UnicodeEncodeError as error:
-                helpers.show_error(self, str(error.reason))
-                LOGGER.warning(str(error.reason))
-                return
-            else:
-                self.save_progressbar.set_opacity(1)
-                self.save_progressbar.set_visible(True)
-                self.progressbar_animation.play()
-
-                self.current.gfile.replace_contents_bytes_async(
-                    GLib.Bytes.new(encoded_text),
-                    etag=None,
-                    make_backup=False,
-                    flags=Gio.FileCreateFlags.NONE,
-                    cancellable=None,
-                    callback=self._replace_contents_cb,
-                    user_data=callback)
-                
-                if self.snapshot_restored:
-                    self.snapshot_restored = False
-
-        # if there's no GFile we ask for one:
-        else:
+        if not self.current.gfile:
+            # if there's no GFile we ask for one:
             self.save_document_as(callback=callback)
+            return
+
+        if self._saving:
+            # A save is running: save again when it ends, with the newest
+            # text, and run every waiting callback after that.
+            if self._save_waiters is None:
+                self._save_waiters = []
+            if callback is not None:
+                self._save_waiters.append(callback)
+            return
+
+        LOGGER.info("saving")
+
+        # cancel any file monitor that is active
+        if self.file_monitor:
+            self.file_monitor.cancel()
+        self.discard_infobar.set_revealed(False)
+
+        text = self.textview.get_text()
+        serial = self.recovery.serial
+        gfile = self.current.gfile
+        path = gfile.get_path()
+
+        self._saving = True
+        self.save_progressbar.set_opacity(1)
+        self.save_progressbar.set_visible(True)
+        self.progressbar_animation.play()
+
+        if path is None:
+            encoded_text, encoding = recovery.encode_text(
+                text, self.current.encoding, self.current.eol)
+            gfile.replace_contents_bytes_async(
+                GLib.Bytes.new(encoded_text),
+                etag=None,
+                make_backup=False,
+                flags=Gio.FileCreateFlags.NONE,
+                cancellable=None,
+                callback=self._replace_contents_cb,
+                user_data=(callback, serial, encoding))
+        else:
+            future = recovery.SAVE_EXECUTOR.submit(
+                recovery.save_text_atomically, path, text,
+                self.current.encoding, self.current.eol)
+            future.add_done_callback(
+                lambda fut: recovery.glib_post(self._on_atomic_save_done, fut,
+                                               gfile, callback, serial))
+
+    def _on_atomic_save_done(self, future, gfile, callback, serial):
+        error = future.exception()
+        if error is None:
+            _written, encoding = future.result()
+            self._on_save_finished(gfile, None, callback, serial, encoding)
+        else:
+            self._on_save_finished(gfile, str(error), callback, serial, None)
+        return False
 
     def save_document_as(self, _widget=None, _data=None, callback=None):
         """provide to the user a filechooser and save the document
@@ -420,7 +458,10 @@ class MainWindow(Adw.ApplicationWindow):
 
                 file = dialog.get_file()
 
-                if not file.query_exists():
+                # Local files are created by the atomic save itself, so a
+                # failed save never leaves an empty file behind. Remote
+                # files keep upstream's behaviour.
+                if file.get_path() is None and not file.query_exists():
                     try:
                         file.create(Gio.FileCreateFlags.NONE)
                     except GLib.GError as error:
@@ -463,40 +504,82 @@ class MainWindow(Adw.ApplicationWindow):
 
         self.filechooser.show()
 
-    def _replace_contents_cb(self, gfile, result, callback=None):
+    def _replace_contents_cb(self, gfile, result, user_data):
+        callback, serial, encoding = user_data
         try:
             success, _etag = gfile.replace_contents_finish(result)
         except GLib.GError as error:
-            LOGGER.warning(str(error.message))
+            self._on_save_finished(gfile, str(error.message), callback,
+                                   serial, None)
+            return False
+        if not success:
+            self._on_save_finished(gfile, _("Unknown error"), callback,
+                                   serial, None)
+            return False
+        self._on_save_finished(gfile, None, callback, serial, encoding)
+        return True
+
+    def _on_save_finished(self, gfile, error, callback, serial, encoding):
+        """Back on the main thread after a save attempt."""
+        self._saving = False
+        waiters, self._save_waiters = self._save_waiters, None
+
+        if error is not None:
+            LOGGER.warning("save failed: %s", error)
             self.did_change = True
             self.progressbar_fade_out.play()
             self._set_file_monitor()
-            helpers.show_error(self, str(error.message))
+            helpers.show_error(
+                self,
+                _("“{name}” could not be saved. The file on disk was not "
+                  "changed, and your text is still here and in Enye’s "
+                  "recovery copy.\n\n{error}").format(
+                      name=self.current.title, error=error))
             return False
 
-        if success:
-            if self.progressbar_animation.get_state() == Adw.AnimationState.PAUSED:
-                self.progressbar_animation.resume()
+        if self.progressbar_animation.get_state() == Adw.AnimationState.PAUSED:
+            self.progressbar_animation.resume()
 
-            self.update_headerbar_title()
-            self.did_change = False
-            # We add a 1ms delay to the call to avoid race conditions
-            # see #456
-            GLib.timeout_add(500, self._set_file_monitor, None, 0)
-            recents_manager = Gtk.RecentManager.get_default()
-            recents_manager.add_item(self.current.gfile.get_uri())
+        if encoding:
+            self.current.encoding = encoding
+        if self.snapshot_restored:
+            self.snapshot_restored = False
+
+        path = gfile.get_path()
+        self.recovery.mark_saved(serial, path)
+
+        still_changed = serial != self.recovery.serial
+        self.did_change = still_changed
+        self.update_headerbar_title(still_changed, True)
+
+        # We add a delay to the call to avoid race conditions
+        # see #456
+        GLib.timeout_add(500, self._set_file_monitor, None, 0)
+        recents_manager = Gtk.RecentManager.get_default()
+        recents_manager.add_item(gfile.get_uri())
+
+        if waiters is not None:
+            # Someone asked to save while this save was running.
             if callback is not None:
+                waiters.insert(0, callback)
+            self.save_document(callback=self._chain_callbacks(waiters))
+        elif callback is not None:
+            if still_changed:
+                # Text changed while saving: ask again rather than drop it.
+                self.check_change(callback)
+            else:
                 callback(self)
+        return True
 
-            # remove the snapshot as everything is secure on disc.
-            # it'll be recreated if the document changes
-            self.delete_snapshot()
-        else:
-            self.progressbar_fade_out.play()
-            self.did_change = True
-            self._set_file_monitor()
+    @staticmethod
+    def _chain_callbacks(callbacks):
+        if not callbacks:
+            return None
 
-        return success
+        def run_all(window):
+            for func in callbacks:
+                func(window)
+        return run_all
 
     def copy_html_to_clipboard(self, _widget=None, _date=None):
         """Copies only html without headers etc. to Clipboard
@@ -552,6 +635,9 @@ class MainWindow(Adw.ApplicationWindow):
 
         self.current.gfile = file
         self.preview_security_handler.set_file_security_level()
+        # From now on recovery copies of this window are keyed by the path
+        # (or stay untitled for remote files without a local path).
+        self.recovery.reset(file.get_path())
 
         if self.text_changed_handler_id:
             self.textview.get_buffer().disconnect(self.text_changed_handler_id)
@@ -566,6 +652,10 @@ class MainWindow(Adw.ApplicationWindow):
     @Gtk.Template.Callback()
     def reload_file(self, *args):
         self.discard_infobar.set_revealed(False)
+        if self.did_change:
+            # The unsaved text is about to be replaced by the file on disk:
+            # keep it in the recovery history first.
+            self.recovery.keep_snapshot_now()
         self.load_file(self.current.gfile)
 
     def _set_file_monitor(self, *args, **kwargs):
@@ -586,7 +676,7 @@ class MainWindow(Adw.ApplicationWindow):
             if self.current.gfile:
                 self.current.gfile.set_attribute_string("metadata::spelling-language", language, Gio.FileQueryInfoFlags.NONE)
 
-    def _load_contents_cb(self, gfile, result, snapshot_restored=False):
+    def _load_contents_cb(self, gfile, result, _user_data=None):
         try:
             _success, contents, _etag = gfile.load_contents_finish(result)
         except GLib.GError as error:
@@ -615,6 +705,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.new_document()
             return
         else:
+            self.current.eol = recovery.detect_eol(decoded)
             self.textview.set_text(decoded)
 
             self.preview_security_handler.assert_security_risk(decoded)
@@ -633,13 +724,203 @@ class MainWindow(Adw.ApplicationWindow):
 
             self.update_headerbar_title()
 
-            # when restoring a snapshot we want to preserve the "did_change" state
-            # because we restored a dirty state, but we need to revert the snapshot_restored
-            # back and show again the headerbar
-            if snapshot_restored:
-                self.textview.get_buffer().emit("changed")
-                self.snapshot_restored = True
-                self.reveal_headerbar_bottombar()
+            # Loading the file is not an edit
+            self.did_change = False
+            self.recovery.reset(gfile.get_path())
+            self.update_headerbar_title()
+
+            # Is there a newer recovery copy of this file? (crash, kill...)
+            self.check_recovery_for_file(gfile, decoded)
+
+    # Recovery ------------------------------------------------------------
+
+    def _on_recovery_error(self, message):
+        if self._recovery_error_shown:
+            return
+        self._recovery_error_shown = True
+        toast = Adw.Toast.new(
+            _("Recovery copy could not be written: {error}").format(
+                error=message))
+        toast.set_timeout(0)
+        self.editor.toast_overlay.add_toast(toast)
+
+    def check_recovery_for_file(self, gfile, file_text):
+        """Called after a file is loaded. Offers a newer, different recovery
+        copy; never restores on its own. Returns the decision taken."""
+        path = gfile.get_path() if gfile else None
+        if path is None:
+            return None
+        store = self.recovery.store
+        entry = store.entry_for_path(path)
+        if entry is None:
+            return None
+        try:
+            recovered_text = store.load_text(entry)
+        except (OSError, ValueError) as error:
+            LOGGER.warning("cannot read recovery copy for %s: %s", path, error)
+            helpers.show_error(
+                self, _("The recovery copy could not be read") +
+                "\n\n" + entry.text_path + "\n" + str(error))
+            return "error"
+        try:
+            file_mtime = os.stat(path).st_mtime
+        except OSError:
+            file_mtime = None
+
+        decision = recovery.restore_decision(entry, recovered_text,
+                                             file_text, file_mtime)
+        LOGGER.info("recovery copy %s: %s", entry.doc_id, decision)
+        if decision == "discard":
+            self.recovery.submit(store.discard, entry.doc_id)
+        elif decision == "archive":
+            self.recovery.submit(store.archive, entry.doc_id)
+        else:
+            self.offer_recovery(entry, recovered_text, file_text)
+        return decision
+
+    def offer_recovery(self, entry, recovered_text, file_text=None):
+        """Ask what to do with a recovery copy. ``file_text`` is None for
+        documents that were never saved (or whose file is gone)."""
+        is_file = file_text is not None
+        if is_file:
+            name = self.current.title
+        elif entry.original_path:
+            name = os.path.basename(entry.original_path)
+        else:
+            name = _("New File")
+        moment = GLib.DateTime.new_from_unix_local(int(entry.saved_at))
+        when = moment.format("%x %X") if moment else "?"
+
+        dialog = Adw.AlertDialog.new(
+            _("Recover unsaved changes?"),
+            _("Enye closed before “%s” was saved. A recovery copy from %s "
+              "is available.") % (name, when))
+        dialog.add_response("discard", _("_Discard"))
+        dialog.add_response("later", _("Keep for _Later"))
+        if is_file:
+            dialog.add_response("both", _("Open _Both"))
+        dialog.add_response("restore", _("_Recover"))
+        dialog.set_response_appearance("discard",
+                                       Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_response_appearance("restore",
+                                       Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response("restore")
+        # Escape keeps the copy where it is: it will be offered again.
+        dialog.set_close_response("later")
+
+        dialog.set_extra_child(
+            self._build_recovery_preview(recovered_text, file_text))
+
+        answered = []
+
+        def on_response(_dialog, response):
+            LOGGER.debug("recovery dialog response %s", response)
+            if answered:
+                return
+            answered.append(response)
+            self._on_recovery_response(response, entry, recovered_text)
+
+        dialog.connect("response", on_response)
+        self.recovery_dialog = dialog
+        dialog.present(self)
+        return dialog
+
+    def _build_recovery_preview(self, recovered_text, file_text):
+        """An expander with the differences (or the start of the text for
+        untitled documents). The diff is computed on a worker thread when
+        the expander is opened, so a huge document never freezes the UI."""
+        expander = Gtk.Expander.new(
+            _("Show Differences") if file_text is not None
+            else _("Show Text"))
+        view = Gtk.TextView(editable=False, monospace=True,
+                            wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        scrolled = Gtk.ScrolledWindow(min_content_height=240,
+                                      max_content_height=400,
+                                      propagate_natural_height=True,
+                                      child=view)
+        expander.set_child(scrolled)
+        state = {"started": False}
+
+        def fill(text):
+            view.get_buffer().set_text(text)
+            return False
+
+        def compute():
+            if file_text is None:
+                text = recovered_text[:20000]
+            else:
+                import difflib
+                text = "".join(difflib.unified_diff(
+                    file_text.splitlines(True),
+                    recovered_text.splitlines(True),
+                    "file", "recovery", n=2))
+                if len(text) > 200000:
+                    text = text[:200000] + "\n…"
+            recovery.glib_post(fill, text)
+
+        def on_expanded(*_args):
+            if expander.get_expanded() and not state["started"]:
+                state["started"] = True
+                recovery.SAVE_EXECUTOR.submit(compute)
+
+        expander.connect("notify::expanded", on_expanded)
+        return expander
+
+    def _on_recovery_response(self, response, entry, recovered_text):
+        store = self.recovery.store
+        self.recovery_dialog = None
+        LOGGER.info("recovery response: %s", response)
+        match response:
+            case "restore":
+                self.restore_recovered_text(entry, recovered_text)
+            case "both":
+                window = MainWindow(self.get_application())
+                group = Gtk.WindowGroup.new()
+                group.add_window(window)
+                window.load_recovered_text(recovered_text)
+                window.present()
+                self.recovery.submit(store.archive, entry.doc_id)
+            case "discard":
+                # Kept in the snapshot history, not deleted.
+                self.recovery.submit(store.archive, entry.doc_id)
+            case _:
+                # "later": leave the copy untouched; offered again next time.
+                if entry.doc_id == self.recovery.doc_id:
+                    # Move it out of this window's slot, so new recovery
+                    # copies or a save do not replace or remove it.
+                    self.recovery.submit(store.hold, entry.doc_id)
+
+    def restore_recovered_text(self, entry, text):
+        """Put the recovered text in the buffer as an unsaved change. It is
+        a single undoable step, so Ctrl+Z goes back to the file's text."""
+        buffer = self.textview.get_buffer()
+        with helpers.user_action(buffer):
+            buffer.delete(buffer.get_start_iter(), buffer.get_end_iter())
+            buffer.insert(buffer.get_start_iter(), text)
+        if self.current.gfile is None:
+            # Untitled: keep using the same recovery slot.
+            self.recovery.reset(None, doc_id=entry.doc_id)
+        self.recovery.notify_changed()
+        if entry.doc_id == self.recovery.doc_id:
+            self.recovery.mark_recovered_current()
+        else:
+            # A copy kept for later: it lives on in the history, and this
+            # window protects the text from now on under its own slot.
+            self.recovery.submit(self.recovery.store.archive, entry.doc_id)
+            self.recovery.flush()
+        self.did_change = True
+        self.update_headerbar_title(True, self.current.gfile is not None)
+        self.snapshot_restored = True
+        self.reveal_headerbar_bottombar()
+        buffer.place_cursor(buffer.get_start_iter())
+
+    def load_recovered_text(self, text):
+        """Show recovered text as a new, unsaved, untitled document."""
+        self.recovery.reset(None)
+        self.textview.get_buffer().set_text(text)
+        self.did_change = True
+        self.update_headerbar_title(True, False)
+        self.recovery.flush()
 
     def check_change(self,
                      callback = None):
@@ -682,11 +963,21 @@ class MainWindow(Adw.ApplicationWindow):
         """create new document in the same window
         """
         def callback(self):
+            if self.did_change:
+                # The user chose to discard: keep the text in the recovery
+                # history anyway (see recovery.RecoveryStore.archive).
+                self.recovery.archive_current()
+            if self.text_changed_handler_id:
+                self.textview.get_buffer().disconnect(self.text_changed_handler_id)
             self.textview.clear()
             self.text_changed_handler_id = self.textview.get_buffer().connect('changed', self.on_text_changed)
 
             self.did_change = False
+            self.snapshot_restored = False
             self.current.gfile = None
+            self.current.eol = "\n"
+            self.current.encoding = "UTF-8"
+            self.recovery.reset(None)
             self.preview_security_handler.set_file_security_level(PreviewSecurity.UNRESTRICTED)
             self.update_headerbar_title(False, False)
 
@@ -789,76 +1080,24 @@ class MainWindow(Adw.ApplicationWindow):
 
         # called if check_change decides we can throw away the contents of the textview
         def callback(window):
+            if window.did_change:
+                # "Discard" in the dialog: the real file is not touched and
+                # the text is kept in the recovery history.
+                window.recovery.archive_current()
             window.close_anyway = True
             window.do_close_request()
 
+        if self.did_change:
+            # Protect the newest text while the dialog is shown (the session
+            # may end or the app be killed meanwhile).
+            self.recovery.flush()
         self.check_change(callback)
         return True
 
-    def autosave_snapshot(self):
-        try:
-            try:
-                encoded_text = self.textview.get_text()\
-                    .encode(self.current.encoding)
-            except UnicodeEncodeError:
-                encoded_text = self.textview.get_text()\
-                    .encode("UTF-8")
-                self.current.encoding = "UTF-8"
-        except UnicodeEncodeError as error:
-            LOGGER.warning(str(error.reason))
-            return
-        if not encoded_text:
-            return
-        else:
-            if not self.snapshot:
-                import uuid
-                snapshot_dir = GLib.build_filenamev([GLib.get_user_state_dir(), "snapshots"])
-                GLib.mkdir_with_parents(snapshot_dir, 0o750)
-                snapshot_path = GLib.build_filenamev([snapshot_dir, uuid.uuid4().hex])
-                self.snapshot = Gio.File.new_for_path(snapshot_path)
-            self.snapshot.replace_contents_bytes_async(
-                GLib.Bytes.new(encoded_text),
-                etag=None,
-                make_backup=False,
-                flags=Gio.FileCreateFlags.NONE,
-                cancellable=None,
-                callback=self._autosave_finish)
-            return True
-
-    def _autosave_finish(self, gfile, result, callback=None):
-        try:
-            success, _etag = gfile.replace_contents_finish(result)
-        except GLib.GError as error:
-            LOGGER.warning(str(error.message))
-            return
-        if success and self.current.gfile and self.current.gfile.get_path():
-            self.snapshot.set_attribute_string("metadata::original-path", self.current.gfile.get_path(), Gio.FileQueryInfoFlags.NONE)
-        return success
-    
-    def load_snapshot(self, file):
-        """Load a snapshot file contents while setting Enye's gfile to the actual user file."""
-        LOGGER.info("trying to load snapshot %s", file.get_uri())
-
-        self.snapshot = file
-        if gfile_path := file.query_info("metadata::original-path", Gio.FileQueryInfoFlags.NONE).get_attribute_string("metadata::original-path"):
-            self.current.gfile = Gio.File.new_for_path(gfile_path)
-
-        self.snapshot_restored = True
-        self.textview.get_buffer().disconnect(self.text_changed_handler_id)
-        self.snapshot.load_contents_async(None, self._load_contents_cb, self.snapshot_restored)
-        self._set_file_monitor()
-
-    def delete_snapshot(self):
-        # delete snapshots in the application in case the deletion outlives the window
-        if self.autosave_timer:
-            GLib.Source.remove(self.autosave_timer)
-            self.autosave_timer = None
-        if self.snapshot:
-            self.get_application().delete_snapshot(self.snapshot)
-            self.snapshot = None
-
     def do_dispose(self):
-        self.delete_snapshot()
+        # Stop recovery timers. A copy being written is completed by the
+        # worker; nothing here waits for it.
+        self.recovery.shutdown()
         super().do_dispose()
 
 #@dataclass
@@ -885,11 +1124,16 @@ class File(GObject.Object):
                 self.path = file.get_parent().get_uri()
                 self.base_path = "/"
 
-            file_info = file.query_info("standard",
-                                        Gio.FileQueryInfoFlags.NONE,
-                                        None)
-            self.title = file_info.get_attribute_as_string(
-                "standard::display-name")
+            try:
+                file_info = file.query_info("standard",
+                                            Gio.FileQueryInfoFlags.NONE,
+                                            None)
+                self.title = file_info.get_attribute_as_string(
+                    "standard::display-name")
+            except GLib.Error:
+                # Save As to a new local file: it is only created by the
+                # atomic save.
+                self.title = file.get_basename() or _("New File")
         else:
             self.title = _("New File")
             self.base_path = "/"
@@ -904,6 +1148,7 @@ class File(GObject.Object):
         self._settings = Settings.new()
         self.gfile = gfile
         self.encoding = encoding
+        self.eol = "\n"
         self.path = ""
         self.base_path = "/"
         self.title = _("New File")
