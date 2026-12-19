@@ -100,6 +100,7 @@ def main(argv=None):
     ap.add_argument("--hang-s", type=float, default=30)
     args = ap.parse_args(argv)
 
+    guard = _eh.guard.RealDirsGuard()      # before anything runs
     tgt = targets.by_name(args.target)
     docs = [(n, corpus_gen.path_for(n)) for n in args.corpus.split(",") if n]
     for spec in args.doc:
@@ -141,6 +142,9 @@ def main(argv=None):
         finally:
             ed.close()
     report["load_at_end"] = os.getloadavg()
+    report["isolation_breach"] = guard.changes()
+    if report["isolation_breach"]:
+        print("ISOLATION BREACH: " + ", ".join(report["isolation_breach"]), file=sys.stderr)
     out.write_text(scrub(json.dumps(report, indent=1, default=str)))
     print(f"wrote {out}")
 

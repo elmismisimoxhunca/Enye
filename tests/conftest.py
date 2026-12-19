@@ -91,6 +91,9 @@ def pytest_unconfigure(config):
 
 
 def pytest_configure(config):
+    # Fingerprint the user's real files first, then switch this process
+    # to the sandbox.
+    config._enye_guard = RealDirsGuard()
     _start_session_sandbox(config)
     # tests/save/conftest.py looks for a meson build dir; point it at the
     # harness build of this tree so those tests don't skip.
@@ -152,39 +155,7 @@ def pytest_collection_modifyitems(config, items):
 # ---------------------------------------------------------------------------
 # Isolation guard: the user's real Enye dirs must not change during tests.
 # ---------------------------------------------------------------------------
-class RealDirsGuard:
-    DIRS = [Path.home() / ".local" / "share" / "enye",
-            Path.home() / ".local" / "state" / "enye",
-            Path.home() / ".config" / "enye",
-            Path.home() / ".cache" / "enye"]
-
-    def __init__(self):
-        self.before = self.manifest()
-
-    def manifest(self):
-        out = {}
-        for d in self.DIRS:
-            if not d.exists():
-                continue
-            out[str(d)] = None
-            for root, _dirs, files in os.walk(d):
-                for f in files:
-                    p = os.path.join(root, f)
-                    try:
-                        st = os.stat(p)
-                        out[p] = (st.st_size, st.st_mtime_ns)
-                    except OSError:
-                        pass
-        return out
-
-    def changes(self):
-        now = self.manifest()
-        return sorted(p for p in set(now) | set(self.before)
-                      if now.get(p, "gone") != self.before.get(p, "gone"))
-
-
-def pytest_sessionstart(session):
-    session.config._enye_guard = RealDirsGuard()
+RealDirsGuard = _eh.guard.RealDirsGuard
 
 
 def pytest_sessionfinish(session, exitstatus):
@@ -194,8 +165,10 @@ def pytest_sessionfinish(session, exitstatus):
     changed = guard.changes()
     if changed:
         tr = session.config.pluginmanager.get_plugin("terminalreporter")
-        msg = ("ISOLATION BREACH: the user's real Enye directories changed during the "
-               "test session (a test escaped the sandbox):\n  " + "\n  ".join(changed[:20]))
+        msg = ("ISOLATION BREACH: the user's real files changed during the test "
+               "session (recent files, Enye/Apostrophe data, or dconf). A test may "
+               "have escaped the sandbox -- or something outside the tests changed "
+               "them at the same time. Changed:\n  " + "\n  ".join(changed[:20]))
         if tr:
             tr.write_line(msg, red=True, bold=True)
         else:
