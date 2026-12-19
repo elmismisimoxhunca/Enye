@@ -47,16 +47,20 @@ class EnyeOpenPopover(Gtk.Popover):
     recent = Gtk.Template.Child()
 
 
-    model = Gio.ListStore.new(RecentItem)
     recents_manager = Gtk.RecentManager.get_default()
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
+        # One model per popover, filled only when the popover is shown.
+        # (Apostrophe shared one model between all popovers and rebuilt every
+        # row of every popover whenever any application touched the recent
+        # files list, checking each file on disk on the main thread -- also
+        # while the user was typing.)
+        self.model = Gio.ListStore.new(RecentItem)
         self.list_box.bind_model(self.model, self.create_row)
-
-        self.on_manager_changed()
-        self.recents_manager.connect("changed", self.on_manager_changed)
+        self.stack.set_visible_child(self.empty)
+        self.connect("show", self.on_manager_changed)
 
     def create_row(self, item, **args):
         row = Adw.ActionRow.new()
@@ -103,3 +107,4 @@ class EnyeOpenPopover(Gtk.Popover):
 
     def on_delete_click(self, _widget, item):
         self.recents_manager.remove_item(item.uri)
+        self.on_manager_changed()

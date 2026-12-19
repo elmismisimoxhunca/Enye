@@ -1065,6 +1065,11 @@ class MainWindow(Adw.ApplicationWindow):
         else:
             subtitle = ""
 
+        # This runs on every keystroke: only touch the widgets when
+        # something changed (each set relayouts the header bar).
+        if getattr(self, "_title_state", None) == (title, subtitle):
+            return
+        self._title_state = (title, subtitle)
         self.set_title(title)
         self.subtitle = subtitle
         self.headerbar.set_tooltip_text(subtitle)
