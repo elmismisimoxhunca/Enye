@@ -1,4 +1,5 @@
-# Copyright (C) 2022, Manuel Genovés <manuel.genoves@gmail.com>
+# Copyright (C) 2026, Enye contributors
+#               2022, Manuel Genovés <manuel.genoves@gmail.com>
 #               2019, Gonçalo Silva
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License version 3, as published
@@ -13,15 +14,47 @@
 # with this program.  If not, see <http://www.gnu.org/licenses/>.
 # END LICENSE
 
-from multiprocessing import Pipe, Process
+"""Incremental Markdown styling of a GtkTextBuffer.
+
+Design (see markup_engine for the styling rules):
+
+* For every line we cache its *entry state* (``self.states``) and whether
+  it starts a styling unit (``self.ustart``). The lists are spliced on every
+  insertion/deletion so that indices always match buffer lines.
+* An edit creates a *task*: "restyle from the unit containing the line
+  before the edit, at least through the last edited line, then continue
+  until the newly computed state matches the cached one". Tasks hold their
+  position in GtkTextMarks, so they survive later edits.
+* Tasks run on the main thread in an idle handler with a time budget, so
+  nothing proportional to the document size ever runs in one go. A typical
+  keystroke restyles exactly one line (paragraph). Opening a fenced code
+  block at the top of a 1 MB file restyles the rest of the document in
+  small slices between frames.
+* Only the tags of the affected lines are touched, so GTK only relayouts
+  those lines (Apostrophe removed and re-applied every tag of the whole
+  document on every keystroke and cursor move).
+* There are no worker processes and no pipes: nothing can block the main
+  loop waiting for another process.
+"""
+
+import time
 
 import gi
-from gi.repository import GLib, Gtk, Pango
-
-from enye import helpers
-from enye.markup_parser import parse_worker
 
 gi.require_version('Gtk', '4.0')
+from gi.repository import GLib, Gtk, Pango  # noqa: E402
+
+from enye import helpers  # noqa: E402
+from enye import markup_engine as engine  # noqa: E402
+
+
+class _Task:
+    __slots__ = ('start', 'end', 'state')
+
+    def __init__(self, start, end, state=None):
+        self.start = start    # GtkTextMark at the start line (left gravity)
+        self.end = end        # GtkTextMark: scan at least through this line
+        self.state = state    # entry state carried over from a paused scan
 
 
 class MarkupHandler:
@@ -39,85 +72,90 @@ class MarkupHandler:
     TAG_NAME_UNFOCUSED_TEXT = 'unfocused_text'
     TAG_NAME_MARGIN_INDENT = 'margin_indent'
 
+    # Time budget for one slice of restyling work on the main thread.
+    # Tests may lower it to exercise pausing/resuming at every unit.
+    BUDGET_S = 0.004
+    # Priority of the first slice after an edit: before GTK's layout and
+    # paint (GDK_PRIORITY_REDRAW = G_PRIORITY_HIGH_IDLE + 20) so the edited
+    # line is laid out once, already styled.
+    PRIORITY_EDIT = GLib.PRIORITY_HIGH_IDLE + 10
+    # Priority of follow-up slices: after painting, so long rescans never
+    # delay frames or input.
+    PRIORITY_BACKGROUND = GLib.PRIORITY_DEFAULT_IDLE
+
     def __init__(self, textview):
         self.textview = textview
         self.text_buffer = self.textview.get_buffer()
-        self.marked_up_text = None
-
-        # Tags.
         buffer = self.text_buffer
 
+        # Tags (same appearance as Apostrophe).
         self.tag_italic = buffer.create_tag(self.TAG_NAME_ITALIC,
                                             weight=Pango.Weight.NORMAL,
                                             style=Pango.Style.ITALIC)
-
         self.tag_bold = buffer.create_tag(self.TAG_NAME_BOLD,
                                           weight=Pango.Weight.BOLD,
                                           style=Pango.Style.NORMAL)
-
         self.tag_bold_italic = buffer.create_tag(self.TAG_NAME_BOLD_ITALIC,
                                                  weight=Pango.Weight.BOLD,
                                                  style=Pango.Style.ITALIC)
-
         self.tag_strikethrough = buffer.create_tag(self.TAG_NAME_STRIKETHROUGH,
                                                    strikethrough=True)
-
         self.tag_center = buffer.create_tag(self.TAG_NAME_CENTER,
                                             justification=Gtk.Justification.CENTER)
-
         self.tag_wrap_none = buffer.create_tag(self.TAG_NAME_WRAP_NONE,
                                                wrap_mode=Gtk.WrapMode.NONE,
                                                pixels_above_lines=0,
                                                pixels_below_lines=0)
-
         self.tag_plain_text = buffer.create_tag(self.TAG_NAME_PLAIN_TEXT,
                                                 weight=Pango.Weight.NORMAL,
                                                 style=Pango.Style.NORMAL,
                                                 strikethrough=False,
                                                 justification=Gtk.Justification.LEFT)
-
         self.tag_gray_text = buffer.create_tag(self.TAG_NAME_GRAY_TEXT,
                                                foreground='gray',
                                                weight=Pango.Weight.NORMAL,
                                                style=Pango.Style.NORMAL)
-
         self.tag_link_color_text = buffer.create_tag(self.TAG_NAME_LINK_COLOR_TEXT,
-                                               foreground='lightblue',
-                                               weight=Pango.Weight.NORMAL,
-                                               style=Pango.Style.ITALIC)
-
+                                                     foreground='lightblue',
+                                                     weight=Pango.Weight.NORMAL,
+                                                     style=Pango.Style.ITALIC)
         self.tag_code_text = buffer.create_tag(self.TAG_NAME_CODE_TEXT,
                                                weight=Pango.Weight.NORMAL,
                                                style=Pango.Style.NORMAL,
                                                strikethrough=False)
-
         self.tag_code_block = buffer.create_tag(self.TAG_NAME_CODE_BLOCK,
                                                 weight=Pango.Weight.NORMAL,
                                                 style=Pango.Style.NORMAL,
                                                 strikethrough=False,
                                                 indent=self.get_margin_indent(0, 1)[1])
-
-        self.tags_markup = {
-            self.TAG_NAME_ITALIC: lambda args: self.tag_italic,
-            self.TAG_NAME_BOLD: lambda args: self.tag_bold,
-            self.TAG_NAME_BOLD_ITALIC: lambda args: self.tag_bold_italic,
-            self.TAG_NAME_STRIKETHROUGH: lambda args: self.tag_strikethrough,
-            self.TAG_NAME_CENTER: lambda args: self.tag_center,
-            self.TAG_NAME_WRAP_NONE: lambda args: self.tag_wrap_none,
-            self.TAG_NAME_PLAIN_TEXT: lambda args: self.tag_plain_text,
-            self.TAG_NAME_GRAY_TEXT: lambda args: self.tag_gray_text,
-            self.TAG_NAME_LINK_COLOR_TEXT: lambda args: self.tag_link_color_text,
-            self.TAG_NAME_CODE_TEXT: lambda args: self.tag_code_text,
-            self.TAG_NAME_CODE_BLOCK: lambda args: self.tag_code_block,
-            self.TAG_NAME_MARGIN_INDENT: lambda args: self.get_margin_indent_tag(
-                *args)
-        }
-
         # Focus mode.
         self.tag_unfocused_text = buffer.create_tag(self.TAG_NAME_UNFOCUSED_TEXT,
                                                     foreground='gray',
                                                     weight=Pango.Weight.NORMAL,
                                                     style=Pango.Style.NORMAL)
+
+        self._fixed_tags = {
+            engine.T_ITALIC: self.tag_italic,
+            engine.T_BOLD: self.tag_bold,
+            engine.T_BOLD_ITALIC: self.tag_bold_italic,
+            engine.T_STRIKE: self.tag_strikethrough,
+            engine.T_CENTER: self.tag_center,
+            engine.T_WRAP_NONE: self.tag_wrap_none,
+            engine.T_GRAY: self.tag_gray_text,
+            engine.T_LINK: self.tag_link_color_text,
+            engine.T_CODE: self.tag_code_text,
+            engine.T_CODE_BLOCK: self.tag_code_block,
+        }
+        # Every tag the engine may apply; all of them are cleared from a
+        # line before it is restyled.
+        self._markup_tags = list(self._fixed_tags.values())
+
+        # Kept for compatibility with code that looks tags up by name.
+        self.tags_markup = {name: (lambda args, t=tag: t)
+                            for name, tag in self._fixed_tags.items()}
+        self.tags_markup[self.TAG_NAME_PLAIN_TEXT] = lambda args: self.tag_plain_text
+        self.tags_markup[self.TAG_NAME_MARGIN_INDENT] = \
+            lambda args: self.get_margin_indent_tag(*args)
 
         # Margin and indents.
         # A baseline margin is set to allow negative offsets for formatting
@@ -130,19 +168,35 @@ class MarkupHandler:
         # Style.
         self.on_style_updated()
 
-        # Worker process to handle parsing.
-        self.parsing = False
-        self.apply_pending = False
-        self.parent_conn, child_conn = Pipe()
-        self.worker = Process(target=parse_worker, args=(child_conn,),
-                              daemon=True)
-        self.worker.start()
-        child_conn.close()
-        self._io_watch_id = GLib.io_add_watch(
-            self.parent_conn.fileno(),
-            GLib.PRIORITY_DEFAULT,
-            GLib.IO_IN,
-            self.on_parsed)
+        # Incremental state.
+        self.states = [engine.START]
+        self.ustart = [True]
+        self._tasks = []
+        self._op_stack = []
+        self._idle_id = None
+        self._stopped = False
+
+        # Focus mode.
+        self._focus_start = None
+        self._focus_end = None
+        self._focus_active = False
+        self._focus_idle_id = None
+
+        # Statistics for tests and the stall recorder.
+        self.stats = {'units': 0, 'slices': 0, 'resyncs': 0}
+
+        self._handlers = [
+            buffer.connect('insert-text', self._on_insert_before),
+            buffer.connect_after('insert-text', self._on_insert_after),
+            buffer.connect('delete-range', self._on_delete_before),
+            buffer.connect_after('delete-range', self._on_delete_after),
+        ]
+
+        if buffer.get_char_count() or buffer.get_line_count() != 1:
+            self._resync()
+
+    # ------------------------------------------------------------------
+    # Appearance
 
     def on_style_updated(self, *_):
         style_context = self.textview.get_style_context()
@@ -157,84 +211,6 @@ class MarkupHandler:
             (_, color) = style_context.lookup_color('lightblue')
         self.tag_link_color_text.set_property("foreground", color.to_string())
 
-    def apply(self):
-        """Applies markup, parsing it in a worker process
-        if the text has changed.
-
-        In case parsing is already running, it will re-apply once it finishes.
-        This ensure that the pipe doesn't fill (and block) if multiple requests
-        are made in quick succession."""
-
-        if not self.parsing:
-            self.parsing = True
-            self.apply_pending = False
-
-            text = self.text_buffer.get_slice(
-                self.text_buffer.get_start_iter(),
-                self.text_buffer.get_end_iter(),
-                False)
-            if text != self.marked_up_text:
-                self.parent_conn.send(text)
-            else:
-                self.do_apply(text)
-        else:
-            self.apply_pending = True
-
-    def on_parsed(self, _source, _condition):
-        """Reads the parsing result from the pipe
-        and triggers any pending apply."""
-
-        if self.apply_pending:
-            self.parsing = False # self.apply will reenable it right away.
-            self.apply()  # self.apply clears the apply pending flag.
-
-        try:
-            if self.parent_conn.poll():
-                self.do_apply(*self.parent_conn.recv())
-            return True
-        except (EOFError, OSError):
-            return False
-        finally:
-            self.parsing = False
-
-
-    def do_apply(self, original_text, result=[]):
-        """Applies the result of parsing if the current text
-        matches the original text."""
-
-        buffer = self.text_buffer
-        start = buffer.get_start_iter()
-        end = buffer.get_end_iter()
-        text = self.text_buffer.get_slice(start, end, False)
-
-        # Apply markup tags.
-        if text == original_text and text != self.marked_up_text:
-            buffer.remove_tag(self.tag_italic, start, end)
-            buffer.remove_tag(self.tag_bold, start, end)
-            buffer.remove_tag(self.tag_bold_italic, start, end)
-            buffer.remove_tag(self.tag_strikethrough, start, end)
-            buffer.remove_tag(self.tag_center, start, end)
-            buffer.remove_tag(self.tag_plain_text, start, end)
-            buffer.remove_tag(self.tag_gray_text, start, end)
-            buffer.remove_tag(self.tag_code_text, start, end)
-            buffer.remove_tag(self.tag_code_block, start, end)
-            buffer.remove_tag(self.tag_wrap_none, start, end)
-            for tag in self.tags_margins_indents.values():
-                buffer.remove_tag(tag, start, end)
-
-            for tag_name, tag_args, tag_start, tag_end in result:
-                buffer.apply_tag(
-                    self.tags_markup[tag_name](tag_args),
-                    buffer.get_iter_at_offset(tag_start),
-                    buffer.get_iter_at_offset(tag_end))
-
-        # Apply focus mode tag (grey out before/after current sentence).
-        buffer.remove_tag(self.tag_unfocused_text, start, end)
-        if self.textview.focus_mode:
-            start_sentence, end_sentence = buffer.get_current_sentence_bounds()
-            buffer.apply_tag(self.tag_unfocused_text, start, start_sentence)
-            buffer.apply_tag(self.tag_unfocused_text, end_sentence, end)
-
     # Margin and indent are cumulative. They differ in two ways:
     # * Margin is always in the beginning,
     # which means it effectively only affects the first line
@@ -244,15 +220,15 @@ class MarkupHandler:
     # Indent is always positive, or 0.
     def get_margin_indent_tag(self, margin_level, indent_level):
         level = (margin_level, indent_level)
-        if level not in self.tags_margins_indents:
+        tag = self.tags_margins_indents.get(level)
+        if tag is None:
             margin, indent = self.get_margin_indent(margin_level, indent_level)
             tag = self.text_buffer.create_tag(
                 "margin_indent_{}_{}".format(margin_level, indent_level),
                 left_margin=margin, indent=indent)
             self.tags_margins_indents[level] = tag
-            return tag
-        else:
-            return self.tags_margins_indents[level]
+            self._markup_tags.append(tag)
+        return tag
 
     def get_margin_indent(self, margin_level, indent_level,
                           baseline_margin=None, char_width=None):
@@ -284,12 +260,362 @@ class MarkupHandler:
             margin, indent = self.get_margin_indent(
                 *level, baseline_margin, char_width)
             tag.set_properties(left_margin=margin, indent=indent)
+        self.tag_code_block.set_property(
+            'indent', self.get_margin_indent(0, 1, baseline_margin, char_width)[1])
+
+    def _tag_for(self, key):
+        tag = self._fixed_tags.get(key)
+        if tag is None:
+            tag = self.get_margin_indent_tag(key[1], key[2])
+        return tag
+
+    # ------------------------------------------------------------------
+    # Public API (kept compatible with Apostrophe's MarkupHandler)
+
+    def apply(self):
+        """Bring styling and focus mode up to date.
+
+        Cheap: styling is already maintained incrementally, so this only
+        refreshes focus mode and makes sure pending work is scheduled."""
+        if self._stopped:
+            return
+        self.update_focus()
+        if self._tasks:
+            self._schedule(self.PRIORITY_EDIT)
 
     def stop(self, *_):
-        if self._io_watch_id is not None:
-            GLib.source_remove(self._io_watch_id)
-            self._io_watch_id = None
-        self.parent_conn.close()
-        if self.worker.is_alive():
-            self.worker.terminate()
-        self.worker.join()
+        if self._stopped:
+            return
+        self._stopped = True
+        if self._idle_id is not None:
+            GLib.source_remove(self._idle_id)
+            self._idle_id = None
+        if self._focus_idle_id is not None:
+            GLib.source_remove(self._focus_idle_id)
+            self._focus_idle_id = None
+        for handler in self._handlers:
+            if self.text_buffer.handler_is_connected(handler):
+                self.text_buffer.disconnect(handler)
+        self._handlers = []
+        self._tasks = []
+
+    def is_idle(self):
+        """True when every line is styled for the current text."""
+        return not self._tasks
+
+    def flush(self):
+        """Finish all pending styling synchronously (tests, export)."""
+        while self._tasks:
+            self._run(deadline=None)
+
+    # ------------------------------------------------------------------
+    # Tracking edits
+
+    def _on_insert_before(self, buffer, location, text, _length):
+        self._op_stack.append((location.get_line(),
+                               engine.count_line_breaks(text)))
+
+    def _on_insert_after(self, buffer, location, text, _length):
+        if not self._op_stack:
+            self._resync()
+            return
+        line, breaks = self._op_stack.pop()
+        if self._stopped:
+            return
+        delta = buffer.get_line_count() - len(self.states)
+        if delta != breaks or line + breaks >= buffer.get_line_count():
+            # Could not account for the edit exactly (e.g. a "\r" followed
+            # by an inserted "\n" merges into one line break, or a buffer
+            # subclass changed the text). Restyle everything, in slices.
+            self._resync()
+            return
+        if delta:
+            self.states[line + 1:line + 1] = [None] * delta
+            self.ustart[line + 1:line + 1] = [None] * delta
+        if self._focus_active:
+            self._unfocus_lines(line, line + delta)
+        self._add_task(line, line + delta)
+
+    def _on_delete_before(self, buffer, start, end):
+        self._op_stack.append((start.get_line(), end.get_line()))
+
+    def _on_delete_after(self, buffer, start, end):
+        if not self._op_stack:
+            self._resync()
+            return
+        first, last = self._op_stack.pop()
+        if self._stopped:
+            return
+        delta = len(self.states) - buffer.get_line_count()
+        if delta != last - first or first >= buffer.get_line_count():
+            self._resync()
+            return
+        if delta:
+            del self.states[first + 1:first + 1 + delta]
+            del self.ustart[first + 1:first + 1 + delta]
+        self._add_task(first, first)
+
+    def _resync(self):
+        """Forget everything and restyle the whole document (in slices)."""
+        if self._stopped:
+            return
+        self.stats['resyncs'] += 1
+        n = self.text_buffer.get_line_count()
+        self.states = [None] * n
+        self.ustart = [None] * n
+        self.states[0] = engine.START
+        self.ustart[0] = True
+        for task in self._tasks:
+            self._delete_task_marks(task)
+        self._tasks = []
+        buffer = self.text_buffer
+        start = buffer.create_mark(None, buffer.get_start_iter(), True)
+        end = buffer.create_mark(None, buffer.get_end_iter(), True)
+        self._tasks.append(_Task(start, end, engine.START))
+        if self._focus_active:
+            self._unfocus_lines(0, n - 1)
+        self._schedule(self.PRIORITY_EDIT)
+
+    def _add_task(self, first, last):
+        buffer = self.text_buffer
+        _, start_iter = buffer.get_iter_at_line(first)
+        _, end_iter = buffer.get_iter_at_line(last)
+        start = buffer.create_mark(None, start_iter, True)
+        end = buffer.create_mark(None, end_iter, True)
+        self._tasks.append(_Task(start, end))
+        self._schedule(self.PRIORITY_EDIT)
+
+    def _delete_task_marks(self, task):
+        buffer = self.text_buffer
+        if not task.start.get_deleted():
+            buffer.delete_mark(task.start)
+        if not task.end.get_deleted():
+            buffer.delete_mark(task.end)
+
+    # ------------------------------------------------------------------
+    # Running tasks
+
+    def _schedule(self, priority):
+        if self._idle_id is None and not self._stopped:
+            self._idle_id = GLib.idle_add(self._on_idle, priority=priority)
+
+    def _on_idle(self):
+        self._idle_id = None
+        if self._stopped:
+            return False
+        budget = self.BUDGET_S
+        self._run(deadline=time.perf_counter() + budget if budget is not None else None)
+        if self._tasks:
+            self._schedule(self.PRIORITY_BACKGROUND)
+        return False
+
+    def _run(self, deadline):
+        """Run tasks, newest first, until done or out of time."""
+        self.stats['slices'] += 1
+        while self._tasks:
+            task = self._tasks[-1]
+            finished = self._run_task(task, deadline)
+            if finished:
+                if task in self._tasks:
+                    self._tasks.remove(task)
+                self._delete_task_marks(task)
+            if deadline is not None and time.perf_counter() >= deadline:
+                return
+
+    def _line_of_mark(self, mark):
+        return self.text_buffer.get_iter_at_mark(mark).get_line()
+
+    def _line_text(self, line):
+        buffer = self.text_buffer
+        _, start = buffer.get_iter_at_line(line)
+        end = start.copy()
+        if not end.ends_line():
+            end.forward_to_line_end()
+        return buffer.get_slice(start, end, True)
+
+    def _run_task(self, task, deadline):
+        """Restyle units starting at the task position.
+
+        Returns True when the task is complete."""
+        states = self.states
+        ustart = self.ustart
+        start_iter = self.text_buffer.get_iter_at_mark(task.start)
+        line = start_iter.get_line()
+        carried = task.state
+        if carried is not None and not start_iter.starts_line():
+            # An edit removed the line start we paused at. That edit has its
+            # own (newer) task, which runs first and absorbs this one; if we
+            # get here anyway, fall back to the cached states.
+            carried = None
+        if carried is None:
+            # Walk back to a line whose entry state is known and that starts
+            # a unit. Lines before an edit keep valid cached states, so this
+            # only moves when several edits happened before the task ran.
+            while line > 0 and (ustart[line] is not True or states[line] is None):
+                line -= 1
+        state = carried if carried is not None else states[line]
+        if state is None:  # only possible at line 0
+            state = engine.START
+
+        end_line = self._line_of_mark(task.end)
+        n_lines = len(states)
+        text = self._line_text(line)
+        next_text = self._line_text(line + 1) if line + 1 < n_lines else None
+        first = True
+
+        while True:
+            # Absorb other tasks that start inside what we are about to do.
+            if len(self._tasks) > 1:
+                end_line = self._absorb(task, line, end_line)
+
+            if not first:
+                # Converged: the rest of the document is styled for a state
+                # identical to the one we would compute.
+                if (line > end_line and ustart[line] is True
+                        and states[line] == state):
+                    return True
+            first = False
+
+            if (line + 1 < n_lines and next_text is not None
+                    and engine.SETEXT_UNDERLINE.match(next_text) is not None):
+                after_text = self._line_text(line + 2) if line + 2 < n_lines else None
+            else:
+                after_text = None
+
+            k, spans, next_state = engine.style_unit(state, line, text, next_text)
+            self._apply_unit(line, k, spans, text if k == 1 else None)
+            states[line] = state
+            ustart[line] = True
+            if k == 2:
+                states[line + 1] = None
+                ustart[line + 1] = False
+            self.stats['units'] += 1
+
+            line += k
+            state = next_state
+            if line >= n_lines:
+                return True
+            if k == 1:
+                text = next_text
+                next_text = self._line_text(line + 1) if line + 1 < n_lines else None
+            else:
+                text = after_text
+                next_text = self._line_text(line + 1) if line + 1 < n_lines else None
+
+            if deadline is not None and time.perf_counter() >= deadline:
+                # Pause: remember where we are and the state there.
+                buffer = self.text_buffer
+                _, it = buffer.get_iter_at_line(line)
+                buffer.move_mark(task.start, it)
+                task.state = state
+                if end_line < line:
+                    buffer.move_mark(task.end, it)
+                return False
+
+    def _absorb(self, task, line, end_line):
+        """Merge other tasks whose start line is <= line into ``task``."""
+        for other in list(self._tasks):
+            if other is task:
+                continue
+            other_start = self._line_of_mark(other.start)
+            task_start = self._line_of_mark(task.start)
+            if task_start <= other_start <= line:
+                end_line = max(end_line, self._line_of_mark(other.end))
+                self._tasks.remove(other)
+                self._delete_task_marks(other)
+        if end_line != self._line_of_mark(task.end):
+            _, it = self.text_buffer.get_iter_at_line(end_line)
+            self.text_buffer.move_mark(task.end, it)
+        return end_line
+
+    def _apply_unit(self, line, k, spans, text):
+        buffer = self.text_buffer
+        _, start = buffer.get_iter_at_line(line)
+        if line + k < len(self.states):
+            _, end = buffer.get_iter_at_line(line + k)
+        else:
+            end = buffer.get_end_iter()
+        # Clear our tags on the whole unit, including the line terminator
+        # (inserted text may have inherited tags from a neighbour).
+        if not start.equal(end):
+            for tag in self._markup_tags:
+                buffer.remove_tag(tag, start, end)
+        for i in range(k):
+            line_spans = spans[i]
+            if not line_spans:
+                continue
+            for key, s, e in line_spans:
+                tag = self._tag_for(key)
+                _, s_iter = buffer.get_iter_at_line_offset(line + i, s)
+                if e == engine.EOL:
+                    if line + i + 1 < len(self.states):
+                        _, e_iter = buffer.get_iter_at_line(line + i + 1)
+                    else:
+                        e_iter = buffer.get_end_iter()
+                else:
+                    _, e_iter = buffer.get_iter_at_line_offset(line + i, e)
+                buffer.apply_tag(tag, s_iter, e_iter)
+
+    # ------------------------------------------------------------------
+    # Focus mode: everything but the current sentence is grayed out.
+    # Only the old and the new sentence are touched on each update.
+
+    def set_focus_mode(self, active):
+        buffer = self.text_buffer
+        start, end = buffer.get_bounds()
+        if active and not self._focus_active:
+            self._focus_active = True
+            buffer.apply_tag(self.tag_unfocused_text, start, end)
+            self._focus_start = self._focus_end = None
+            self.update_focus()
+        elif not active and self._focus_active:
+            self._focus_active = False
+            buffer.remove_tag(self.tag_unfocused_text, start, end)
+            self._clear_focus_marks()
+
+    def _clear_focus_marks(self):
+        buffer = self.text_buffer
+        for mark in (self._focus_start, self._focus_end):
+            if mark is not None and not mark.get_deleted():
+                buffer.delete_mark(mark)
+        self._focus_start = self._focus_end = None
+
+    def _unfocus_lines(self, first, last):
+        buffer = self.text_buffer
+        _, start = buffer.get_iter_at_line(first)
+        _, end = buffer.get_iter_at_line(last)
+        if not end.ends_line():
+            end.forward_to_line_end()
+        buffer.apply_tag(self.tag_unfocused_text, start, end)
+        # The current sentence may now be grayed out: refresh it once the
+        # edit (and any follow-up edits in the same main loop iteration)
+        # is complete.
+        if self._focus_idle_id is None:
+            self._focus_idle_id = GLib.idle_add(self._idle_update_focus,
+                                                priority=self.PRIORITY_EDIT)
+
+    def _idle_update_focus(self):
+        self._focus_idle_id = None
+        self.update_focus(force=True)
+        return False
+
+    def update_focus(self, force=False):
+        if not self._focus_active or self._stopped:
+            return
+        buffer = self.text_buffer
+        start, end = buffer.get_current_sentence_bounds()
+        if self._focus_start is not None and not force:
+            old_start = buffer.get_iter_at_mark(self._focus_start)
+            old_end = buffer.get_iter_at_mark(self._focus_end)
+            if old_start.equal(start) and old_end.equal(end):
+                return
+        if self._focus_start is not None:
+            old_start = buffer.get_iter_at_mark(self._focus_start)
+            old_end = buffer.get_iter_at_mark(self._focus_end)
+            buffer.apply_tag(self.tag_unfocused_text, old_start, old_end)
+            buffer.move_mark(self._focus_start, start)
+            buffer.move_mark(self._focus_end, end)
+        else:
+            self._focus_start = buffer.create_mark(None, start, True)
+            self._focus_end = buffer.create_mark(None, end, False)
+        buffer.remove_tag(self.tag_unfocused_text, start, end)

@@ -267,16 +267,19 @@ class EnyeTextView(GtkSource.View):
         self.set_text('')
 
     def smooth_scroll_to(self, mark=None):
-        """Scrolls if needed to ensure mark is visible.
+        """Keep mark (default: the cursor) visible.
 
-        If mark is unspecified, the cursor is used."""
+        Enye never animates scrolling in response to typing or cursor
+        movement: GTK's own queued scroll is used, which is resolved during
+        the next layout and costs nothing per keystroke. In focus mode the
+        cursor line is kept centred (typewriter scrolling)."""
 
-        if self.scroller is None:
-            return
         if mark is None:
             mark = self.buffer.get_insert()
-        GLib.idle_add(self.scroller.smooth_scroll_to_mark,
-                      mark, self.focus_mode)
+        if self.focus_mode:
+            self.scroll_to_mark(mark, 0.0, True, 0.0, 0.5)
+        else:
+            self.scroll_mark_onscreen(mark)
 
     @Gtk.Template.Callback()
     def _on_button_pressed_event(self, gesture, n_press, x, y):
@@ -294,14 +297,14 @@ class EnyeTextView(GtkSource.View):
     @Gtk.Template.Callback()
     def _on_button_release_event(self, *args, **kwargs):
         if self.focus_mode:
-            self.markup.apply()
+            self.markup.update_focus()
             self.smooth_scroll_to()
         return False
 
     @Gtk.Template.Callback()
     def _on_focus_mode_update(self, *args, **kwargs):
         self.update_vertical_margin()
-        self.markup.apply()
+        self.markup.set_focus_mode(self.focus_mode)
         self.smooth_scroll_to()
         self._on_spellcheck_update()
         self.grab_focus()
@@ -310,8 +313,11 @@ class EnyeTextView(GtkSource.View):
     def _on_mark_set(self, _text_buffer, _location, mark, _data=None):
         # only scroll if the cursor was moved by keyboard.
         # otherwise check _on_button_release_event
-        if mark.get_name() == 'selection_bound' and not self.gesture_controller.is_active():
-            self.markup.apply()
+        # Cursor movement does no styling work at all; only focus mode
+        # (current sentence highlight + typewriter scrolling) reacts to it.
+        if (self.focus_mode and mark.get_name() == 'selection_bound'
+                and not self.gesture_controller.is_active()):
+            self.markup.update_focus()
             if not self.buffer.get_has_selection():
                 self.smooth_scroll_to(mark)
         elif mark.get_name() == 'gtk_drag_target':
@@ -335,7 +341,10 @@ class EnyeTextView(GtkSource.View):
 
     @Gtk.Template.Callback()
     def _on_text_changed(self, *_):
-        self.markup.apply()
+        # Styling is maintained incrementally by MarkupHandler's own buffer
+        # signal handlers. Here we only keep the cursor in view.
+        if self.focus_mode:
+            self.markup.update_focus()
         self.smooth_scroll_to()
 
     def _on_vadjustment_changed(self, *_):
