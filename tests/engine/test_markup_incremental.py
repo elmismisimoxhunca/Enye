@@ -112,6 +112,27 @@ def fixed_cases():
     t = '# A\r\n**b**\rc'
     _, buffer, handler = styled(t)
     check(common.dump_tags(buffer, handler) == common.reference_tags(t), 'CRLF/CR line ends')
+    # Edits whose effect is on the line *above* (styling looks one line ahead)
+    def edited(text, *steps):
+        _, buffer, handler = styled(text)
+        for kind, a, b in steps:
+            if kind == 'ins':
+                buffer.insert(buffer.get_iter_at_offset(a), b)
+            else:
+                buffer.delete(buffer.get_iter_at_offset(a), buffer.get_iter_at_offset(b))
+            common.drain(handler)
+        now = buffer.get_text(*buffer.get_bounds(), True)
+        return common.dump_tags(buffer, handler) == common.reference_tags(now, buffer), now
+    ok, now = edited('Título\nx\n\nfin', ('del', 7, 8), ('ins', 7, '---'))
+    check(ok and now == 'Título\n---\n\nfin', 'typing an underline makes the line above a header')
+    ok, _ = edited('Título\n\nfin', ('ins', 7, '==='))
+    check(ok, 'inserting an underline line below a paragraph')
+    ok, _ = edited('Título\n---\n\nfin', ('ins', 7, 'x'))
+    check(ok, 'breaking an underline turns the header back into text')
+    ok, _ = edited('a\n\n---\n\nb', ('ins', 7, 'texto'))
+    check(ok, 'text right after a rule turns it into a setext underline/no rule')
+    ok, _ = edited('a\n\n---\nb', ('ins', 7, '\n'))
+    check(ok, 'a blank line after --- makes it a rule')
     print(f'fixed cases: {"OK" if not FAILURES else f"{len(FAILURES)} failures"}', flush=True)
 
 
@@ -158,7 +179,22 @@ class Fuzzer:
                 buffer.delete(buffer.get_iter_at_offset(a),
                               buffer.get_iter_at_offset(min(n, a + length)))
                 return 'delete'
-            if op < 0.85:
+            if op < 0.84:
+                # Edit at a line start / replace a whole line: creates and
+                # breaks setext underlines, rules and blank lines, whose
+                # effect is on the line above.
+                line = rng.randrange(buffer.get_line_count())
+                _, start = buffer.get_iter_at_line(line)
+                if rng.random() < 0.5:
+                    buffer.insert(start, rng.choice(['---', '===', '-', '=', '\n', '---\n', 'x', '***']))
+                else:
+                    end = start.copy()
+                    if not end.ends_line():
+                        end.forward_to_line_end()
+                    buffer.delete(start, end)
+                    buffer.insert(start, rng.choice(['', '---', '===', '- ', 'texto', '***']))
+                return 'line'
+            if op < 0.87:
                 # newline in the middle of a line, then type after it
                 it = buffer.get_iter_at_offset(self.offset())
                 buffer.insert(it, '\n' + rng.choice(SNIPPETS))

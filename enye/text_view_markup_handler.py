@@ -397,6 +397,11 @@ class MarkupHandler:
 
     def _add_task(self, first, last):
         buffer = self.text_buffer
+        # A unit's styling depends on the line after it (a setext underline,
+        # or the blank line a thematic break needs), so an edit on line L can
+        # change the unit that starts on L - 1: restyle from there.
+        # _run_task walks further back to the start of that line's unit.
+        first = max(0, first - 1)
         _, start_iter = buffer.get_iter_at_line(first)
         _, end_iter = buffer.get_iter_at_line(last)
         start = buffer.create_mark(None, start_iter, True)
