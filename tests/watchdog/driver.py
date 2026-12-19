@@ -27,6 +27,19 @@ from enye import config, watchdog, child_processes  # noqa: E402
 from enye.application import Application  # noqa: E402
 
 PARAMS = json.loads(os.environ.get("ENYE_TEST_PARAMS", "{}"))
+
+# Every error page the preview converter produces (pandoc failures).
+from enye import preview_converter  # noqa: E402
+PREVIEW_ERRORS = []
+_error_html = preview_converter.error_html
+
+
+def _record_error_html(message):
+    PREVIEW_ERRORS.append(message)
+    return _error_html(message)
+
+
+preview_converter.error_html = _record_error_html
 SCENARIOS = {}
 
 
@@ -173,6 +186,7 @@ def preview_big(app, win, result):
     phases["scrolling"] = stalls_since(mark)
 
     result["phases"] = phases
+    result["preview_errors"] = list(PREVIEW_ERRORS)
     result["live_children"] = child_processes.live_children()
 
 
@@ -230,12 +244,127 @@ def hold_children(app, win, result):
     yield 600000        # wait to be killed
 
 
+def write_recents(n, tmpdir):
+    """A recently-used.xbel with ``n`` markdown entries, every other one
+    pointing to a file that does not exist (only in the test's XDG_DATA_HOME)."""
+    data_home = os.environ["XDG_DATA_HOME"]
+    os.makedirs(tmpdir, exist_ok=True)
+    entries = []
+    for i in range(n):
+        path = os.path.join(tmpdir, "doc-%04d.md" % i)
+        if i % 2 == 0:
+            with open(path, "w") as f:
+                f.write("# doc %d\n" % i)
+        # Recent stamps: GTK drops entries older than gtk-recent-files-max-age.
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S.000000Z",
+                              time.gmtime(time.time() - 3600 - i))
+        entries.append(
+            '<bookmark href="file://%s" added="%s" modified="%s" visited="%s">'
+            '<info><metadata owner="http://freedesktop.org">'
+            '<mime:mime-type type="text/markdown"/>'
+            '<bookmark:applications><bookmark:application name="enye" '
+            'exec="&apos;enye %%u&apos;" modified="%s" count="1"/>'
+            '</bookmark:applications></metadata></info></bookmark>'
+            % (path, stamp, stamp, stamp, stamp))
+    with open(os.path.join(data_home, "recently-used.xbel"), "w") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<xbel version="1.0" '
+                'xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks" '
+                'xmlns:mime="http://www.freedesktop.org/standards/shared-mime-info">\n'
+                + "\n".join(entries) + "\n</xbel>\n")
+
+
+@scenario
+def recents(app, win, result):
+    """Upstream #592: opening the recent files popover is very slow."""
+    from gi.repository import Gtk
+    yield 2000
+    manager = Gtk.RecentManager.get_default()
+    result["items_before"] = len(manager.get_items())
+    popover = win.headerbar.open_menu
+    mark = stall_mark()
+    t0 = time.monotonic()
+    popover.popup()
+    yield 3000
+    result["popup_events"] = stalls_since(mark)
+    result["rows"] = popover.model.get_n_items() if hasattr(popover, "model") else None
+    popover.popdown()
+    # Another application touching the recent list must not stall us either.
+    mark = stall_mark()
+    for i in range(5):
+        manager.add_item("file://" + os.path.join(PARAMS["docs"], "doc-%04d.md" % (2 * i)))
+        yield 300
+    yield 1000
+    result["changed_events"] = stalls_since(mark)
+    result["items_after"] = len(manager.get_items())
+    result["elapsed"] = time.monotonic() - t0
+
+
+@scenario
+def preview_hang(app, win, result):
+    """A web process that stops responding (WebKit bug 325185 makes it spin
+    forever) must give an error page with Retry, never an endless spinner,
+    and must never stall the editor."""
+    import signal
+    from enye import preview_handler
+    preview_handler.LOAD_TIMEOUT_S = PARAMS.get("load_timeout", 3)
+    yield from wait_until(lambda: doc_loaded(win, PARAMS["min_chars"]), 60000)
+    win.set_property("preview", True)
+    result["rendered"] = yield from wait_until(lambda: preview_rendered(win), 60000)
+    pids = [pid for pid, name in tagged_processes() if name.startswith("WebKitWebProc")]
+    result["web_processes"] = pids
+    mark = stall_mark()
+    for pid in pids:
+        os.kill(pid, signal.SIGSTOP)
+    try:
+        yield from type_text(win, "hang ", 60)
+        stack = win.preview_stack
+        result["error_page_shown"] = yield from wait_until(
+            lambda: stack.get_visible_child_name() == "preview-error", 30000)
+        yield from type_text(win, "still typing ", 60)
+    finally:
+        for pid in pids:
+            try:
+                os.kill(pid, signal.SIGCONT)
+            except ProcessLookupError:
+                pass
+    result["hang_events"] = stalls_since(mark)
+    mark = stall_mark()
+    win.preview_handler._on_retry()
+    result["rendered_after_retry"] = yield from wait_until(
+        lambda: preview_rendered(win) and
+        win.preview_stack.get_visible_child() is win.preview_handler.web_view, 60000)
+    result["retry_events"] = stalls_since(mark)
+
+
+def tagged_processes():
+    tag = ("ENYE_TEST_TAG=" + os.environ["ENYE_TEST_TAG"]).encode()
+    found = []
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            with open("/proc/%s/environ" % pid, "rb") as f:
+                if tag not in f.read().split(b"\0"):
+                    continue
+            with open("/proc/%s/comm" % pid) as f:
+                found.append((int(pid), f.read().strip()))
+        except OSError:
+            continue
+    return found
+
+
 # ---- runner ----------------------------------------------------------------
 
 def main():
     name = sys.argv[1]
     files = sys.argv[2:]
     fn = SCENARIOS[name]
+    # Settings live in memory (GSETTINGS_BACKEND=memory), never the user's.
+    from enye.settings import Settings
+    for key, value in PARAMS.get("settings", {}).items():
+        Settings.new().set_value(key, GLib.Variant("b" if isinstance(value, bool) else "s", value))
+    if PARAMS.get("recents"):
+        write_recents(PARAMS["recents"], PARAMS["docs"])
     app = Application(config.APP_ID)
     result = {"scenario": name}
     state = {}

@@ -18,7 +18,7 @@ Design
   stores ``time.monotonic()`` in an attribute. That is all the main thread
   does, plus one comparison: when the gap since the previous beat exceeds the
   threshold, it appends an "end" record (exact duration) to a deque.
-* Watcher: a daemon thread that wakes every ``HEARTBEAT_MS``. When the last
+* Watcher: a daemon thread that wakes every ``WATCH_MS``. When the last
   beat is older than the threshold it records a "start" event with the main
   thread's Python stack (``sys._current_frames()``) and cheap native info from
   /proc (thread state, wchan, current syscall), and keeps sampling every
@@ -43,6 +43,12 @@ Environment
 ``ENYE_WATCHDOG=0``           disable the recorder.
 ``ENYE_STALL_LOG=/path``      log to this file instead.
 ``ENYE_STALL_THRESHOLD_MS=N`` threshold (default 250).
+``ENYE_STALL_PY_SPY=/path/to/py-spy`` (debugging, off by default) also
+                              record the main thread's native stack with
+                              ``py-spy dump --native`` at the start of
+                              each stall (needs ptrace permission; costs
+                              ~0.5 s of the watcher thread, never the main
+                              thread's time).
 
 Tests use ``get_recorder().events`` (in-process) or the log file.
 """
@@ -52,6 +58,7 @@ import datetime
 import json
 import logging
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -62,6 +69,7 @@ from gi.repository import GLib
 LOGGER = logging.getLogger('enye')
 
 HEARTBEAT_MS = 50
+WATCH_MS = 100           # watcher thread period (detection granularity)
 DEFAULT_THRESHOLD_MS = 250
 RESAMPLE_S = 1.0
 MAX_SAMPLES = 5
@@ -146,7 +154,7 @@ class StallRecorder:
             self._source_id = None
         self._stop.set()
         if self._thread is not None and self._thread is not threading.current_thread():
-            # The watcher wakes every HEARTBEAT_MS; this waits at most that.
+            # The watcher wakes every WATCH_MS; this waits at most that.
             self._thread.join(timeout=1)
         self._thread = None
 
@@ -164,11 +172,12 @@ class StallRecorder:
 
     def _watch(self):
         interval = HEARTBEAT_MS / 1000
+        period = WATCH_MS / 1000
         in_stall = False
         stall_beat = None
         samples = 0
         next_sample = 0
-        while not self._stop.wait(interval):
+        while not self._stop.wait(period):
             try:
                 now = time.monotonic()
                 last = self._last_beat
@@ -211,10 +220,31 @@ class StallRecorder:
         frame = sys._current_frames().get(self._main_thread.ident)
         stack = traceback.format_stack(frame) if frame is not None else []
         del frame
-        return {"event": kind, "id": self._stall_id,
-                "elapsed_ms": round(late * 1000),
-                "stack": [line.rstrip("\n") for line in stack],
-                "native": native_info(self._main_thread.native_id)}
+        event = {"event": kind, "id": self._stall_id,
+                 "elapsed_ms": round(late * 1000),
+                 "stack": [line.rstrip("\n") for line in stack],
+                 "native": native_info(self._main_thread.native_id)}
+        py_spy = os.environ.get("ENYE_STALL_PY_SPY")
+        if py_spy and kind == "stall-start":
+            event["native_stack"] = self._native_stack(py_spy)
+        return event
+
+    def _native_stack(self, py_spy):
+        try:
+            out = subprocess.run([py_spy, "dump", "--native", "--pid", str(os.getpid())],
+                                 stdin=subprocess.DEVNULL, capture_output=True,
+                                 text=True, timeout=10).stdout
+        except (OSError, subprocess.SubprocessError) as e:
+            return [str(e)]
+        # Keep only the main thread's block.
+        lines, keep = [], False
+        for line in out.splitlines():
+            if line.startswith("Thread "):
+                keep = "%d" % self._main_thread.native_id in line or \
+                    "0x%x" % self._main_thread.ident in line.lower()
+            if keep:
+                lines.append(line)
+        return lines or out.splitlines()
 
     def _record(self, event):
         event["time"] = datetime.datetime.now().isoformat(timespec="milliseconds")

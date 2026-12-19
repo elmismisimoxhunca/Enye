@@ -44,7 +44,6 @@ logger = logging.getLogger('enye')
 LOAD_TIMEOUT_S = 30
 GPU_WARM_UP_MAX_S = 3
 
-_gpu_warm_up = None     # threading.Event, set when the warm-up is done
 
 
 def warm_up_gpus():
@@ -55,13 +54,11 @@ def warm_up_gpus():
     discrete GPU is usually runtime-suspended, and that open() blocks until
     the GPU has resumed: measured 1.05 s for nouveau (state D, wchan msleep),
     a 1.2 s freeze of the editor the first time the preview is shown.
-    Waking the GPUs here, while pandoc converts the document, makes WebKit's
+    Waking the GPUs in a worker thread just before the web view is created
+    (see PreviewHandler._gpu_ready) makes WebKit's
     open() instant. Opening a render node needs no privileges and changes
     nothing."""
-    global _gpu_warm_up
-    if _gpu_warm_up is not None:
-        return _gpu_warm_up
-    _gpu_warm_up = done = threading.Event()
+    done = threading.Event()
 
     def warm():
         try:
@@ -119,6 +116,7 @@ class PreviewHandler:
         self._load_timeout_id = None
         self._error_page = None
         self._gpu_wait_start = 0
+        self._gpu_warm_up = None
 
         self.window().connect("notify::title", self.on_window_title_changed)
         self.window().connect("destroy", self.on_main_window_destroyed)
@@ -140,10 +138,6 @@ class PreviewHandler:
 
         if step == Step.CONVERT_HTML:
             # First step: convert text to HTML.
-            if not self.web_view:
-                warm_up_gpus()
-                if not self._gpu_wait_start:
-                    self._gpu_wait_start = time.monotonic()
             buf = self.text_view().get_buffer()
 
             secure_preview = self.window().current.security_level == PreviewSecurity.RESTRICTED
@@ -293,10 +287,15 @@ class PreviewHandler:
             self._show_error_page()
 
     def _gpu_ready(self, html):
-        """False (and retry later, at most GPU_WARM_UP_MAX_S) while the GPU
-        warm-up started in the conversion step is still running."""
-        done = warm_up_gpus()
-        if done.is_set() or time.monotonic() - self._gpu_wait_start > GPU_WARM_UP_MAX_S:
+        """Before the web view is created: start the GPU warm-up and return
+        False (retrying later, at most GPU_WARM_UP_MAX_S) until it is done.
+        It must run right before the web view is created: a GPU woken during
+        a long conversion has gone back to sleep 5 s later."""
+        if self._gpu_warm_up is None:
+            self._gpu_warm_up = warm_up_gpus()
+            self._gpu_wait_start = time.monotonic()
+        if self._gpu_warm_up.is_set() or \
+                time.monotonic() - self._gpu_wait_start > GPU_WARM_UP_MAX_S:
             return True
         self.web_view_pending_html = html
 
