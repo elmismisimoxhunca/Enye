@@ -35,7 +35,11 @@ The quick tier also runs the styling-engine tests
   own session, killed with everything it spawned (by PID) on timeout.
 * A private **Xvfb** is started for the test session (no window ever appears
   on your desktop, even from a graphical terminal) and a private **D-Bus**
-  session bus (the editor can't reach your running apps or a running Enye).
+  session bus with *no activatable services* (no portals, keyring or a11y
+  bus: the editor can't reach your running apps or a running Enye, and
+  starts in seconds instead of waiting for activation timeouts).
+* Every process of a run carries `ENYE_TEST_TAG` in its environment, so
+  leftovers are found (and killed by PID) even after reparenting.
 * Each run gets its own temporary `HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`,
   `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`; GSettings uses the in-memory backend.
 * Documents are copied into the run directory before they are opened.
@@ -212,6 +216,28 @@ profile{by_tottime, by_cumulative}   # with profile=True
 * **Hard timeout** (parent side): signal `SIGRTMIN+6` (faulthandler dump;
   not SIGUSR1, which WebKit takes over), then SIGKILL of the editor and
   every process it spawned.
+
+### Enye's stall recorder
+
+When the target has `enye/watchdog.py`, the run sets `ENYE_STALL_LOG` to
+`<run dir>/stalls.log` and returns the recorder's events as
+`result.app_stalls`; `result.max_stall_ms()` takes them into account. The
+harness heartbeat stays as an independent check (and is the only detector
+for Apostrophe baselines).
+
+### Scenarios in the `steps(app, out)` style
+
+A scenario with two parameters is called as `steps(app, out)`, where
+`out(**event)` is `s.emit`; `done`/`error` events are emitted at the end,
+as `tests/save/app_harness.py` did. Read them with `running.read_until`.
+
+### Authoritative performance numbers
+
+Xvfb numbers are relative (software rendering, shared machines). For
+numbers that match what a user feels, run on a real display:
+`ENYE_TEST_USE_DISPLAY=1 ENYE_TEST_GSK_RENDERER=ngl scripts/run-tests perf`
+(windows will appear on that display; your settings and documents are still
+isolated).
 
 ## Other editors (baselines)
 
