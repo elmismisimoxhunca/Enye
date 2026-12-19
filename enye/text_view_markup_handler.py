@@ -456,8 +456,10 @@ class MarkupHandler:
             n = len(text)
             start = location.copy()
             start.backward_chars(n)
-            inherited = [self._key_of_tag[t] for t in start.get_tags()
-                         if t in self._key_of_tag]
+            # has_tag(), not get_tags(): PyGObject 3.50 leaks 48 bytes for
+            # every empty list returned (plain text: most keystrokes).
+            inherited = [key for tag, key in self._key_of_tag.items()
+                         if start.has_tag(tag)]
             self.spans[line] = _cover_insert(
                 _coverage(self.spans[line]), start.get_line_offset(), n,
                 inherited)
