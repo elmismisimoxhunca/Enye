@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Enye application icon: a lowercase "ñ" on a sheet of paper.
+     Original artwork for Enye. SPDX-License-Identifier: CC-BY-SA-4.0 OR GPL-3.0-only -->
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <rect x="8" y="12" width="112" height="104" rx="22" fill="#3d3846"/>
-  <rect x="8" y="8" width="112" height="104" rx="22" fill="#f6f5f4"/>
-  <path d="M30 70 C 38 46, 54 44, 64 58 S 88 72, 98 50" fill="none" stroke="#1c71d8" stroke-width="12" stroke-linecap="round"/>
+  <!-- page edge (bottom thickness) -->
+  <rect x="18" y="14" width="92" height="104" rx="12" fill="#c0bfbc"/>
+  <!-- page -->
+  <rect x="18" y="10" width="92" height="104" rx="12" fill="#fafafa"/>
+  <!-- a few lines of text at the foot of the page -->
+  <rect x="32" y="94" width="64" height="4" rx="2" fill="#deddda"/>
+  <rect x="32" y="102" width="42" height="4" rx="2" fill="#deddda"/>
+  <!-- the n -->
+  <path d="M45 84 V54 M45 64 C45 54, 52 49, 61 49 C71 49, 79 55, 79 65 V84"
+        fill="none" stroke="#241f31" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the tilde -->
+  <path d="M43 36 C47 28, 54 26, 60 31 C66 36, 73 38, 81 28"
+        fill="none" stroke="#c64600" stroke-width="7" stroke-linecap="round"/>
 </svg>

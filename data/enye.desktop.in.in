@@ -1,10 +1,11 @@
 [Desktop Entry]
+# Translators: Do NOT translate or transliterate this text: it is the application name, "Enye" in every language.
 Name=@app-name@
 GenericName=Markdown Editor
 # Translators: Search terms to find this application. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
-Keywords=markdown;editor;text;write;novel;enye;
-Comment=A calm, freeze-free Markdown editor for long-form writing
-Categories=GNOME;GTK;Office;
+Keywords=markdown;editor;text;write;writing;novel;enye;
+Comment=Write long Markdown documents without freezes
+Categories=GNOME;GTK;Office;WordProcessor;
 Exec=@bindir@/enye %U
 # Translators: Do NOT translate or transliterate this text (this is an icon file name)!
 Icon=@icon@

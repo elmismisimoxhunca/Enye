@@ -58,7 +58,7 @@ msgstr ""
 
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:15
 msgid "Features:"
-msgstr "Til tross for sin enkle utforming, har Apostrophe alt du trenger:"
+msgstr "Funksjoner:"
 
 #: data/org.gnome.gitlab.somas.Apostrophe.metainfo.xml.in.in:17
 msgid "An UI tailored to comfortable writing"

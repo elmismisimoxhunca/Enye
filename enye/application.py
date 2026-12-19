@@ -304,19 +304,37 @@ class Application(Adw.Application):
         preferences_dialog.present(self.get_active_window())
 
     def on_about(self, _action, _param):
-        # TODO: what about non-csd
         builder = Gtk.Builder()
         builder.add_from_resource(
             "/app/enye/Enye/About.ui")
         about_dialog = builder.get_object("AboutDialog")
 
         about_dialog.set_debug_info(get_debug_info())
+
+        # Enye has no public home yet. These are filled in at build time once
+        # it does (config.WEBSITE / config.ISSUE_URL); until then no link is
+        # shown rather than a broken one.
+        website = getattr(config, "WEBSITE", "")
+        if website and not website.startswith("@"):
+            about_dialog.set_website(website)
+        issue_url = getattr(config, "ISSUE_URL", "")
+        if issue_url and not issue_url.startswith("@"):
+            about_dialog.set_issue_url(issue_url)
+
         about_dialog.add_link(_("Apostrophe (upstream project)"),
                               "https://gitlab.gnome.org/World/apostrophe")
+        about_dialog.add_credit_section(
+            _("Apostrophe by"),
+            ["Manuel Genovés https://gitlab.gnome.org/somas",
+             _("The Apostrophe contributors")
+             + " https://gitlab.gnome.org/World/apostrophe/-/graphs/main"])
+        about_dialog.add_credit_section(
+            _("UberWriter by"),
+            ["Wolf Vollprecht"])
         about_dialog.add_acknowledgement_section(
             _("Based on"),
             ["Apostrophe https://gitlab.gnome.org/World/apostrophe",
-             "UberWriter (Wolf Vollprecht)"])
+             "UberWriter"])
 
         about_dialog.present(self.get_active_window())
 

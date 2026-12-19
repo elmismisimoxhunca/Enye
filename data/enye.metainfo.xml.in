@@ -1,35 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 Enye contributors -->
 <component type="desktop-application">
   <id>@app-id@</id>
-  <name>@app-name@</name>
-  <summary>A calm, freeze-free Markdown editor for long-form writing</summary>
+  <!-- The application name is not translated: it is "Enye" in every locale. -->
+  <name translate="no">@app-name@</name>
+  <summary>Write long Markdown documents without freezes</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>GPL-3.0+</project_license>
+  <project_license>GPL-3.0-only</project_license>
+  <!-- TODO(publish): replace the developer id with the final reverse-DNS id,
+       e.g. io.github.<user> -->
   <developer id="app.enye">
-    <name>Enye contributors</name>
+    <name translate="no">Enye contributors</name>
   </developer>
   <description>
-    <p>Enye is a distraction-free Markdown editor built for long documents.
-    It is a fork of Apostrophe by Manuel Genovés and contributors (itself the
-    successor of UberWriter by Wolf Vollprecht), reworked so that typing never
-    waits on the size of the document.</p>
+    <p>Enye is a distraction-free Markdown editor for writers of long texts,
+    such as novels, theses and documentation. It stays responsive while you
+    type, even in very large documents.</p>
+    <p>Enye is a fork of Apostrophe, the Markdown editor by Manuel Genovés and
+    contributors, which in turn grew out of UberWriter by Wolf Vollprecht.
+    It keeps Apostrophe's features, removes the causes of its freezes and
+    welcomes both human and AI-assisted contributions.</p>
     <p>Features:</p>
     <ul>
-      <li>Incremental, paragraph-level Markdown styling that stays fast on very large files</li>
-      <li>Automatic recovery copies and timestamped snapshots of unsaved work</li>
-      <li>Atomic saves that never leave a half-written file</li>
-      <li>A distraction-free mode, focus mode and Hemingway mode</li>
-      <li>Dark, light and sepia themes, spellchecking and document statistics</li>
-      <li>Live preview and export through Pandoc</li>
+      <li>Markdown styling that updates only the paragraph you are editing</li>
+      <li>Recovery of unsaved changes after a crash</li>
+      <li>Safe saving that never leaves a half-written file</li>
+      <li>Distraction-free mode, focus mode and Hemingway mode</li>
+      <li>Light, dark and sepia themes</li>
+      <li>Spell checking and document statistics</li>
+      <li>Live preview and export to many formats with Pandoc</li>
     </ul>
   </description>
   <launchable type="desktop-id">@app-id@.desktop</launchable>
   <translation type="gettext">@gettext-package@</translation>
+  <provides>
+    <binary>enye</binary>
+  </provides>
+  <!-- TODO(publish): uncomment and fill in once the public repository exists.
+  <url type="homepage">https://github.com/USER/enye</url>
+  <url type="bugtracker">https://github.com/USER/enye/issues</url>
+  <url type="vcs-browser">https://github.com/USER/enye</url>
+  <url type="contribute">https://github.com/USER/enye/blob/main/CONTRIBUTING.md</url>
+  <url type="translate">https://github.com/USER/enye/tree/main/po</url>
+  -->
+  <!-- TODO(publish): screenshots are required by Flathub. Take them with the
+       default window size, light style, sample text in English.
+  <screenshots>
+    <screenshot type="default">
+      <caption>Writing in Enye</caption>
+      <image>https://raw.githubusercontent.com/USER/enye/main/screenshots/main.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Live preview</caption>
+      <image>https://raw.githubusercontent.com/USER/enye/main/screenshots/preview.png</image>
+    </screenshot>
+  </screenshots>
+  -->
+  <branding>
+    <color type="primary" scheme_preference="light">#ffcfa8</color>
+    <color type="primary" scheme_preference="dark">#6b3a1f</color>
+  </branding>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </supports>
   <content_rating type="oars-1.1" />
+  <keywords>
+    <keyword>Markdown</keyword>
+    <keyword>Editor</keyword>
+    <keyword>Writing</keyword>
+    <keyword>Novel</keyword>
+  </keywords>
   <releases>
     <release version="0.1.0" date="2026-12-19">
       <description>
-        <p>First release of Enye, forked from Apostrophe 3.5+ (main, f7c518a).</p>
+        <p>First release of Enye, forked from Apostrophe 3.5.</p>
+        <ul>
+          <li>Typing stays fast in very long documents</li>
+          <li>Unsaved changes can be recovered after a crash</li>
+          <li>Files are saved safely, without half-written files</li>
+          <li>New name, icon and contribution policy</li>
+        </ul>
       </description>
     </release>
   </releases>
