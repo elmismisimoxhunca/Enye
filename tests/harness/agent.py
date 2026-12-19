@@ -238,6 +238,9 @@ class Probes:
     def heartbeat_summary(self, since_s=None, until_s=None):
         gaps = [g for t, g, *_ in self.gaps
                 if (since_s is None or t >= since_s) and (until_s is None or t <= until_s)]
+        # a stall still in progress (hang) has no closing heartbeat gap yet
+        gaps += [st.get("duration_ms", 0) for st in self.stalls
+                 if st.get("hang") and (since_s is None or st["start_s"] >= since_s)]
         return {
             "period_ms": self.period_ms,
             "beats": self.beats,
