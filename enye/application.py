@@ -14,6 +14,12 @@
 
 import logging
 
+# Before GDK creates any Vulkan instance: keep runtime-suspended GPUs from
+# being woken on the main thread (a ~1.2 s freeze on hybrid laptops). See
+# gpu_warmup.py; ENYE_GPU_STARTUP=off disables it.
+from enye import gpu_warmup
+gpu_warmup.prepare()
+
 import gi
 
 gi.require_version('Gtk', '4.0')
