@@ -139,9 +139,17 @@ def mixed_session(s):
     next_mark = time.perf_counter() + 60
     rng = s.rng
     cycle = 0
+    timeline = []            # (seconds, action, chars, rss_kb): to correlate RSS jumps
+    t0 = time.perf_counter()
     while time.perf_counter() < t_end:
         cycle += 1
         what = rng.random()
+        smp = s.sample()
+        timeline.append((round(time.perf_counter() - t0, 1),
+                         ["type", "backspace", "jumps", "scroll", "paste+undo",
+                          "preview" if preview else "pause", "pause"][sum(what >= x for x in
+                                                  (0.45, 0.60, 0.70, 0.80, 0.85, 0.90))],
+                         s.char_count, smp.get("rss_self_kb")))
         if what < 0.45:
             yield from s.type(_text(rng.randint(40, 200)), cps=rng.choice([10, 20, 40]),
                               where=rng.choice([None, None, "middle", "end", rng.random()]),
@@ -168,6 +176,7 @@ def mixed_session(s):
         yield from s.toggle_preview(False)
     per_minute.append(s.sample())
     s.record("per_minute", per_minute)
+    s.record("timeline", timeline)
     s.record("cycles", cycle)
 
 
