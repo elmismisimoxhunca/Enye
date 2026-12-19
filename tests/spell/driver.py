@@ -9,11 +9,18 @@ import os
 import sys
 import time
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "watchdog"))
+import importlib.util
 
-import driver as wd  # noqa: E402
-from driver import PARAMS, scenario, stall_mark, stalls_since, wait_until  # noqa: E402
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# tests/watchdog/driver.py (runner, isolation, stall-recorder helpers),
+# loaded under another name: this file is also called driver.py.
+_spec = importlib.util.spec_from_file_location(
+    "watchdog_driver", os.path.join(HERE, "..", "watchdog", "driver.py"))
+wd = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(wd)
+PARAMS, scenario, stall_mark, stalls_since, wait_until = (
+    wd.PARAMS, wd.scenario, wd.stall_mark, wd.stalls_since, wd.wait_until)
 
 from gi.repository import GLib, Gtk  # noqa: E402
 

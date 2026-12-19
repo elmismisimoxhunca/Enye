@@ -5,10 +5,17 @@ XDG directories, in-memory GSettings, cairo renderer)."""
 import os
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "watchdog"))
+import importlib.util
 
-import harness as wd_harness  # noqa: E402
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+# tests/watchdog/harness.py, loaded under another name (this module is also
+# called "harness").
+_spec = importlib.util.spec_from_file_location(
+    "watchdog_harness", os.path.join(HERE, "..", "watchdog", "harness.py"))
+wd_harness = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(wd_harness)
 
 from gen_docs import write as write_docs  # noqa: E402,F401  (re-exported for tests)
 
