@@ -128,11 +128,13 @@ class MarkupHandler:
                                                 style=Pango.Style.NORMAL,
                                                 strikethrough=False,
                                                 indent=self.get_margin_indent(0, 1)[1])
-        # Focus mode.
+        # Focus mode. Colour only: a tag that sets weight/style forces GTK
+        # to re-wrap every paragraph it touches, and this one covers the
+        # whole document. (Apostrophe also reset weight/style here; Enye
+        # keeps bold text bold, just grayed out, outside the focused
+        # sentence.)
         self.tag_unfocused_text = buffer.create_tag(self.TAG_NAME_UNFOCUSED_TEXT,
-                                                    foreground='gray',
-                                                    weight=Pango.Weight.NORMAL,
-                                                    style=Pango.Style.NORMAL)
+                                                    foreground='gray')
 
         self._fixed_tags = {
             engine.T_ITALIC: self.tag_italic,
@@ -171,6 +173,11 @@ class MarkupHandler:
         # Incremental state.
         self.states = [engine.START]
         self.ustart = [True]
+        # Spans currently applied to each line (tuple), or None when the
+        # line's tags are unknown (edited text may have inherited tags from
+        # its neighbours). Lines whose new spans equal the cached ones are
+        # not touched at all: any tag call makes GTK re-layout the line.
+        self.spans = [()]
         self._tasks = []
         self._op_stack = []
         self._idle_id = None
@@ -313,13 +320,14 @@ class MarkupHandler:
 
     def _on_insert_before(self, buffer, location, text, _length):
         self._op_stack.append((location.get_line(),
-                               engine.count_line_breaks(text)))
+                               engine.count_line_breaks(text),
+                               buffer.get_char_count() == 0))
 
     def _on_insert_after(self, buffer, location, text, _length):
         if not self._op_stack:
             self._resync()
             return
-        line, breaks = self._op_stack.pop()
+        line, breaks, was_empty = self._op_stack.pop()
         if self._stopped:
             return
         delta = buffer.get_line_count() - len(self.states)
@@ -329,9 +337,13 @@ class MarkupHandler:
             # subclass changed the text). Restyle everything, in slices.
             self._resync()
             return
+        # Text inserted into an empty buffer (loading a file) has no tags.
+        known = () if was_empty else None
         if delta:
             self.states[line + 1:line + 1] = [None] * delta
             self.ustart[line + 1:line + 1] = [None] * delta
+            self.spans[line + 1:line + 1] = [known] * delta
+        self.spans[line] = known
         if self._focus_active:
             self._unfocus_lines(line, line + delta)
         self._add_task(line, line + delta)
@@ -353,6 +365,8 @@ class MarkupHandler:
         if delta:
             del self.states[first + 1:first + 1 + delta]
             del self.ustart[first + 1:first + 1 + delta]
+            del self.spans[first + 1:first + 1 + delta]
+        self.spans[first] = None if buffer.get_char_count() else ()
         self._add_task(first, first)
 
     def _resync(self):
@@ -363,6 +377,7 @@ class MarkupHandler:
         n = self.text_buffer.get_line_count()
         self.states = [None] * n
         self.ustart = [None] * n
+        self.spans = [None] * n
         self.states[0] = engine.START
         self.ustart[0] = True
         for task in self._tasks:
@@ -530,31 +545,38 @@ class MarkupHandler:
 
     def _apply_unit(self, line, k, spans, text):
         buffer = self.text_buffer
-        _, start = buffer.get_iter_at_line(line)
-        if line + k < len(self.states):
-            _, end = buffer.get_iter_at_line(line + k)
-        else:
-            end = buffer.get_end_iter()
-        # Clear our tags on the whole unit, including the line terminator
-        # (inserted text may have inherited tags from a neighbour).
-        if not start.equal(end):
-            for tag in self._markup_tags:
-                buffer.remove_tag(tag, start, end)
+        cache = self.spans
+        n_lines = len(cache)
         for i in range(k):
-            line_spans = spans[i]
-            if not line_spans:
-                continue
-            for key, s, e in line_spans:
+            ln = line + i
+            new = tuple(spans[i])
+            old = cache[ln]
+            if old == new:
+                continue  # unchanged: no buffer call, no relayout
+            _, start = buffer.get_iter_at_line(ln)
+            if ln + 1 < n_lines:
+                _, end = buffer.get_iter_at_line(ln + 1)
+            else:
+                end = buffer.get_end_iter()
+            if old is None:
+                # Unknown tags (edited line): clear all of ours, including
+                # on the line terminator.
+                if not start.equal(end):
+                    for tag in self._markup_tags:
+                        buffer.remove_tag(tag, start, end)
+            elif old:
+                for tag in {self._tag_for(key) for key, _s, _e in old}:
+                    buffer.remove_tag(tag, start, end)
+            for key, s, e in new:
                 tag = self._tag_for(key)
-                _, s_iter = buffer.get_iter_at_line_offset(line + i, s)
+                _, s_iter = buffer.get_iter_at_line_offset(ln, s)
                 if e == engine.EOL:
-                    if line + i + 1 < len(self.states):
-                        _, e_iter = buffer.get_iter_at_line(line + i + 1)
-                    else:
-                        e_iter = buffer.get_end_iter()
+                    e_iter = end
                 else:
-                    _, e_iter = buffer.get_iter_at_line_offset(line + i, e)
+                    _, e_iter = buffer.get_iter_at_line_offset(ln, e)
                 buffer.apply_tag(tag, s_iter, e_iter)
+            cache[ln] = new
+            self.stats['lines_tagged'] = self.stats.get('lines_tagged', 0) + 1
 
     # ------------------------------------------------------------------
     # Focus mode: everything but the current sentence is grayed out.

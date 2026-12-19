@@ -246,7 +246,11 @@ def style_document(text):
     Returns a list, one entry per line, of span lists (line-relative).
     Used by tests as the reference the incremental engine must match.
     """
-    lines = split_lines(text)
+    return style_lines(split_lines(text))
+
+
+def style_lines(lines):
+    """Like style_document, for an explicit list of lines."""
     result = []
     state = START
     i = 0

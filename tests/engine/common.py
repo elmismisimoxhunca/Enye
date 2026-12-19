@@ -71,18 +71,39 @@ def dump_tags(buffer, handler):
     return result
 
 
-def reference_tags(text):
+def buffer_lines(buffer):
+    """The buffer's lines (text without terminator) and their start offsets.
+
+    GTK's line structure is not always a function of the text alone: a
+    lone "\r" left behind by deleting the "\n" of "\r\n" stays in the
+    middle of a line. The engine styles GTK's actual lines, so the
+    reference must use them too."""
+    lines, starts = [], []
+    for ln in range(buffer.get_line_count()):
+        _, s = buffer.get_iter_at_line(ln)
+        e = s.copy()
+        if not e.ends_line():
+            e.forward_to_line_end()
+        starts.append(s.get_offset())
+        lines.append(buffer.get_slice(s, e, True))
+    return lines, starts
+
+
+def reference_tags(text, buffer=None):
     """Expected tag ranges computed from scratch by the pure engine."""
     from enye import markup_engine as engine
-    lines = engine.split_lines(text)
-    seps = [len(m.group(0)) for m in engine.LINE_SEPARATOR.finditer(text)]
-    starts = []
-    off = 0
-    for i, line in enumerate(lines):
-        starts.append(off)
-        off += len(line) + (seps[i] if i < len(seps) else 0)
+    if buffer is not None:
+        lines, starts = buffer_lines(buffer)
+    else:
+        lines = engine.split_lines(text)
+        seps = [len(m.group(0)) for m in engine.LINE_SEPARATOR.finditer(text)]
+        starts = []
+        off = 0
+        for i, line in enumerate(lines):
+            starts.append(off)
+            off += len(line) + (seps[i] if i < len(seps) else 0)
     total = len(text)
-    per_line = engine.style_document(text)
+    per_line = engine.style_lines(lines)
     intervals = {}
     for i, spans in enumerate(per_line):
         for key, s, e in spans:
