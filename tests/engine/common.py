@@ -10,6 +10,11 @@ def setup_paths():
     prefix = os.environ.get('ENYE_PREFIX')
     if not prefix:
         sys.exit('ENYE_PREFIX is not set (use tests/run-engine-tests.sh)')
+    # Never the user's real XDG directories, even when run directly.
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from isolation import isolated_env
+    if not os.environ.get('XDG_DATA_HOME', '').startswith(('/tmp/', '/var/tmp/')):
+        os.environ.update(isolated_env())
     sys.path.insert(0, os.path.join(prefix, 'share', 'enye', 'python'))
     os.environ['GSETTINGS_SCHEMA_DIR'] = os.path.join(prefix, 'share', 'glib-2.0', 'schemas')
     os.environ['GSETTINGS_BACKEND'] = 'memory'

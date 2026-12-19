@@ -5,5 +5,6 @@
 # Optional: ENYE_STATS_DOCS=<dir of .md files>  ENYE_STATS_FUZZ_SECONDS=<n>
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-python3 "$here/test_equivalence.py"
-exec xvfb-run -a python3 "$here/test_gtk.py"
+iso="$here/../isolation.py"   # private XDG dirs, memory GSettings, guard
+python3 "$iso" -- python3 "$here/test_equivalence.py"
+exec python3 "$iso" -- xvfb-run -a python3 "$here/test_gtk.py"
