@@ -17,6 +17,13 @@ def fmt(v, nd=1):
     return str(v)
 
 
+def scenario_stall(run):
+    """Longest stall during the scenario (startup/settle excluded)."""
+    hb = run.get("heartbeat") or {}
+    return max([hb.get("max_gap_ms", 0)] + [s["duration_ms"] for s in run["stalls"]
+                                             if s.get("phase") == "scenario"])
+
+
 def stat(a, key, q):
     return (a.get(key) or {}).get(q)
 
@@ -99,7 +106,7 @@ def main(paths):
                 a = next(iter(run["actions"].values()), {}) if suite != "paste/paste500k" \
                     else run["actions"].get("paste", {})
                 tr = run.get("trend") or {}
-                row.append(f"{fmt(run['max_stall_ms'], 0)} / {fmt(stat(a, 'cpu_ms', 'p95'))} / "
+                row.append(f"{fmt(scenario_stall(run), 0)} / {fmt(stat(a, 'cpu_ms', 'p95'))} / "
                            f"{fmt(stat(a, 'late_ms', 'max'), 0)} / "
                            f"{fmt(stat(a, 'settle_ms', 'p95'), 0)} / {fmt(tr.get('cpu_pct_mean'), 0)}")
             if any_run:

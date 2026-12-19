@@ -25,6 +25,11 @@ from harness import Editor, Sandbox, scenarios, targets  # noqa: E402
 from corpus import generate as corpus_gen  # noqa: E402
 
 
+def scrub(text):
+    """Remove the local home directory (user name) from paths."""
+    return text.replace(str(Path.home()), "~")
+
+
 def compact(res, suite, doc_label):
     d = res.data
     out = {
@@ -40,7 +45,8 @@ def compact(res, suite, doc_label):
         "actions": {k: {kk: vv for kk, vv in v.items() if kk != "raw"}
                     for k, v in d.get("actions", {}).items()},
         "heartbeat": d.get("heartbeat_scenario") or d.get("heartbeat"),
-        "max_stall_ms": round(res.max_stall_ms(), 1),
+        "max_stall_ms": round(res.max_stall_ms(), 1),            # scenario only
+        "max_stall_ms_all_phases": round(res.max_stall_ms(phase=None), 1),
         "stalls": [],
         "trend": res.trend(),
         "custom": d.get("custom", {}),
@@ -126,11 +132,11 @@ def main(argv=None):
                         for line in res.describe().splitlines()[1:]:
                             if "wchan" not in line and not line.startswith("      "):
                                 print("   ", line, flush=True)
-                        out.write_text(json.dumps(report, indent=1, default=str))
+                        out.write_text(scrub(json.dumps(report, indent=1, default=str)))
         finally:
             ed.close()
     report["load_at_end"] = os.getloadavg()
-    out.write_text(json.dumps(report, indent=1, default=str))
+    out.write_text(scrub(json.dumps(report, indent=1, default=str)))
     print(f"wrote {out}")
 
 

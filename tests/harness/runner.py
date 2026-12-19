@@ -79,9 +79,14 @@ class RunResult:
     def action(self, label):
         return self.data.get("actions", {}).get(label, {})
 
-    def max_stall_ms(self):
-        hb = self.data.get("heartbeat_scenario") or self.data.get("heartbeat") or {}
-        return max([s.get("duration_ms", 0) for s in self.stalls]
+    def max_stall_ms(self, phase="scenario"):
+        """Longest main-loop stall during *phase* ('scenario' by default:
+        startup and the settle period are reported, not counted; pass
+        phase=None for all phases)."""
+        hb = (self.data.get("heartbeat") if phase is None else
+              self.data.get("heartbeat_scenario")) or {}
+        return max([s.get("duration_ms", 0) for s in self.stalls
+                    if phase is None or s.get("phase") == phase]
                    + [hb.get("max_gap_ms", 0)]
                    + [float(s.get("duration_ms") or s.get("ms") or 0)
                       for s in self.app_stalls if isinstance(s, dict)])
