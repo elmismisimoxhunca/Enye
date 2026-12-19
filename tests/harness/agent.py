@@ -897,6 +897,12 @@ class Agent:
                 _mark_unmodified(self.window)
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
+        # Other windows the scenario opened (e.g. "open both" in recovery)
+        # close without the "save changes?" dialog too; their state (and
+        # recovery copies) is left as the scenario left it.
+        for win in self.app.get_windows():
+            if win is not self.window and hasattr(win, "close_anyway"):
+                win.close_anyway = True
         self._quit_t0 = perf()
         if mode == "normal" and self.app.lookup_action("quit"):
             self.app.activate_action("quit", None)

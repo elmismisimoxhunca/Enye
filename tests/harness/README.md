@@ -236,8 +236,14 @@ for Apostrophe baselines).
 ### Scenarios in the `steps(app, out)` style
 
 A scenario with two parameters is called as `steps(app, out)`, where
-`out(**event)` is `s.emit`; `done`/`error` events are emitted at the end,
-as `tests/save/app_harness.py` did. Read them with `running.read_until`.
+`out(**event)` is `s.emit`; `done`/`error` events are emitted at the end.
+Read them with `running.read_until`. tests/save uses this style (the
+`start_app` fixture in tests/save/conftest.py writes the scenario source to
+a file and calls `editor.start("<file>.py:steps", doc, copy_doc=False)`).
+
+When the scenario ends, every window of the app is closed without the
+"save changes?" dialog (`close_anyway`); only the main window is also
+marked unmodified.
 
 ### Authoritative performance numbers
 
