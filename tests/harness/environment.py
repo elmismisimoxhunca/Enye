@@ -21,6 +21,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from .procfs import die_with_parent
+
 # Variables that could leak the user's session into the editor.
 _SCRUB = (
     "WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY",
@@ -143,7 +145,7 @@ class Sandbox:
             [xvfb, "-displayfd", str(w), "-screen", "0", self.screen,
              "-nolisten", "tcp", "-noreset", "+extension", "GLX"],
             pass_fds=(w,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            start_new_session=True)
+            start_new_session=True, preexec_fn=die_with_parent)
         os.close(w)
         deadline = time.monotonic() + 20
         buf = b""
@@ -173,7 +175,8 @@ class Sandbox:
             [daemon, f"--config-file={conf}", "--nofork", "--nosyslog",
              "--print-address=1"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-            env=self.base_env(with_bus=False), start_new_session=True)
+            env=self.base_env(with_bus=False), start_new_session=True,
+            preexec_fn=die_with_parent)
         line = self.dbus.stdout.readline().strip()
         if not line:
             raise SandboxError("dbus-daemon did not start")

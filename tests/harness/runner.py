@@ -385,7 +385,8 @@ class Editor:
                 [self.python, "-X", "faulthandler", str(AGENT), "--spec",
                  str(workdir / "spec.json")],
                 cwd=workdir, env=full_env, stdin=subprocess.DEVNULL,
-                stdout=err, stderr=err, start_new_session=True)
+                stdout=err, stderr=err, start_new_session=True,
+                preexec_fn=procfs.die_with_parent)
         running = Running(proc, spec, workdir, stderr_path, time.monotonic())
         running.home = home
         running.tag = tag

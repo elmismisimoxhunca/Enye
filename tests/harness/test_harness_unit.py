@@ -33,3 +33,42 @@ def test_procfs_self_and_descendants():
         child.kill()
         child.wait()
     assert not procfs.alive(child.pid, st["starttime"])
+
+
+def test_sandbox_dies_with_a_crashed_test_run(tmp_path):
+    """If the test process is SIGKILLed, Xvfb and dbus-daemon must not
+    survive it (they run in their own session, so only PDEATHSIG helps)."""
+    import shutil
+    import signal
+    import time
+    from pathlib import Path
+
+    import pytest
+    if not (shutil.which("Xvfb") and shutil.which("dbus-daemon")):
+        pytest.skip("needs Xvfb and dbus-daemon")
+    loader = Path(__file__).resolve().parent / "_loader.py"
+    code = (
+        "import importlib.util, os, sys\n"
+        f"spec = importlib.util.spec_from_file_location('l', {str(loader)!r})\n"
+        "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
+        f"sb = m.load().Sandbox(root={str(tmp_path / 'sb')!r}).start()\n"
+        "print(*sb.pids, flush=True)\n"
+        "os.kill(os.getpid(), 9)\n")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert out.returncode == -signal.SIGKILL
+    pids = [int(p) for p in out.stdout.split()]
+    assert len(pids) == 2
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        alive = [p for p in pids if _running(p)]
+        if not alive:
+            break
+        time.sleep(0.05)
+    assert not alive, f"left behind: {alive}"
+
+
+def _running(pid):
+    try:
+        return procfs.stat(pid)["state"] != "Z"
+    except (OSError, ValueError, IndexError):
+        return False

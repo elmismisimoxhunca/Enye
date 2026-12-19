@@ -166,3 +166,13 @@ def tagged(tag):
         except OSError:
             pass
     return out
+
+
+def die_with_parent():
+    """preexec_fn for subprocess.Popen: the child gets SIGKILL when the
+    process (thread) that started it dies, so a crashed test run never
+    leaves Xvfb, dbus-daemon or an editor behind."""
+    import ctypes
+    import signal
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl(1, signal.SIGKILL, 0, 0, 0)       # PR_SET_PDEATHSIG
