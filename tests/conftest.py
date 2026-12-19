@@ -26,7 +26,8 @@ import pytest
 TESTS = Path(__file__).resolve().parent
 REPO_ROOT = TESTS.parent
 # The repository root (for "import enye" in unit tests). tests/ itself is
-# NOT put on sys.path: suites have their own harness.py/corpus.py modules.
+# NOT put on sys.path: suites have their own modules with common names
+# (tests/stats/corpus.py, conftest.py...).
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -95,19 +96,6 @@ def pytest_configure(config):
     # to the sandbox.
     config._enye_guard = RealDirsGuard()
     _start_session_sandbox(config)
-    # tests/save/conftest.py looks for a meson build dir; point it at the
-    # harness build of this tree so those tests don't skip.
-    if os.environ.get("ENYE_BUILD_DIR") or not shutil.which("meson"):
-        return
-    if config.getoption("--target").split(":")[0] != "enye":
-        return
-    try:
-        tgt = targets.enye(config.getoption("--target").partition(":")[2] or None)
-    except Exception:  # noqa: BLE001 - reported by the target fixture later
-        return
-    build = Path(tgt.python_path).parents[3] / "build"
-    if (build / "config.py").exists():
-        os.environ["ENYE_BUILD_DIR"] = str(build)
 
 
 def pytest_addoption(parser):
