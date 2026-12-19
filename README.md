@@ -183,6 +183,7 @@ For example: `meson setup build -Dprofile=development`.
 scripts/run-tests          # quick tier: unit tests and smoke tests (a few minutes)
 scripts/run-tests full     # adds performance limits, stress, hygiene
 scripts/run-tests long     # adds a 20-minute mixed editing session
+scripts/run-tests perf tests/perf/test_keystroke.py   # only that file (tier markers apply)
 ```
 
 Results go to `build/test-results/`. Every test runs in a sandbox (private

@@ -6,6 +6,8 @@
     scripts/run-tests full       # + perf limits, stress, 3-min session, hygiene (~15 min)
     scripts/run-tests long       # + the 20-minute mixed session            (~35 min)
     scripts/run-tests perf|stress|hygiene   # one suite only
+    scripts/run-tests [TIER] PATH...        # only these test files/dirs/node ids
+                                            # (with the tier's markers; default quick)
 
 Options (anything else is passed to pytest):
     --target NAME     enye (default, this tree), apostrophe-debian,
@@ -29,6 +31,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# pytest options whose next argument is a value, not a test path.
+VALUE_OPTIONS = {"-k", "-m", "-p", "-o", "-c", "--rootdir", "--basetemp",
+                 "--results-dir", "--deselect", "--ignore", "--confcutdir", "--target"}
 TIERS = {
     "quick": ["-m", "not (perf or stress or long or hygiene)"],
     "full": ["-m", "not long"],
@@ -71,6 +76,52 @@ def suites():
     return out
 
 
+def is_test_path(arg):
+    """A pytest path argument (file, directory or node id) as opposed to an
+    option or an option's value."""
+    if arg.startswith("-"):
+        return False
+    return (ROOT / arg.split("::", 1)[0]).exists() or Path(arg.split("::", 1)[0]).exists()
+
+
+def absolute(arg):
+    """The path part made absolute (pytest runs with cwd=ROOT); a node id
+    suffix (::name) is kept."""
+    path, sep, node = arg.partition("::")
+    if not Path(path).is_absolute():
+        path = str(Path(path).resolve() if Path(path).exists() else (ROOT / path).resolve())
+    return path + sep + node
+
+
+def suite_of(arg):
+    """The suite a path belongs to: tests/<dir>/... -> <dir>, tests/test_x.py
+    -> top; anything else runs as its own group."""
+    path = Path(arg.split("::", 1)[0])
+    path = (path if path.is_absolute() else Path.cwd() / path).resolve()
+    tests = (ROOT / "tests").resolve()
+    try:
+        rel = path.relative_to(tests)
+    except ValueError:
+        return "paths"
+    if not rel.parts:
+        return "tests"
+    return "top" if len(rel.parts) == 1 and path.is_file() else rel.parts[0]
+
+
+def plan_suites(paths):
+    """(name, [paths]) to run: every suite when no paths are given, else only
+    the given paths, grouped by suite (each group in its own pytest process,
+    see main)."""
+    if not paths:
+        return suites()
+    groups = {}
+    for p in paths:
+        groups.setdefault(suite_of(p), []).append(p)
+    if "tests" in groups:           # the whole tests/ directory: every suite
+        return suites()
+    return list(groups.items())
+
+
 def main(argv):
     tier = "quick"
     if argv and argv[0] in TIERS:
@@ -78,7 +129,7 @@ def main(argv):
     elif argv and argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    extra, results, engine = [], None, tier in ("quick", "full", "long")
+    extra, paths, results, engine = [], [], None, tier in ("quick", "full", "long")
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -95,6 +146,8 @@ def main(argv):
         elif a == "--results":
             results = argv[i + 1]
             i += 1
+        elif is_test_path(a) and not (extra and extra[-1] in VALUE_OPTIONS):
+            paths.append(absolute(a))
         else:
             extra.append(a)
         i += 1
@@ -108,8 +161,10 @@ def main(argv):
     # Each suite runs in its own pytest process: suites import modules with
     # the same names (harness, corpus...) and some use GTK in-process, so
     # sharing one interpreter makes them interfere.
-    for name, paths in suites():
-        cmd = [py, "-m", "pytest", *paths, *TIERS[tier],
+    if paths:
+        engine = False      # only what was asked for
+    for name, suite_paths in plan_suites(paths):
+        cmd = [py, "-m", "pytest", *suite_paths, *TIERS[tier],
                f"--results-dir={results / name}", *extra]
         if tier in ("full", "long"):
             cmd.append("--durations=10")
