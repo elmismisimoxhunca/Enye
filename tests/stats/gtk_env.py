@@ -53,6 +53,9 @@ subprocess.run(["glib-compile-resources", "--sourcedir",
 
 os.environ["GSETTINGS_SCHEMA_DIR"] = _schema_dir
 os.environ["GSETTINGS_BACKEND"] = "memory"
+# llvmpipe under Xvfb stalls randomly for hundreds of ms; real hardware
+# does not.  Cairo keeps the timing measurements clean.
+os.environ.setdefault("GSK_RENDERER", "cairo")
 # Nothing a test does may land in the user's real data, state or config
 # (recovery copies, recent files...).
 for _variable in ("XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME",
