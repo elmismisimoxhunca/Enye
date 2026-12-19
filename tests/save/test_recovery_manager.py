@@ -88,12 +88,26 @@ def test_continuous_typing_written_every_30s(tmp_path):
     doc = Doc(tmp_path)
     written = []
     doc.manager.on_written = lambda doc_id, serial: written.append(doc.clock.now)
-    for _ in range(100):
+    for _ in range(200):              # 100 s of typing, 2 keys/s
         doc.type("x")
-        doc.advance(1)
-    assert len(written) == 3          # at 30, 60, 90 seconds
-    assert doc.copy() == "x" * 91 or doc.copy().startswith("x")
-    assert all(b - a <= 31 for a, b in zip([1000] + written, written))
+        doc.advance(0.5)
+    # typing never pauses: each copy waits the 10 s grace for a pause
+    assert len(written) == 2          # at ~40 and ~80 seconds
+    assert doc.copy().startswith("x")
+    assert all(b - a <= 41 for a, b in zip([1000] + written, written))
+
+
+def test_copy_taken_at_typing_pause(tmp_path):
+    doc = Doc(tmp_path)
+    written = []
+    doc.manager.on_written = lambda doc_id, serial: written.append(doc.clock.now)
+    for _ in range(66):               # type for 33 s, then stop
+        doc.type("x")
+        doc.advance(0.5)
+    doc.advance(5)
+    assert len(written) == 1
+    assert 1033 <= written[0] <= 1035  # right after the pause, not at 30 s
+    assert doc.copy() == "x" * 66
 
 
 def test_saved_document_not_copied_and_copy_removed(tmp_path):
@@ -139,7 +153,7 @@ def test_snapshots_every_10_minutes(tmp_path):
         doc.type("x")
         doc.advance(1)
     snaps = doc.store.list_snapshots(doc.manager.doc_id)
-    assert len(snaps) == 3            # at 30 s, ~10:30, ~20:30
+    assert len(snaps) == 3            # at ~40 s, ~10:40, ~20:40
 
 
 def test_rotation_through_manager(tmp_path):

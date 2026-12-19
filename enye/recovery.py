@@ -34,6 +34,12 @@ Layout of the recovery area::
 ``doc_id`` is ``<basename>-<12 hex of sha256(real path)>`` for files and
 ``untitled-<12 hex uuid>`` for documents that were never saved.
 
+Cost on the main thread: only ``GtkTextBuffer.get_text``. It is ~1-2 ms for
+1 MB of ordinary prose, but grows with the number of tag toggles: with
+libspelling marking every word of 1 MB as misspelled it measured 20-35 ms
+(GTK 4.18). So the copy is taken at a pause in the typing (up to
+TYPING_GRACE seconds late), where such a hitch cannot be felt.
+
 Nothing in this module writes the user's real file except
 ``save_text_atomically``, which is only called by an explicit save.
 """
@@ -56,6 +62,8 @@ LOGGER = logging.getLogger('enye')
 RECOVERY_INTERVAL = 30          # seconds; gsettings key autosave-period
 SNAPSHOT_INTERVAL = 600         # seconds; gsettings key snapshot-period
 SNAPSHOT_KEEP = 20              # gsettings key snapshot-keep
+TYPING_PAUSE = 1.0              # seconds without changes counted as a pause
+TYPING_GRACE = 10               # longest extra wait for such a pause
 FORMAT_VERSION = 1
 
 _TMP_SUFFIX = ".enye-tmp"
@@ -548,6 +556,7 @@ class RecoveryManager:
         self.saved_serial = 0         # serial of the text that is on disk
         self.recovered_serial = None  # serial of the last recovery copy
         self.pending_since = None     # clock() of first unprotected change
+        self.last_change_at = None    # clock() of the latest change
         self.last_snapshot_at = None
         self.in_flight = False
         self.inflight_serial = None
@@ -587,6 +596,7 @@ class RecoveryManager:
 
     def notify_changed(self):
         self.serial += 1
+        self.last_change_at = self.clock()
         if self.pending_since is None and not self._closed:
             self.pending_since = self.clock()
             self._schedule(self.interval)
@@ -670,6 +680,14 @@ class RecoveryManager:
             return False
         if due_in > 0:
             self._schedule(due_in)
+            return False
+        # Taking the text can cost tens of ms on a big, heavily tagged
+        # buffer (see the module notes); prefer a pause in the typing, but
+        # never wait more than TYPING_GRACE extra seconds for one.
+        if (self.last_change_at is not None
+                and now - self.last_change_at < TYPING_PAUSE
+                and due_in > -TYPING_GRACE):
+            self._schedule(TYPING_PAUSE)
             return False
         return self._start_write(now)
 

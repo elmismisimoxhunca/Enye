@@ -361,20 +361,19 @@ PARAGRAPHS = {
 }
 
 
-@pytest.mark.parametrize("kind", ["prose", "lorem"])
-def test_recovery_write_timing_1mb(start_app, app_env, kind):
+@pytest.mark.parametrize("kind,spellcheck", [
+    ("prose", True), ("lorem", True), ("lorem", False)])
+def test_recovery_write_timing_1mb(start_app, app_env, kind, spellcheck):
     run = start_app(COMMON + r'''
 PARA = %r
+SPELLCHECK = %r
 def steps(app, out):
     yield 0.5
     w = win(app)
+    w.textview.spellcheck = SPELLCHECK
     text = PARA * (1_000_000 // len(PARA.encode()))
-    # The markup/styling engine (owned by the lead; separate issue) keeps
-    # the main loop busy for minutes on a fresh 1 MB buffer; stop it so this
-    # test measures only the recovery path.
-    w.textview.markup.stop()
     w.textview.get_buffer().set_text(text)
-    yield 2.0
+    yield 3.0
     store = w.recovery.store
     main, worker, sync = [], [], []
     for i in range(7):
@@ -392,16 +391,16 @@ def steps(app, out):
     store.discard("timing-probe")
     out(event="timing", size=len(text.encode()), main=main, worker=worker,
         sync=sync)
-''' % PARAGRAPHS[kind])
+''' % (PARAGRAPHS[kind], spellcheck))
     ev = run.read_until(lambda e: e.get("event") == "timing", timeout=120)
     run.read_until(lambda e: e.get("event") == "done")
     ms = lambda xs: sorted(round(x * 1000, 1) for x in xs)
-    print(f"\n1 MB {kind} ({ev['size']} bytes): main-thread cost per "
+    print(f"\n1 MB {kind}, spellcheck={spellcheck} ({ev['size']} bytes): main-thread cost per "
           f"recovery write {ms(ev['main'])} ms; worker write incl. fsync, "
           f"seen through the main loop {ms(ev['worker'])} ms; the same write "
           f"done synchronously {ms(ev['sync'])} ms")
     assert ev["size"] >= 990_000
-    if kind == "prose":
+    if kind == "prose" or not spellcheck:
         assert sorted(ev["main"])[3] < 0.010   # median under 10 ms
 
 
