@@ -351,7 +351,22 @@ class EnyeTextView(GtkSource.View):
         # signal handlers. Here we only keep the cursor in view.
         if self.focus_mode:
             self.markup.update_focus()
-        self.smooth_scroll_to()
+            self.smooth_scroll_to()
+            return
+        # GTK already keeps the cursor visible after typing and pasting.
+        # Scrolling here, synchronously, made GTK lay out the cursor line a
+        # second time on every keystroke (~1 ms, up to 4 ms at p95; see
+        # tests/perf). For programmatic edits, check once after the frame,
+        # when the line is laid out and the call is cheap (or a no-op).
+        if getattr(self, "_scroll_idle_id", None) is None:
+            self._scroll_idle_id = GLib.idle_add(self._scroll_after_frame,
+                                                 priority=GLib.PRIORITY_LOW)
+
+    def _scroll_after_frame(self):
+        self._scroll_idle_id = None
+        if not self.focus_mode:
+            self.scroll_mark_onscreen(self.buffer.get_insert())
+        return GLib.SOURCE_REMOVE
 
     def _on_vadjustment_changed(self, *_):
         if self.scroller.can_scroll():

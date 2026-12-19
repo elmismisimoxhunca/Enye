@@ -293,8 +293,10 @@
   padding-bottom: 3px;
 }
 
-/* hide oveshoots when the headerbar is not shown */
-.no-headerbar #editor scrolledwindow > overshoot{
+/* hide overshoots when the headerbar is not shown. The class is set on the
+   editor's scrolled window only: on the whole window, toggling it made GTK
+   re-check the style of every widget while the user starts typing. */
+#editor scrolledwindow.no-headerbar > overshoot{
   background-image: none;
   }
 

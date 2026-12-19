@@ -108,6 +108,13 @@ class MainWindow(Adw.ApplicationWindow):
         self.textview = self.editor.textview
         self.text_changed_handler_id = None
 
+        # Read on every keystroke: keep the setting in an attribute.
+        self._autohide_headerbar = self.settings.get_boolean("autohide-headerbar")
+
+        def on_autohide_changed(settings, key):
+            self._autohide_headerbar = settings.get_boolean(key)
+        self.settings.connect("changed::autohide-headerbar", on_autohide_changed)
+
         # Recovery copies (see recovery.py). Writes happen on a worker
         # thread; this window never waits for them.
         self.recovery = recovery.RecoveryManager(
@@ -341,7 +348,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.snapshot_restored = False
 
         self.update_headerbar_title(True, True)
-        if self.settings.get_value("autohide-headerbar"):
+        if self._autohide_headerbar:
             self.hide_headerbar_bottombar()
 
     def _on_fullscreen(self, *args, **kwargs):
@@ -1057,7 +1064,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         if not self.headerbar_revealer.get_reveal_child():
             self.headerbar_revealer.set_reveal_child(True)
-            self.remove_css_class("no-headerbar")
+            self.editor.scrolledwindow.remove_css_class("no-headerbar")
 
     def hide_headerbar_bottombar(self):
         if self.headerbars_breakpointbin.get_current_breakpoint() == self.headerbars_breakpoint:
@@ -1070,7 +1077,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         if self.headerbar_revealer.get_reveal_child():
             self.headerbar_revealer.set_reveal_child(False)
-            self.add_css_class("no-headerbar")
+            self.editor.scrolledwindow.add_css_class("no-headerbar")
 
         self.editor.hide_bottombar()
 
