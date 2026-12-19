@@ -6,6 +6,22 @@ from gi.repository import Gio, GLib, Gtk
 from enye.settings import Settings
 from enye.stats_counter import StatsCounter
 
+# Statistics are recounted at most this often while typing or selecting,
+# and at most this long after the last change (milliseconds).  Counting
+# itself happens on a worker thread; see stats_counter.py.
+# Small documents count in a few milliseconds, so they can update sooner.
+DOCUMENT_DELAY = 150
+DOCUMENT_DELAY_SMALL = 50
+SMALL_DOCUMENT = 200000
+SELECTION_DELAY = 100
+# After the text stops changing for this long, the whole text is read once
+# more and sent to the worker, as a safety net for the incremental updates.
+RESYNC_DELAY = 1500
+# Edits further apart than this (characters) are sent separately.
+DIRTY_GAP = 4096
+# A change covering more than this fraction of the document is sent whole.
+WHOLE_TEXT_FRACTION = 0.5
+
 
 class StatsHandler:
     """Shows a default statistic on the stats button,
@@ -27,10 +43,7 @@ class StatsHandler:
         self.stats_button.connect("destroy", self.on_destroy)
 
         self.text_view = text_view
-        self.text_view.get_buffer().connect("changed", self.on_text_changed)
-        # we don't have a better way to check when a selection changes size
-        # so we listen to the cursor position and then check if there's a selection
-        self.text_view.get_buffer().connect("notify::cursor-position", self.on_text_selected)
+        self.buffer = text_view.get_buffer()
 
         self.characters = 0
         self.words = 0
@@ -46,8 +59,40 @@ class StatsHandler:
 
         self.settings = Settings.new()
 
-        self.stats_counter = StatsCounter(self.update_stats)
-        self.selected_stats_counter = StatsCounter(self.update_selection_stats)
+        self.stats_counter = StatsCounter(self.update_stats,
+                                          self.update_selection_stats,
+                                          self._on_counter_desync)
+
+        # What changed since the worker's copy of the text was last updated:
+        # the first _dirty_start characters and the last _dirty_suffix
+        # characters are untouched.  None when nothing changed.
+        self._dirty_start = None
+        self._dirty_suffix = None
+        # True when get_text() doesn't return every character of the buffer
+        # (invisible text, embedded widgets or images): offsets into the
+        # buffer then don't index the text, so it is always read whole.
+        self._whole_text_only = False
+        self._changed_since_resync = False
+
+        self._document_timer = None
+        self._selection_timer = None
+        self._resync_timer = None
+        self._destroyed = False
+        self._had_selection = False
+
+        self._handler_ids = [
+            self.buffer.connect("insert-text", self.on_insert_text),
+            self.buffer.connect("delete-range", self.on_delete_range),
+            self.buffer.connect("changed", self.on_text_changed),
+            # we don't have a better way to check when a selection changes
+            # size so we listen to the cursor position and then check if
+            # there's a selection
+            self.buffer.connect("notify::cursor-position",
+                                self.on_text_selected),
+        ]
+
+        self._send_whole_text()
+        self.stats_counter.count_document()
 
         self.popover = Gtk.PopoverMenu.new_from_model(Gio.Menu())
         self.popover.set_halign(Gtk.Align.END)
@@ -98,23 +143,127 @@ class StatsHandler:
     def on_popover_closed(self, _popover):
         self.text_view.grab_focus()
 
-    def on_text_changed(self, buf):
-        self.stats_counter.count(
-            buf.get_text(
-                buf.get_start_iter(),
-                buf.get_end_iter(),
-                False))
+    # -- Following the buffer ------------------------------------------------
+    #
+    # Everything here runs on the main thread for every keystroke, so it
+    # only records offsets and (re)arms timers.  The text itself is read
+    # when a timer fires, and only the part that changed.
+
+    def on_insert_text(self, buf, location, _text, _length):
+        offset = location.get_offset()
+        self._mark_dirty(offset, offset, buf.get_char_count())
+
+    def on_delete_range(self, buf, start, end):
+        self._mark_dirty(start.get_offset(), end.get_offset(),
+                         buf.get_char_count())
+
+    def _mark_dirty(self, start, end, length):
+        """Record that buffer characters start to end (offsets before the
+        change, in a buffer of the given length) are about to change."""
+        if self._dirty_start is not None:
+            dirty_end = length - self._dirty_suffix
+            if (start > dirty_end + DIRTY_GAP
+                    or end < self._dirty_start - DIRTY_GAP):
+                # An edit far from the previous ones (the cursor jumped):
+                # send what changed so far now, while it is small, rather
+                # than everything in between later.
+                self._send_changes()
+        suffix = length - end
+        if self._dirty_start is None:
+            self._dirty_start = start
+            self._dirty_suffix = suffix
+        else:
+            self._dirty_start = min(self._dirty_start, start)
+            self._dirty_suffix = min(self._dirty_suffix, suffix)
+
+    def on_text_changed(self, _buf):
+        self._changed_since_resync = True
+        if self._document_timer is None:
+            delay = (DOCUMENT_DELAY_SMALL
+                     if self.buffer.get_char_count() < SMALL_DOCUMENT
+                     else DOCUMENT_DELAY)
+            self._document_timer = GLib.timeout_add(delay,
+                                                    self._on_document_timer)
+        if self._resync_timer is not None:
+            GLib.source_remove(self._resync_timer)
+        self._resync_timer = GLib.timeout_add(RESYNC_DELAY,
+                                              self._on_resync_timer)
 
     def on_text_selected(self, buf, *args):
         if buf.get_has_selection():
-            (start, end) = buf.get_selection_bounds()
-            self.selected_stats_counter.count(
-                buf.get_text(
-                    start,
-                    end,
-                    False))
+            self._had_selection = True
+            if self._selection_timer is None:
+                self._selection_timer = GLib.timeout_add(
+                    SELECTION_DELAY, self._on_selection_timer)
         else:
-            self.update_default_stat()
+            if self._selection_timer is not None:
+                GLib.source_remove(self._selection_timer)
+                self._selection_timer = None
+            # The label only changes when a selection goes away, not on
+            # every cursor move.
+            if self._had_selection:
+                self._had_selection = False
+                self.update_default_stat()
+
+    def _send_changes(self):
+        """Bring the worker's copy of the text up to date."""
+        if self._dirty_start is None:
+            return
+        buf = self.buffer
+        length = buf.get_char_count()
+        start = self._dirty_start
+        suffix = self._dirty_suffix
+        end = length - suffix
+        self._dirty_start = self._dirty_suffix = None
+        if (self._whole_text_only or start > end
+                or end - start > length * WHOLE_TEXT_FRACTION):
+            self._send_whole_text()
+            return
+        middle = buf.get_text(buf.get_iter_at_offset(start),
+                              buf.get_iter_at_offset(end), False)
+        self.stats_counter.update_text(start, middle, suffix, length)
+
+    def _send_whole_text(self):
+        buf = self.buffer
+        text = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
+        self._whole_text_only = len(text) != buf.get_char_count()
+        self._dirty_start = self._dirty_suffix = None
+        self.stats_counter.set_text(text)
+
+    def _on_document_timer(self):
+        self._document_timer = None
+        self._send_changes()
+        self.stats_counter.count_document()
+        return GLib.SOURCE_REMOVE
+
+    def _on_selection_timer(self):
+        self._selection_timer = None
+        buf = self.buffer
+        if not buf.get_has_selection():
+            return GLib.SOURCE_REMOVE
+        start, end = buf.get_selection_bounds()
+        if self._whole_text_only:
+            self.stats_counter.count_selection_text(
+                buf.get_text(start, end, False))
+        else:
+            self._send_changes()
+            self.stats_counter.count_selection(start.get_offset(),
+                                               end.get_offset())
+        return GLib.SOURCE_REMOVE
+
+    def _on_resync_timer(self):
+        """Typing paused: send the whole text once, so that even an update
+        the incremental path missed can't leave the counts wrong."""
+        self._resync_timer = None
+        if self._changed_since_resync:
+            self._changed_since_resync = False
+            self._send_whole_text()
+            self.stats_counter.count_document()
+        return GLib.SOURCE_REMOVE
+
+    def _on_counter_desync(self):
+        self._send_whole_text()
+        self.stats_counter.count_document()
 
     def get_text_for_stat(self, stat):
         if stat == self.CHARACTERS:
@@ -169,5 +318,18 @@ class StatsHandler:
             self.popover.popdown()
 
     def on_destroy(self, _widget=None):
+        """Stop counting.  Called on window close and on widget destroy;
+        safe to call more than once."""
+        if self._destroyed:
+            return
+        self._destroyed = True
+        for timer in (self._document_timer, self._selection_timer,
+                      self._resync_timer):
+            if timer is not None:
+                GLib.source_remove(timer)
+        self._document_timer = self._selection_timer = None
+        self._resync_timer = None
+        for handler_id in self._handler_ids:
+            self.buffer.disconnect(handler_id)
+        self._handler_ids = []
         self.stats_counter.stop()
-        self.selected_stats_counter.stop()
