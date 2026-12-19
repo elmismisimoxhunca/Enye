@@ -61,5 +61,7 @@ def test_idle_paints_nothing(editor, corpus, record, preview_once):
     assert res.ok, res.describe()
     assert res.custom["frames"] <= 5, f"{res.custom['frames']} frames painted while idle"
     # The harness heartbeat (100 Hz) and Enye's stall recorder (20 Hz)
-    # cost about 1 % of the main thread.
-    assert res.custom["main_cpu_pct"] < 3, res.custom
+    # cost about 1.2 % of the main thread; once the preview was shown,
+    # WebKit's IPC with its (hidden) web process adds 1.5-2 %. The
+    # repainting spinner cost 6 %.
+    assert res.custom["main_cpu_pct"] < 5, res.custom
