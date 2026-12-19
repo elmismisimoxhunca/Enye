@@ -139,6 +139,11 @@ Tests that create GTK windows must run without a visible display:
 xvfb-run -a <test command>
 ```
 
+Tests that point `XDG_CACHE_HOME` at a temporary directory should also set
+`MESA_SHADER_CACHE_DIR` to a persistent directory. Otherwise Mesa compiles
+every shader again on the first frame, which shows up as a false startup
+stall of a second or more.
+
 Also run `meson test -C build`, which validates the desktop file, and, if you
 changed the metainfo, `appstreamcli validate --no-net build/data/*.metainfo.xml`.
 

@@ -14,7 +14,6 @@
 # END LICENSE
 
 import math
-import webbrowser
 from pathlib import Path
 
 import gi
@@ -23,6 +22,7 @@ from .helpers import get_media_path
 
 gi.require_version('WebKit', '6.0')
 from gi.repository import GObject, WebKit
+from enye import helpers
 
 
 class PreviewWebView(WebKit.WebView):
@@ -105,7 +105,7 @@ class PreviewWebView(WebKit.WebView):
     def on_decide_policy(self, _web_view, decision, decision_type):
         if decision_type == WebKit.PolicyDecisionType.NAVIGATION_ACTION and \
                 decision.get_navigation_action().is_user_gesture():
-            webbrowser.open(decision.get_navigation_action().get_request().get_uri())
+            helpers.launch_uri(decision.get_navigation_action().get_request().get_uri())
             decision.ignore()       # Do not follow the link in the WebView
             return True
         return False

@@ -166,6 +166,16 @@ GLib does not find it when Enye starts, add `~/.local/share` to
 
 For example: `meson setup build -Dprofile=development`.
 
+### Environment variables
+
+| Variable | Meaning |
+|----------|---------|
+| `ENYE_WATCHDOG=0` | Disable the stall recorder |
+| `ENYE_STALL_LOG=/path` | Write the stall log to this file instead of `~/.local/state/enye/stalls.log` |
+| `ENYE_STALL_THRESHOLD_MS=N` | Log main-loop stalls longer than N ms (default 250) |
+| `ENYE_STALL_PY_SPY=/path/to/py-spy` | Debugging: also record the main thread's native stack with `py-spy dump --native` (needs ptrace permission) |
+| `ENYE_GPU_STARTUP=auto\|warm\|off` | How Enye avoids waking a runtime-suspended discrete GPU at startup. `auto` (default) hides a suspended GPU from the Vulkan loader when another GPU is awake, unless you set GPU-related variables yourself; `warm` wakes the GPUs in a background thread instead; `off` does nothing. Applications opened from Enye (links, file manager) get your original environment |
+
 ## Running the tests
 
 See [tests/harness/README.md](tests/harness/README.md).

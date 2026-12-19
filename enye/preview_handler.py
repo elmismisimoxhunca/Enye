@@ -16,7 +16,6 @@ import logging
 import os
 import threading
 import time
-import webbrowser
 from enum import IntEnum, auto
 from gettext import gettext as _
 
@@ -33,6 +32,7 @@ from gi.repository import Adw, GLib, Gtk, WebKit, GObject
 from enye import child_processes, config
 from enye.preview_converter import PreviewConverter
 from enye.preview_web_view import PreviewWebView
+from enye import gpu_warmup, helpers
 
 logger = logging.getLogger('enye')
 
@@ -47,22 +47,30 @@ GPU_WARM_UP_MAX_S = 3
 
 
 def warm_up_gpus():
-    """Open (and close) every DRM render node in a worker thread.
+    """Wake suspended GPUs in a worker thread before the web view is created.
 
-    WebKitGTK 2.54 opens the render nodes synchronously on the main thread
-    when it launches its first web process. On hybrid-graphics laptops the
-    discrete GPU is usually runtime-suspended, and that open() blocks until
-    the GPU has resumed: measured 1.05 s for nouveau (state D, wchan msleep),
-    a 1.2 s freeze of the editor the first time the preview is shown.
-    Waking the GPUs in a worker thread just before the web view is created
-    (see PreviewHandler._gpu_ready) makes WebKit's
-    open() instant. Opening a render node needs no privileges and changes
-    nothing."""
+    At its first load_html, WebKitGTK 2.54 opens the DRM primary nodes
+    (/dev/dri/card*) synchronously on the main thread. On hybrid-graphics
+    laptops the discrete GPU is usually runtime-suspended, and that open()
+    blocks until the GPU has resumed: measured 1.05-1.22 s for nouveau, a
+    freeze of the editor the first time the preview is shown
+    (WEBKIT_WEB_RENDER_DEVICE_FILE does not avoid it). Opening every DRM
+    node here first, off the main thread, makes WebKit's open() instant (see
+    PreviewHandler._gpu_ready). GDK's own dmabuf/Vulkan probing no longer
+    wakes the GPU: gpu_warmup hides suspended GPUs from the Vulkan loader at
+    startup. Opening a DRM node needs no privileges and changes nothing.
+
+    When no GPU is suspended there is nothing to wait for, and the returned
+    event is already set."""
     done = threading.Event()
+    if not any(gpu.suspended for gpu in gpu_warmup.list_gpus()):
+        done.set()
+        return done
 
     def warm():
         try:
-            nodes = [n for n in os.listdir("/dev/dri") if n.startswith("renderD")]
+            nodes = [n for n in os.listdir("/dev/dri")
+                     if n.startswith("renderD") or n.startswith("card")]
         except OSError:
             nodes = []
         for node in nodes:
@@ -391,7 +399,7 @@ class PreviewHandler:
     @staticmethod
     def on_click_link(web_view, decision, _decision_type):
         if web_view.get_uri().startswith(("http://", "https://", "www.")):
-            webbrowser.open(web_view.get_uri())
+            helpers.launch_uri(web_view.get_uri())
             decision.ignore()
             return True
 

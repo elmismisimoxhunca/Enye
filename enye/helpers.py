@@ -144,6 +144,31 @@ def pandoc_convert(text, fr=None, to="html5", args=None, outputfile=None,
 _pandoc_version = None
 
 
+def launch_uri(uri):
+    """Open ``uri`` with the user's default application, asynchronously.
+
+    The launched application must not inherit the environment variables
+    Enye sets for itself at startup (see gpu_warmup), e.g. a browser opened
+    from a link in the preview should see every GPU."""
+    from enye import gpu_warmup
+    context = None
+    display = Gdk.Display.get_default()
+    if display is not None:
+        context = display.get_app_launch_context()
+        child = gpu_warmup.child_environ()
+        for name in os.environ:
+            if name not in child:
+                context.unsetenv(name)
+
+    def done(_source, result):
+        try:
+            Gio.AppInfo.launch_default_for_uri_finish(result)
+        except GLib.Error as error:
+            logging.getLogger("enye").warning("could not open %s: %s", uri, error.message)
+
+    Gio.AppInfo.launch_default_for_uri_async(uri, context, None, done)
+
+
 def prefetch_pandoc_version():
     """Look up the pandoc version in a worker thread (for the About dialog's
     debug information), so it is never computed on the main thread."""

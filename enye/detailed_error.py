@@ -46,4 +46,5 @@ class DetailedError(Adw.Dialog):
 
     @Gtk.Template.Callback()
     def report_issue(self, *args, **kwargs):
-        Gtk.UriLauncher.new("file://" + GLib.build_filenamev([GLib.get_user_state_dir(), "enye"])).launch(self.get_root(), None, None, None)
+        from enye import helpers  # helpers imports this module
+        helpers.launch_uri("file://" + GLib.build_filenamev([GLib.get_user_state_dir(), "enye"]))

@@ -15,7 +15,6 @@
 
 """this dialog adjusts values in gsettings
 """
-import webbrowser
 
 import gi
 
@@ -166,7 +165,7 @@ class EnyePreferencesDialog(Adw.PreferencesDialog):
     @Gtk.Template.Callback()
     def on_input_format_help(self, _):
         fmt = self.input_format_comborow.get_selected_item()
-        webbrowser.open(fmt.help)
+        helpers.launch_uri(fmt.help)
 
     @Gtk.Template.Callback()
     def on_security(self, _widget, _index):
