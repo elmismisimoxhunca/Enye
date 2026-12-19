@@ -22,7 +22,6 @@ from gettext import gettext as _
 from typing import List
 
 import gi
-import pypandoc
 from gi.overrides.Pango import Pango
 
 gi.require_version('Gtk', '4.0')
@@ -126,14 +125,40 @@ def get_char_width(widget):
         widget.get_pango_context().get_metrics().get_approximate_char_width())
 
 
-def pandoc_convert(text, fr=None, to="html5", args=[], outputfile=None):
+def pandoc_convert(text, fr=None, to="html5", args=None, outputfile=None,
+                   timeout=300, cancel=None):
+    """Convert text with pandoc. Must be called from a worker thread
+    (pandoc can take seconds on long documents)."""
+    from enye import child_processes
+    child_processes.assert_not_main_thread("pandoc_convert")
     if not fr:
         fr = Settings.new().get_value('input-format').get_string() or "markdown"
-    # args.extend(["--quiet"])
-    if to=="html5":
-        args.extend(["--wrap=none"])
-    return pypandoc.convert_text(
-        text, to, fr, extra_args=args, outputfile=outputfile)
+    args = list(args or [])
+    if to == "html5":
+        args.append("--wrap=none")
+    return child_processes.pandoc(text, to, fr=fr, args=args,
+                                  outputfile=outputfile, timeout=timeout,
+                                  cancel=cancel)
+
+
+_pandoc_version = None
+
+
+def prefetch_pandoc_version():
+    """Look up the pandoc version in a worker thread (for the About dialog's
+    debug information), so it is never computed on the main thread."""
+    from enye import child_processes
+
+    def work():
+        global _pandoc_version
+        try:
+            _rc, out, _err = child_processes.run(["pandoc", "--version"], timeout=30)
+            _pandoc_version = out.decode("utf-8", "replace").splitlines()[0].split()[-1]
+        except Exception:  # pylint: disable=broad-except
+            _pandoc_version = "not found"
+
+    if _pandoc_version is None:
+        child_processes.start_worker(work, name="enye-pandoc-version")
 
 def get_debug_info():
     flatpak = "yes" if os.path.isfile("/.flatpak-info") else "no"
@@ -143,10 +168,12 @@ def get_debug_info():
 
     default_display = Gdk.Display.get_default()
     display = type(default_display).__name__.strip("Gdk").strip("Display")
-    default_surface = Gdk.Surface.new_toplevel(default_display)
-    gsk_renderer = Gsk.Renderer.new_for_surface(default_surface)
-    renderer = type(gsk_renderer).__name__.strip("Renderer")
-    Gsk.Renderer.unrealize(gsk_renderer)
+    # Use the renderer of an existing window: creating a new surface and
+    # renderer here could initialize (and wake) a GPU on the main thread.
+    renderer = "unknown"
+    window = App().get_active_window() if App() else None
+    if window is not None and window.get_renderer() is not None:
+        renderer = type(window.get_renderer()).__name__.strip("Renderer")
 
     info = ""
     info += f"{config.APP_NAME} {config.VERSION} (fork of Apostrophe)\n"
@@ -155,7 +182,7 @@ def get_debug_info():
     info += f"GTK: {Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}\n"
     info += f"GLib: {GLib.glib_version[0]}.{GLib.glib_version[1]}.{GLib.glib_version[2]}\n"
     info += f"Libadwaita: {Adw.get_major_version()}.{Adw.get_minor_version()}.{Adw.get_micro_version()}\n"
-    info += f"Pandoc: {pypandoc.get_pandoc_version()}\n"
+    info += f"Pandoc: {_pandoc_version or 'unknown'}\n"
     info += "\n"
     info += f"OS: {os_name} {os_version}\n"
     info += f"Display: {display}\n"

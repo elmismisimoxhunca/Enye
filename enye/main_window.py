@@ -91,6 +91,9 @@ class MainWindow(Adw.ApplicationWindow):
 
         os.chdir("/")
 
+        # For the About dialog's debug information (computed off-thread).
+        helpers.prefetch_pandoc_version()
+
         # Preferences
         self.settings = Settings.new()
 
@@ -585,9 +588,23 @@ class MainWindow(Adw.ApplicationWindow):
         """Copies only html without headers etc. to Clipboard
         """
 
-        output = helpers.pandoc_convert(self.textview.get_text())
+        # pandoc runs in a worker thread; the clipboard is set back on the
+        # main thread when it finishes.
+        from enye import child_processes
+        text = self.textview.get_text()
+        fr = self.settings.get_value('input-format').get_string() or "markdown"
         clipboard = self.get_clipboard()
-        clipboard.set(output)
+
+        def work():
+            try:
+                output = helpers.pandoc_convert(text, fr=fr)
+            except Exception as error:  # pylint: disable=broad-except
+                LOGGER.warning("copy as HTML failed: %s", error)
+                GLib.idle_add(lambda: helpers.show_error(self, str(error)) and False)
+                return
+            GLib.idle_add(lambda: clipboard.set(output) and False)
+
+        child_processes.start_worker(work, name="enye-copy-html")
 
     def open_document(self, _action, _value):
         """open the desired file
