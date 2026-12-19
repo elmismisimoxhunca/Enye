@@ -1,0 +1,18 @@
+--- a/lib/spelling-engine.c	2026-12-19 02:32:27.631045146 -0300
++++ b/lib/spelling-engine.c	2026-12-19 02:32:27.647045458 -0300
+@@ -253,6 +253,15 @@
+   g_assert (G_IS_ASYNC_RESULT (result));
+   g_assert (SPELLING_IS_ENGINE (self));
+ 
++  /* The job may have been dropped by spelling_engine_invalidate_all() while
++   * it was running in its thread. Edits made since then were not reported
++   * to it, so its fragment offsets are stale: applying them corrupts (or,
++   * if the text shrank, aborts in) the text region. Also don't clear a
++   * newer active job.
++   */
++  if (job != self->active)
++    return;
++
+   g_clear_object (&self->active);
+ 
+   if (!(instance = g_weak_ref_get (&self->instance_wr)))

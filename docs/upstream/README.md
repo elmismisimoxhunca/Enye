@@ -1,0 +1,61 @@
+# Upstream material
+
+Bugs and limitations in Enye's dependencies, found while building Enye.
+Each one was fixed or worked around in Enye; none has been reported upstream
+yet. This directory keeps the evidence so that whoever reports them has a
+reproducer and a description.
+
+- `dependency-log.md`: one entry per case (symptom, cause, Enye workaround, commit).
+- `REVIEW.md`: review of the dependencies (GTK, Pango, GtkSourceView,
+  PyGObject, WebKitGTK, libspelling, pandoc, GLib), how GtkTextView handles
+  tag changes, and a ranked list of possible contributions with each
+  project's AI-contribution policy (section 3).
+- `repro/`: standalone reproducers. More are in `tests/leak/`.
+- `patches/`: patches against upstream sources, not applied in Enye.
+
+Versions are those of Debian 13 (trixie) unless stated. "Fixed upstream"
+was last checked on 2026-12-19.
+
+## Candidates
+
+| # | Project | Version | Symptom | Reproducer | Enye workaround | Fixed upstream? |
+|---|---|---|---|---|---|---|
+| 1 | GTK | 4.18.6 | `apply_tag`/`remove_tag` invalidate and re-shape the range even when no tag toggle changes; whole-buffer re-tagging costs O(document) per keystroke | REVIEW.md §2.1–2.2 (code path in `gtktextbtree.c`) | Per-line span cache, zero buffer calls for unchanged lines (c816959) | No (main, 2026-12-19) |
+| 2 | GTK | 4.18.6 | Text view validation has no time budget; DEFAULT_IDLE callbacks starve on 1 MB buffers | dependency-log.md | Recovery at PRIORITY_DEFAULT, styling at HIGH_IDLE+10 (b8444b5, d8cc583, 627d064) | Yes, 4.25.0 (!10651); not in Debian 13 |
+| 3 | GTK | 4.18.6 | A lone CR left after deleting "\n" keeps two lines merged; a fresh buffer with the same text splits them | `repro/gtk_textbuffer_lone_cr.py` | Engine works on GTK's actual lines (627d064, c816959) | No issue found |
+| 4 | GTK | 4.18.6 | Setting `gtk-recent-files-*` (even to the same value) makes GtkRecentManager rewrite recently-used.xbel from a possibly stale in-memory list, losing newer entries | `repro/gtk_recent_settings_rewrite.py` | Set only on change; create the manager after startup (11f4615) | No issue found |
+| 5 | GTK | 4.18.6 | IM surrounding text is the whole paragraph (O(paragraph) per keystroke with IBus); with the layout work, keystroke cost grows with paragraph length (about 8.5 ms at 300 characters, 23 ms at 3k, 46 ms at 20k) | GTK #8529; tests/perf | None possible in Enye; normal prose paragraphs are fine | Open (#8529) |
+| 6 | libspelling | 0.4.8 | Clear and re-apply of a size-affecting underline tag over every checked range; ~1 s stalls on 1 MB documents (language change, toggling, many misspellings) | REVIEW.md §1.6 | Own checker without buffer tags, dictionary work on a worker (0616d24) | No |
+| 7 | libspelling | 0.4.8 | Results of a job invalidated while running are applied with stale offsets (from code reading; no crash reproduced here) | `patches/libspelling-0001-engine-ignore-results-of-stale-jobs.patch` | Not affected (libspelling's adapter no longer used) | Unknown |
+| 8 | WebKitGTK | 2.54.3 | First `load_html` opens the DRM nodes on the main thread: 1.0–1.2 s freeze while a runtime-suspended dGPU resumes | dependency-log.md (stack evidence) | Open the nodes in a worker first, only when a GPU is suspended (c73ac8d, 61b9f19) | No |
+| 9 | WebKitGTK | 2.54 | Web process grows about 1 MB per `load_html` and only frees under system memory pressure | `repro/webkit_load_html_growth.py` | Own WebContext with MemoryPressureSettings (d58ed33) | No (by design?) |
+| 10 | Mesa Vulkan loader / GDK | 25.0.7 / 4.18.6 | Vulkan probing at startup wakes a suspended dGPU: 1.2–1.5 s startup stall | dependency-log.md | `VK_LOADER_DRIVERS_DISABLE` for the suspended GPU only (6be1d1f, 61b9f19) | No |
+| 11 | PyGObject | 3.50.0 | 48 bytes leaked per empty list returned with transfer container | `tests/leak/repro_pygobject_empty_list.py` | `has_tag()` instead of `get_tags()` (dc4c33b) | Not checked |
+| 12 | PyGObject | 3.50.0 | `Gtk.Template.Callback` makes its widget immortal (closure never freed) | `tests/leak/repro_template_callback.py` | Weak builder scope, `repro/pygobject_template_scope.py` (branch enye-leak2) | Not checked |
+| 13 | pandoc | 3.1.11 | No `--math-method` (added in 3.11); not a bug, a version gap | — | `adapt_pandoc_args` (b078b6a) | n/a |
+
+WebKit bug 325185 (web process spinning in fontconfig) and the other open
+WebKit, Pango and GtkSourceView items in REVIEW.md §3 are existing upstream
+reports that Enye's data could support.
+
+## Apostrophe
+
+Enye is a fork of Apostrophe. Findings that apply to Apostrophe itself:
+- the parser's pipe deadlock and orphaned multiprocessing workers;
+- whole-buffer `remove_tag` on every keystroke;
+- closed windows that are never destroyed and keep their WebKit process;
+- the preview spinner animating off-screen while the preview is closed;
+- `--math-method` needing pandoc ≥ 3.11 (#694);
+- the link between #693 and WebKit 325185.
+
+**Apostrophe bans AI-generated issues and code.** These items must be
+written by the user personally, in their own words, after reading this
+material. Do not paste text from these files into an Apostrophe report.
+
+## Policies
+
+Most projects above accept AI-assisted contributions with disclosure; see the
+"Policy" column in REVIEW.md §3. In short: disclose AI use, keep changes
+narrow, the human submitting must understand and test the change, and review
+replies are written by the human. libadwaita and Apostrophe ban AI-generated
+contributions.

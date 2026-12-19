@@ -1,0 +1,68 @@
+# Dependency log
+
+One entry per case where a dependency's behaviour forced a fix or workaround in Enye (Debian 13 versions). Reproducers are in `repro/` or `tests/leak/`; commits are in this repository.
+
+## GTK 4.18.6 — GtkTextBuffer line structure depends on edit history with lone CR
+- Repro: repro/gtk_textbuffer_lone_cr.py — set_text("a\r\nb") (2 lines), delete the "\n" -> text "a\rb" with 1 line; a fresh buffer with "a\rb" has 2 lines.
+- Cause: GtkTextBTree splits lines (pango_find_paragraph_boundary) only on insertion; deleting text never re-splits, so a CR left behind stays mid-line.
+- Enye workaround: the incremental engine works on GTK's actual lines (never re-splits text itself); the tests build their reference from the buffer's lines. Fresh-buffer cross-check skipped when CR/U+2029 present.
+- Commits: 627d064 (engine), c816959 (span cache). Not fixed upstream as of 2026-12-19 (no issue found).
+
+## GTK 4.18.6 — apply_tag/remove_tag invalidate layout even when nothing changes
+- Repro: any remove_tag of a size-affecting tag over a range with no such tag -> the range is invalidated and re-shaped (gtktextbtree.c _gtk_text_btree_tag has no early exit). Apostrophe's whole-buffer remove_tag per keystroke => whole-document Pango re-shape.
+- Workaround in Enye: per-line span cache; lines whose spans are unchanged get zero buffer calls; focus-mode tag made colour-only (not size-affecting). Commit c816959.
+- Upstream: not filed; GTK 4.25 has related work (!10631, !10642, !10651) but not this early exit.
+
+## GTK 4.18.6 — incremental validation has no time budget; DEFAULT_IDLE callbacks starve on 1 MB buffers
+- Found by the save agent: idle callbacks at DEFAULT_IDLE wait behind GtkTextView validation of large buffers.
+- Workaround: recovery delivery at PRIORITY_DEFAULT (b8444b5, d8cc583); styling of edits at HIGH_IDLE+10 (627d064). Verified background styling completes on 1 MB (gaps probe: all actions < 40 ms max gap).
+- Upstream: fixed by !10651 in 4.25.0 (2 ms deadline). Not in Debian 13.
+
+## libspelling 0.4.8 — 0.8-1.0 s main-loop stalls on 1 MB documents
+- Evidence: watchdog agent, py-spy native stacks (GTask callback, g_object_unref). Also its underline tag is size-affecting.
+- Workaround: Enye no longer uses libspelling's TextBufferAdapter: its own checker draws squiggles without buffer tags and does all dictionary work on a worker thread (0616d24, merged in fb86bb4).
+- Also found while reading the code: a finished job whose engine was invalidated meanwhile applies stale offsets (patches/libspelling-0001-engine-ignore-results-of-stale-jobs.patch, from code reading; no crash reproduced here).
+
+## WebKitGTK 2.54.3 — first load_html opens DRM nodes synchronously on the main thread
+- Evidence: 1.05-1.22 s freeze at first preview while a runtime-suspended nouveau dGPU resumes (state D, wchan msleep). WEBKIT_WEB_RENDER_DEVICE_FILE does not avoid it.
+- Workaround: open the DRM nodes in a worker thread before creating the web view, only when a GPU is suspended. Commits c73ac8d, 61b9f19.
+
+## Mesa Vulkan loader / GDK 4.18 — startup and dmabuf probing wake a suspended dGPU
+- Evidence: 1.2-1.5 s Vulkan-renderer startup stall (startup agent, real display).
+- Workaround: gpu_warmup sets VK_LOADER_DRIVERS_DISABLE for a suspended GPU whose driver drives no awake GPU; launched apps get the original env. Commits 6be1d1f, 61b9f19.
+
+## pandoc 3.1.11 (Debian 13) — no --math-method (needs >= 3.11)
+- Upstream Apostrophe 3.5 passes --math-method, so its preview is broken on Debian 13. Not a pandoc bug.
+- Workaround: child_processes.adapt_pandoc_args rewrites it to --mathjax/--katex when unsupported. Commit b078b6a.
+
+## Apostrophe (fork base) — parser pipe deadlock and orphaned multiprocessing workers
+- Evidence: stall recorder caught both sides blocked in sock_alloc_send_pskb on upstream code; ~36 orphan workers accumulated during this session after kills.
+- Fixed by design: no multiprocessing (627d064 engine, 30ff3a5 stats). Strict no-orphan test enabled (8c64511).
+
+## GTK 4.18: setting gtk-recent-files-* rewrites recently-used.xbel from a stale in-memory list
+- Dependency: GTK 4.18.6 (GtkRecentManager / GtkSettings)
+- Reproducer: repro/gtk_recent_settings_rewrite.py (modes mgr-set-spin, enabled-only): create Gtk.RecentManager, then set
+  Gtk.Settings gtk-recent-files-enabled to its current value -> the file is rewritten (4817 -> 5219 bytes).
+  If the file changed on disk after the manager loaded it (another app, or the test writing it), the newer
+  entries are overwritten with the manager's older list (watchdog recents test: 3000 entries -> 0).
+- Cause: the manager listens to notify:: on those settings, marks itself dirty and writes its list;
+  GObject notifies even for a same-value set; the write does not reload/merge the on-disk file first.
+- Workaround: set only on real change, and create the RecentManager lazily after do_startup applied them.
+- Commit: 11f4615
+- Upstream candidate: yes (GTK: ignore same-value notify / reload before writing).
+
+## PyGObject 3.50 — 48 bytes leaked per empty list returned with transfer container
+- Repro: tests/leak/repro_pygobject_empty_list.py (TextIter.get_marks(), Widget.list_mnemonic_labels() on empty results: "malloc 48.0 B/call"; strv returns don't leak).
+- Effect in Enye: TextIter.get_tags() once per keystroke in untagged text, about 14 MB over a day of typing.
+- Workaround: ask has_tag() for the ten styling tags instead. Commit dc4c33b.
+
+## PyGObject 3.50 + GTK 4 — Gtk.Template.Callback makes its widget immortal
+- Repro: tests/leak/repro_template_callback.py ("WithCallback: 200/200 still alive").
+- Cause: the closure PyGObject's builder scope gives GTK is never freed and holds the handler bound to the instance.
+- Effect in Enye: about 2.5 MB per closed document stays in memory.
+- Workaround: a builder scope whose closures hold the instance weakly (repro/pygobject_template_scope.py); being finished in the enye-leak2 branch.
+
+## WebKitGTK 2.54 — web process grows about 1 MB per load_html and gives nothing back
+- Repro: repro/webkit_load_html_growth.py [limit_mb] (prints the web process RSS every 20 loads).
+- Effect in Enye: preview shown for 10 minutes, web process 150 -> 350 MB.
+- Workaround: own WebContext with MemoryPressureSettings (300 MB limit, polled every 5 s): stays at about 140-215 MB. Commit d58ed33.
