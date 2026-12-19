@@ -6,8 +6,7 @@ Run (isolated XDG dirs): xvfb-run -a python3 tests/leak/repro_template_callback.
 Prints "WithCallback: 200/200 still alive" with PyGObject 3.50.0.
 
 A builder scope whose closures hold the instance weakly avoids it
-(WithCallback: 0/200), but in Enye a closed window stays alive through
-other cycles too (see the leak report), so Enye does not ship it.
+(WithCallback: 0/200): Enye's workaround, enye/template_scope.py.
 """
 import gc
 import sys
