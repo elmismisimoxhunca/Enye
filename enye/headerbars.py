@@ -58,6 +58,10 @@ class BaseHeaderbar(Adw.Bin):
 
         self.settings = Settings.new()
 
+    def release(self):
+        """The window closes (see connections.py)."""
+        self.open_menu.release()
+
 @Gtk.Template(resource_path='/app/enye/Enye/ui/HeaderbarNarrow.ui')
 class BaseHeaderbarNarrow(Adw.Bin):
 
@@ -85,3 +89,7 @@ class BaseHeaderbarNarrow(Adw.Bin):
         popover.add_child(ThemeSwitcher(), "themeswitcher")
 
         self.settings = Settings.new()
+
+    def release(self):
+        """The window closes (see connections.py)."""
+        self.open_menu.release()

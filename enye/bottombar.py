@@ -153,11 +153,29 @@ class BottomBar(Gtk.Widget):
 
         return toolbar_size.minimum + show_button_size.minimum + stats_size.minimum
 
+    def release(self):
+        """The window closes: unparent the children here, do_dispose may
+        not run (see connections.py)."""
+        child = self.get_first_child()
+        while child is not None:
+            next_child = child.get_next_sibling()
+            child.unparent()
+            child = next_child
+
     def do_dispose(self):
-        self.toolbar = None
-        self.toolbar_narrow = None
-        self.stats = None
-        self.background = None
+        # The setters add to the containers; only drop the references.
+        self.toolbar_ = None
+        self.toolbar_narrow_ = None
+        self.stats_ = None
+        self.background_ = None
+        # A plain Gtk.Widget must unparent its children itself (GTK warns
+        # "Finalizing EnyeBottomBar, but it still has children left"; it
+        # was never finalized before closed windows were freed).
+        child = self.get_first_child()
+        while child is not None:
+            next_child = child.get_next_sibling()
+            child.unparent()
+            child = next_child
 
         Gtk.Widget.do_dispose(self)
 

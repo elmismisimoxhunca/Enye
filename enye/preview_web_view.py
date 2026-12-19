@@ -122,6 +122,8 @@ class PreviewWebView(WebKit.WebView):
         """Disconnect every handler (closed window): see
         PreviewHandler._release_web_view."""
         manager = self.content_manager
+        if manager is None:
+            return
         for name in ("scrollChanged", "rendered"):
             manager.unregister_script_message_handler(name, None)
         GObject.signal_handlers_destroy(manager)

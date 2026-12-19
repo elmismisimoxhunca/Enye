@@ -20,6 +20,7 @@ from os.path import basename
 
 import gi
 
+from enye.connections import Connections
 from enye.helpers import user_action
 from enye.inline_preview import InlinePreview
 from enye.settings import Settings
@@ -89,6 +90,10 @@ class EnyeTextView(GtkSource.View):
 
         self.buffer = self.get_buffer()
 
+        # Handlers on the view's own controllers and actions point back at
+        # the view: disconnected by release() (see connections.py).
+        self._connections = Connections()
+
         # Spell checking (enye/spellcheck.py): no buffer tags, squiggles are
         # drawn in do_snapshot_layer. ``spelling_checker`` keeps the
         # get_language/set_language/notify::language API main_window uses.
@@ -110,7 +115,7 @@ class EnyeTextView(GtkSource.View):
         # Preview popover
         self.preview_popover = InlinePreview(self)
         action = Gio.SimpleAction.new("open_inline_preview")
-        action.connect("activate", self.preview_popover.open_popover)
+        self._connections.connect(action, "activate", self.preview_popover.open_popover)
 
         group = Gio.SimpleActionGroup.new()
         group.add_action(action)
@@ -130,7 +135,7 @@ class EnyeTextView(GtkSource.View):
 
         key = Gtk.EventControllerKey.new()
         key.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-        key.connect_after('key-pressed', self._on_key_pressed)
+        self._connections.connect_after(key, 'key-pressed', self._on_key_pressed)
         self.add_controller(key)
 
         # Markup
@@ -142,7 +147,7 @@ class EnyeTextView(GtkSource.View):
         formats.add_gtype(Gio.File)
         formats.add_gtype(GObject.TYPE_STRING)
         drop_target = Gtk.DropTarget(formats=formats.to_formats(), actions=Gdk.DragAction.COPY)
-        drop_target.connect('drop', self.on_drop)
+        self._connections.connect(drop_target, 'drop', self.on_drop)
         self.add_controller(drop_target)
 
         # When pasting b-trees, we may get more than one insertion. 
@@ -161,6 +166,16 @@ class EnyeTextView(GtkSource.View):
 
         # update font size on next cycle once we have a proper measure
         GLib.idle_add(self.update_font_size)
+
+    def release(self):
+        """The window closes: stop the helpers and drop every handler that
+        refers back to this view, so the view can be freed."""
+        self.spell.stop()
+        self.markup.stop()
+        self._connections.disconnect_all()
+        self.insert_action_group('spelling', None)
+        self.insert_action_group('text', None)
+        self.preview_popover.release()
 
     def _on_key_pressed(self, controller, key, keycode, state):
         if ((key == Gdk.KEY_Tab or key == Gdk.KEY_KP_Tab or key == Gdk.KEY_ISO_Left_Tab) and state == Gdk.ModifierType.SHIFT_MASK):

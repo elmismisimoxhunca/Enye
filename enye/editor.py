@@ -20,6 +20,7 @@ from gettext import gettext as _
 
 import gi
 
+from enye.connections import Connections
 from enye.movable_bin import EnyeMovableBin
 from enye.stats_handler import StatsHandler
 
@@ -55,26 +56,37 @@ class Editor(Adw.Bin):
 
         self.settings = Settings.new()
 
+        # Handlers on the children that call back into the editor or the
+        # text view: disconnected by release() (see connections.py).
+        self._connections = Connections()
+
         # Setup stats counter
         self.stats_handler = StatsHandler(self.stats_revealer.stats_button, self.stats_revealer.stats_button_short, self.textview)
 
         # Initialize bottombar background
         self.reveal_toolbar()
 
-        self.bottombar.connect("notify::narrow", self.reveal_toolbar)
+        self._connections.connect(self.bottombar, "notify::narrow", self.reveal_toolbar)
 
-        self.textview.get_buffer().connect('attempted-hemingway', self.on_attempted_hemingway)
+        self._connections.connect(self.textview.get_buffer(), 'attempted-hemingway',
+                                  self.on_attempted_hemingway)
 
         self.textview.scroller = TextViewScroller(self.textview, self.scrolledwindow)
-        self.scrolledwindow.get_vadjustment().connect("changed",
-                                            self.textview._on_vadjustment_changed)
-        self.scrolledwindow.get_vadjustment().connect("value-changed",
-                                            self.textview._on_vadjustment_changed)
+        self._connections.connect(self.scrolledwindow.get_vadjustment(), "changed",
+                                  self.textview._on_vadjustment_changed)
+        self._connections.connect(self.scrolledwindow.get_vadjustment(), "value-changed",
+                                  self.textview._on_vadjustment_changed)
 
         self.sizehandler.set_size_request(360, 200)
         self.breakpoints = []
         self.set_breakpoints()
-        self.textview.connect("notify::bigger-text", self.set_breakpoints)
+        self._connections.connect(self.textview, "notify::bigger-text", self.set_breakpoints)
+
+    def release(self):
+        """The window closes: see connections.py."""
+        self._connections.disconnect_all()
+        self._remove_breakpoints()
+        self.textview.scroller = None
 
     @Gtk.Template.Callback()
     def reveal_toolbar(self, *_args):
@@ -99,11 +111,15 @@ class Editor(Adw.Bin):
         if not self.background.get_reveal_child():
             self.background.set_reveal_child(True)
 
+    def _remove_breakpoints(self):
+        for breakpoint, handler_ids in self.breakpoints:
+            for handler_id in handler_ids:
+                breakpoint.disconnect(handler_id)
+            self.sizehandler.remove_breakpoint(breakpoint)
+        self.breakpoints = []
+
     def set_breakpoints(self, *args, **kwargs):
-        if self.breakpoints:
-            for breakpoint in self.breakpoints:
-                self.sizehandler.remove_breakpoint(breakpoint)
-            self.breakpoints = []
+        self._remove_breakpoints()
 
         # dict with all breakpoints and their setters
         # any setter is applied to smaller breakpoints as well
@@ -140,15 +156,15 @@ class Editor(Adw.Bin):
         for width, props in sorted(breakpoints.items(), reverse=True):
             condition = Adw.BreakpointCondition.new_length(Adw.BreakpointConditionLengthType.MAX_WIDTH, width, Adw.LengthUnit.PX)
             breakpoint = Adw.Breakpoint.new(condition)
-            breakpoint.connect("apply", self.textview.update_font_size)
-            breakpoint.connect("unapply", self.textview.update_font_size)
+            handler_ids = (breakpoint.connect("apply", self.textview.update_font_size),
+                           breakpoint.connect("unapply", self.textview.update_font_size))
             if props:
                 for prop in props:
                     props_to_apply.add(prop)
             if props_to_apply:
                 for prop in props_to_apply:
                     breakpoint.add_setter(*prop)
-            self.breakpoints.append(breakpoint)
+            self.breakpoints.append((breakpoint, handler_ids))
             self.sizehandler.add_breakpoint(breakpoint)
 
 

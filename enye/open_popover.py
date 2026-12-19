@@ -90,7 +90,15 @@ class EnyeOpenPopover(Gtk.Popover):
 
         self.connect("show", self._on_show)
         self.recents_manager = Gtk.RecentManager.get_default()
-        self.recents_manager.connect("changed", self.on_manager_changed)
+        self._recents_changed_id = self.recents_manager.connect("changed", self.on_manager_changed)
+
+    def release(self):
+        """The window closes. The recent manager is shared by every window:
+        its handler would keep this popover (and its window) alive."""
+        if self._recents_changed_id:
+            self.recents_manager.disconnect(self._recents_changed_id)
+            self._recents_changed_id = 0
+        self.list_box.bind_model(None, None)
 
     def create_row(self, item, **args):
         row = Adw.ActionRow.new()

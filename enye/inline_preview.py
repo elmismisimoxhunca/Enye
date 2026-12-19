@@ -274,7 +274,7 @@ class InlinePreview(GObject.Object):
         self.popover = InlinePreviewPopover()
         self.popover.set_parent(text_view)
 
-        self.popover.connect("closed", self._on_popover_closed)
+        self._popover_closed_id = self.popover.connect("closed", self._on_popover_closed)
 
         self.current_match = None
         self._cancel = None
@@ -287,6 +287,13 @@ class InlinePreview(GObject.Object):
             markup_regex.FOOTNOTE_ID: self.get_view_for_footnote,
             re.compile(r"(?P<text>\w+)"): self.get_view_for_lexikon
         }
+
+    def release(self):
+        """The window closes: the popover (kept by the text view) must not
+        keep this object, and through it the text view, alive."""
+        self.popover.disconnect(self._popover_closed_id)
+        self.popover.unparent()
+        self.current_match = None
 
     # The get_view_for_* methods run in a worker thread (see
     # populate_popover). They must not touch GTK widgets or the text buffer:
