@@ -40,7 +40,8 @@ class EnyeSearchBar(Adw.Bin):
 
     @GObject.Property(type=bool, default=False)
     def can_move(self):
-        return self.search_context.get_occurrences_count() > 0
+        return (self.search_context is not None
+                and self.search_context.get_occurrences_count() > 0)
 
     @GObject.Property(type=bool, default=False)
     def can_replace(self):
@@ -66,20 +67,41 @@ class EnyeSearchBar(Adw.Bin):
         self.textview = textview
         self.textbuffer = self.textview.get_buffer()
         self.search_settings = GtkSource.SearchSettings.new()
-        self.search_context = GtkSource.SearchContext.new(self.textbuffer, self.search_settings)
+        # The search context only exists while the search bar is open: a
+        # GtkSourceSearchContext rescans the edited text on every
+        # insertion and removes its match tag from it even with no search
+        # text, which makes GTK lay out the edited paragraph once more on
+        # every keystroke (tests/perf); with a search text left over it
+        # also rescans the document.
+        self.search_context = None
 
         self.highlight = self.textbuffer.create_tag('search_highlight',
                                                     background="yellow")
-        self.search_context.connect("notify::occurrences-count", self._on_notify_occurrences_count)
 
         self.search_settings.set_wrap_around(True)
 
         self.regex.bind_property("active", self.search_settings, "regex-enabled")
         self.case_sensitive.bind_property("active", self.search_settings, "case-sensitive")
 
+    def _ensure_context(self):
+        if self.search_context is None:
+            self.search_context = GtkSource.SearchContext.new(
+                self.textbuffer, self.search_settings)
+            self.search_context.connect("notify::occurrences-count",
+                                        self._on_notify_occurrences_count)
+        return self.search_context
+
+    def _drop_context(self):
+        context, self.search_context = self.search_context, None
+        if context is not None:
+            context.set_highlight(False)
+            context.run_dispose()
+            self._on_notify_occurrences_count()
+
     def search_enabled(self, *args, **kwargs):
         if self.searchbar.get_search_mode():
             self.textbuffer = self.textview.get_buffer()
+            self._ensure_context()
             if self.textbuffer.get_has_selection():
                 self.search_entry.set_text(self.textbuffer.get_slice(*self.textbuffer.get_selection_bounds(), False))
             self.search_entry.grab_focus()
@@ -88,7 +110,7 @@ class EnyeSearchBar(Adw.Bin):
         else:
             self.replace_mode_enabled = False
             self.textview.grab_focus()
-            self.search_context.set_highlight(False)
+            self._drop_context()
 
     def replace_enabled(self, _widget, _data):
         if self.replace_mode_enabled and not self.search_mode_enabled:
@@ -106,6 +128,8 @@ class EnyeSearchBar(Adw.Bin):
 
     def forward_search_finished(self, search_context, result):
         match_found, match_start, match_end, has_wrapped = search_context.forward_finish(result)
+        if search_context is not self.search_context:
+            return  # the search bar was closed meanwhile
 
         if match_found:
             self.select_search_occurrence(match_start, match_end)
@@ -118,10 +142,12 @@ class EnyeSearchBar(Adw.Bin):
         else:
             start_at = self.textbuffer.get_iter_at_mark(self.textbuffer.get_insert())
 
-        self.search_context.forward_async(start_at, None, self.forward_search_finished)
+        self._ensure_context().forward_async(start_at, None, self.forward_search_finished)
 
     def backward_search_finished(self, search_context, result):
         match_found, match_start, match_end, has_wrapped = search_context.backward_finish(result)
+        if search_context is not self.search_context:
+            return  # the search bar was closed meanwhile
 
         if match_found:
             self.select_search_occurrence(match_start, match_end)
@@ -134,7 +160,7 @@ class EnyeSearchBar(Adw.Bin):
         else:
             start_at = self.textbuffer.get_iter_at_mark(self.textbuffer.get_insert())
 
-        self.search_context.backward_async(start_at, None, self.backward_search_finished)
+        self._ensure_context().backward_async(start_at, None, self.backward_search_finished)
 
     @Gtk.Template.Callback()
     def hide(self, *arg, **kwargs):
@@ -143,14 +169,14 @@ class EnyeSearchBar(Adw.Bin):
     @Gtk.Template.Callback()
     def replace_clicked(self, _widget, _data=None):
         match_start, match_end = self.textbuffer.get_selection_bounds()
-        self.search_context.replace(match_start, match_end, self.replace_entry.get_text(), -1)
+        self._ensure_context().replace(match_start, match_end, self.replace_entry.get_text(), -1)
 
         iter = self.textbuffer.get_iter_at_mark(self.textbuffer.get_insert())
         self.search_context.forward_async(iter, None, self.forward_search_finished)
 
     @Gtk.Template.Callback()
     def replace_all(self, _widget=None, _data=None):
-        self.search_context.replace_all(self.replace_entry.get_text(), -1)
+        self._ensure_context().replace_all(self.replace_entry.get_text(), -1)
 
     def _on_notify_occurrences_count(self, *args, **kwargs):
         self.notify("can_move")
