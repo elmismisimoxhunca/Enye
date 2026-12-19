@@ -490,5 +490,37 @@ def breakdown(app, win, result):
         result["markup_stats"] = dict(markup.stats)
 
 
+@scenario
+def search_smoke(app, win, result):
+    """Search still works with a context created on demand."""
+    yield from wait_until(lambda: wd.doc_loaded(win, 1), 60000)
+    yield 1000
+    sb = win.searchbar
+    buf = win.textview.get_buffer()
+    result["context_closed"] = sb.search_context is None
+    sb.search_mode_enabled = True
+    yield 300
+    sb.search_entry.set_text("tcell 1")
+    yield 1500
+    result["count"] = sb.search_context.get_occurrences_count() if sb.search_context else None
+    buf.place_cursor(buf.get_start_iter())
+    sb.forward_search(None)
+    yield 800
+    s, e = buf.get_selection_bounds()
+    result["selected"] = buf.get_text(s, e, True)
+    sb.replace_entry.set_text("TCELL 1")
+    sb.replace_clicked(None)
+    yield 800
+    result["replaced"] = "TCELL 1" in buf.get_text(*buf.get_bounds(), True)
+    sb.hide()
+    yield 300
+    result["context_after_close"] = sb.search_context is None
+    buf.insert_at_cursor("abc")
+    yield 300
+    sb.search_mode_enabled = True
+    yield 1000
+    result["count_reopen"] = sb.search_context.get_occurrences_count() if sb.search_context else None
+
+
 if __name__ == "__main__":
     sys.exit(wd.main())
