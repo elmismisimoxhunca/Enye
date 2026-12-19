@@ -375,12 +375,9 @@ class TestInApp(unittest.TestCase):
     def test_no_orphans_after_quit(self):
         self._children_die("quit", python_workers=True)
 
-    @unittest.skipUnless(os.environ.get("ENYE_TEST_STRICT_WORKERS") == "1",
-                         "known failure outside this area: the multiprocessing stats "
-                         "workers survive SIGKILL/SIGTERM of the app (a forked worker "
-                         "inherits the parent's end of its own Pipe, so recv() never "
-                         "sees EOF); set ENYE_TEST_STRICT_WORKERS=1 to check")
     def test_no_orphan_python_workers_after_sigkill(self):
+        # Enye has no multiprocessing workers any more (stats and markup run
+        # in threads/the main loop), so nothing may survive a SIGKILL.
         self._children_die("kill", python_workers=True)
 
 
