@@ -53,6 +53,13 @@ def import_apostrophe_settings(settings, source=None):
 
     Only keys that exist in both schemas with the same type and that the user
     actually set in Apostrophe are copied. Returns the list of copied keys.
+
+    The values are whatever the user's dconf holds for Apostrophe at import
+    time, which happens once (imported-apostrophe-settings): if something
+    else wrote Apostrophe's settings before Enye's first run (a test run
+    without GSETTINGS_BACKEND=memory, say), those values are imported, and
+    the user has to correct them in Enye's preferences. Tests must always
+    use the memory backend.
     """
     if source is None:
         schema_source = Gio.SettingsSchemaSource.get_default()
