@@ -1,7 +1,7 @@
 """Per-keystroke cost breakdown, run inside the real application.
 
 Started by tests/perf/harness.py (Xvfb + cairo, or the real display).
-Reuses the runner of tests/watchdog/driver.py.
+The in-app runner is app_runner.py.
 
 For every keystroke we record, on the main thread:
 
@@ -27,17 +27,14 @@ the same window instead of Enye's view: the GTK floor.
 
 import ctypes
 import os
+import shutil
 import sys
 import time
 
-import importlib.util
-
 HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location(
-    "watchdog_driver", os.path.join(HERE, "..", "watchdog", "driver.py"))
-wd = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(wd)
-PARAMS, scenario, wait_until = wd.PARAMS, wd.scenario, wd.wait_until
+sys.path.insert(0, HERE)
+import app_runner  # noqa: E402
+from app_runner import PARAMS, doc_loaded, scenario, wait_until  # noqa: E402
 
 from gi.repository import GLib, Gtk, GtkSource  # noqa: E402
 
@@ -310,7 +307,7 @@ def breakdown(app, win, result):
     if PARAMS.get("win_size"):
         w, h = PARAMS["win_size"]
         win.set_default_size(w, h)
-    ok = yield from wait_until(lambda: wd.doc_loaded(win, PARAMS.get("min_chars", 1)), 60000)
+    ok = yield from wait_until(lambda: doc_loaded(win, PARAMS.get("min_chars", 1)), 60000)
     result["loaded"] = ok
     yield 1500
     yield from wait_until(lambda: settled(win, view), 60000)
@@ -386,7 +383,7 @@ def breakdown(app, win, result):
             out = os.path.join(PARAMS["pyspy"], "%s-%s.txt" % (PARAMS.get("label", "run"), where))
             dur = int(chars * interval / 1000) + 2
             pyspy = subprocess.Popen(
-                [PARAMS.get("pyspy_bin", "py-spy"), "record", "--native",
+                [PARAMS.get("pyspy_bin") or shutil.which("py-spy") or "py-spy", "record", "--native",
                  "--pid", str(os.getpid()), "--rate", str(PARAMS.get("pyspy_rate", 1000)),
                  "--format", "raw", "--duration", str(dur), "-o", out],
                 stdout=open(out + ".log", "w"), stderr=subprocess.STDOUT)
@@ -502,7 +499,7 @@ def breakdown(app, win, result):
 @scenario
 def search_smoke(app, win, result):
     """Search still works with a context created on demand."""
-    yield from wait_until(lambda: wd.doc_loaded(win, 1), 60000)
+    yield from wait_until(lambda: doc_loaded(win, 1), 60000)
     yield 1000
     sb = win.searchbar
     buf = win.textview.get_buffer()
@@ -532,4 +529,4 @@ def search_smoke(app, win, result):
 
 
 if __name__ == "__main__":
-    sys.exit(wd.main())
+    sys.exit(app_runner.main(sys.argv))

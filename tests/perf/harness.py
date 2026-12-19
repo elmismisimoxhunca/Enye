@@ -1,31 +1,38 @@
 """Runs tests/perf/driver.py scenarios in the real application.
 
-Isolation as in tests/watchdog/harness.py (private D-Bus, temporary XDG
-dirs, in-memory GSettings). Two displays:
+Isolation comes from the shared harness (tests/harness, imported as
+enye_harness): a private D-Bus with no activatable services, a fresh HOME
+and XDG_* profile per run, in-memory GSettings, every process tagged with
+ENYE_TEST_TAG and killed by PID afterwards. Two displays:
 
-  xvfb  (default) private Xvfb, GSK_RENDERER=cairo
-  real  the user's DISPLAY (:0), default renderer (GL), short-lived window
+  xvfb  (default) a private Xvfb, GSK_RENDERER=cairo
+  real  the user's DISPLAY (:0), GTK's default renderer, short-lived window
+        (only the display is shared; bus, HOME/XDG and settings stay private)
 
     python3 tests/perf/harness.py DOC [json params] [--display real]
-        [--renderer NAME] [--no-shim] [--label L]
+        [--renderer NAME] [--no-shim] [--out FILE]
 """
 
 import json
 import os
+import signal
 import subprocess
 import sys
-
-import importlib.util
+import tempfile
+import time
+import uuid
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location(
-    "watchdog_harness", os.path.join(HERE, "..", "watchdog", "harness.py"))
-wd_harness = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(wd_harness)
+sys.path.insert(0, os.path.join(HERE, "..", "harness"))
+from _loader import load  # noqa: E402
+
+enye_harness = load()
+from enye_harness import environment, procfs, targets  # noqa: E402
 
 SHIM_SRC = os.path.join(HERE, "shim", "pangoshim.c")
 SHIM = os.path.join(HERE, "shim", "pangoshim.so")
-MESA_CACHE = os.path.expanduser("~/.cache/enye-test-mesa")
+_TARGETS = {}
 
 
 def build_shim():
@@ -36,42 +43,100 @@ def build_shim():
     return SHIM
 
 
-class PerfAppRun(wd_harness.AppRun):
+def target(src=None):
+    """The Enye build of *src* (default: this tree), built once per process."""
+    key = str(src or "")
+    if key not in _TARGETS:
+        _TARGETS[key] = targets.enye(src)
+    return _TARGETS[key]
+
+
+class PerfRun:
+    """One application run with a scenario from driver.py, in its own
+    sandbox (Xvfb or the real display, private bus, fresh profile)."""
+
     def __init__(self, scenario, files=(), params=None, display="xvfb",
-                 renderer=None, shim=True):
-        import fcntl
-        with open(os.path.join(wd_harness._base_tmp(), "enye-perf-build.lock"), "w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            super().__init__(scenario, files, None, params)
-        os.makedirs(MESA_CACHE, exist_ok=True)
-        self.env["MESA_SHADER_CACHE_DIR"] = MESA_CACHE
-        self.env["HOME"] = os.path.join(self.tmp, "home")
-        os.makedirs(self.env["HOME"], exist_ok=True)
-        py = [sys.executable, os.path.join(HERE, "driver.py"), scenario, *files]
-        if shim:
-            py = ["env", "LD_PRELOAD=" + build_shim()] + py
-        bus = [c for c in self.cmd if c.startswith("--config-file=")][0]
-        if display == "real":
-            self.env["DISPLAY"] = os.environ.get("DISPLAY", ":0") or ":0"
-            if "XAUTHORITY" in os.environ:
-                self.env["XAUTHORITY"] = os.environ["XAUTHORITY"]
-            if renderer:
-                self.env["GSK_RENDERER"] = renderer
-            else:
-                self.env.pop("GSK_RENDERER", None)
-            self.cmd = ["dbus-run-session", bus, "--"] + py
-        else:
-            if renderer:
-                self.env["GSK_RENDERER"] = renderer
-            self.cmd = ["dbus-run-session", bus, "--", "xvfb-run", "-a", "-s",
-                        "-screen 0 1400x1000x24"] + py
+                 renderer=None, shim=True, src=None):
+        self.target = target(src)
+        self.sandbox = environment.Sandbox(screen="1400x1000x24")
+        self.sandbox.real_display = display == "real"
+        self.tmp = Path(tempfile.mkdtemp(prefix="enye-perf-run-"))
+        self.tag = uuid.uuid4().hex
+        self.result_path = self.tmp / "result.json"
+        self.scenario, self.files, self.params = scenario, list(files), params or {}
+        self.renderer, self.shim = renderer, shim
+        self.proc = None
+
+    def start(self):
+        self.sandbox.start()
+        env = self.sandbox.env_for(self.target,
+                                   environment.make_profile(self.tmp / "profile"))
+        env.update({
+            "ENYE_PERF_PYTHON_PATH": self.target.python_path,
+            "ENYE_PERF_GRESOURCE": self.target.gresource,
+            "ENYE_TEST_TAG": self.tag,
+            "ENYE_TEST_RESULT": str(self.result_path),
+            "ENYE_TEST_PARAMS": json.dumps(self.params),
+            "ENYE_STALL_LOG": str(self.tmp / "stalls.log"),
+        })
+        if self.renderer:
+            env["GSK_RENDERER"] = self.renderer
+            if self.renderer != "cairo":
+                env.pop("GDK_DISABLE", None)
+        if self.shim:
+            env["LD_PRELOAD"] = build_shim()
+        cmd = [sys.executable, os.path.join(HERE, "driver.py"), self.scenario, *self.files]
+        self.log = open(self.tmp / "app.log", "w")
+        self.proc = subprocess.Popen(cmd, env=env, stdout=self.log,
+                                     stderr=subprocess.STDOUT,
+                                     start_new_session=True,
+                                     preexec_fn=procfs.die_with_parent)
+        return self
+
+    def wait(self, timeout):
+        try:
+            self.proc.wait(timeout=timeout)
+        finally:
+            self.log.close()
+        if not self.result_path.exists():
+            raise RuntimeError("no result; app log:\n" + self.app_log())
+        return json.loads(self.result_path.read_text())
+
+    def app_log(self):
+        try:
+            return (self.tmp / "app.log").read_text()[-6000:]
+        except OSError:
+            return ""
+
+    def cleanup(self):
+        if self.proc and self.proc.poll() is None:
+            try:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            self.proc.wait()
+        # Everything that inherited our tag, wherever it was reparented.
+        for _ in range(3):
+            pids = procfs.tagged(self.tag)
+            if not pids:
+                break
+            for pid in pids:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            time.sleep(0.1)
+        self.sandbox.close()
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
 
 
 def run(scenario, files=(), params=None, timeout=900, **kw):
-    app = PerfAppRun(scenario, files, params, **kw).start()
+    app = PerfRun(scenario, files, params, **kw)
     try:
+        app.start()
         return app.wait(timeout)
-    except RuntimeError:
+    except (RuntimeError, subprocess.TimeoutExpired):
         print(app.app_log(), file=sys.stderr)
         raise
     finally:

@@ -30,7 +30,7 @@ failing.
 suites, and implied here by the max.)
 
 Runs isolated (private D-Bus, Xvfb, XDG directories, in-memory settings;
-see tests/watchdog/harness.py). On slow or shared CI machines run with
+see tests/perf/harness.py and tests/harness). On slow or shared CI machines run with
 --perf-mode=report: the numbers are then reported, not enforced.
 """
 

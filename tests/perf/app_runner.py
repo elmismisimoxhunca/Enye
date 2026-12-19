@@ -1,30 +1,26 @@
-"""LEGACY runner, kept only for tests/perf (its harness.py/driver.py load
-this file and ../watchdog/harness.py by path). The watchdog tests no longer
-use it: they run through the shared harness (tests/harness) with
-scenarios_watchdog.py. Delete this file and harness.py when tests/perf
-moves to enye_harness.
-
-Runs inside the real Enye application (started by harness.py) and drives a
-scenario: a generator that yields milliseconds to wait and fills
+"""In-app side of tests/perf: runs inside the real Enye application
+(started by harness.py) and drives a scenario from driver.py, a generator
+``fn(app, win, result)`` that yields milliseconds to wait and fills
 ``result``, written as JSON to $ENYE_TEST_RESULT before the app quits.
+
+The build to import comes from $ENYE_PERF_PYTHON_PATH and
+$ENYE_PERF_GRESOURCE (set by harness.py from enye_harness.targets).
 """
 
 import json
 import os
 import sys
-import time
 import traceback
 
-PREFIX = os.environ["ENYE_PREFIX"]
-sys.path.insert(1, os.path.join(PREFIX, "share", "enye", "python"))
+sys.path.insert(1, os.environ["ENYE_PERF_PYTHON_PATH"])
 
 import gi  # noqa: E402
 gi.require_version('Gtk', '4.0')
 from gi.repository import Gio, GLib  # noqa: E402
 
-Gio.Resource._register(Gio.resource_load(os.path.join(PREFIX, "share", "enye", "enye.gresource")))
+Gio.Resource._register(Gio.resource_load(os.environ["ENYE_PERF_GRESOURCE"]))
 
-from enye import config, watchdog, child_processes  # noqa: E402
+from enye import config, watchdog  # noqa: E402
 from enye.application import Application  # noqa: E402
 
 PARAMS = json.loads(os.environ.get("ENYE_TEST_PARAMS", "{}"))
@@ -37,20 +33,8 @@ def scenario(fn):
     return fn
 
 
-# ---- helpers ---------------------------------------------------------------
-
-def stall_mark():
-    rec = watchdog.get_recorder()
-    return len(rec.events) if rec else 0
-
-
-def stalls_since(mark):
-    rec = watchdog.get_recorder()
-    return list(rec.events)[mark:] if rec else []
-
-
 def wait_until(cond, timeout_ms, step=50):
-    """yield from wait_until(...) -> True if cond() became true."""
+    """``ok = yield from wait_until(cond, timeout_ms)``."""
     waited = 0
     while not cond():
         if waited >= timeout_ms:
@@ -60,22 +44,12 @@ def wait_until(cond, timeout_ms, step=50):
     return True
 
 
-def type_text(win, text, interval_ms):
-    buf = win.textview.get_buffer()
-    for ch in text:
-        buf.begin_user_action()
-        buf.insert_at_cursor(ch)
-        buf.end_user_action()
-        yield interval_ms
-
-
 def doc_loaded(win, min_chars):
     return win.textview.get_buffer().get_char_count() >= min_chars
 
 
-def main():
-    name = sys.argv[1]
-    files = sys.argv[2:]
+def main(argv):
+    name, files = argv[1], argv[2:]
     fn = SCENARIOS[name]
     # Settings live in memory (GSETTINGS_BACKEND=memory), never the user's.
     from enye.settings import Settings
@@ -86,8 +60,8 @@ def main():
     state = {}
 
     def finish():
-        result["recorder_events_total"] = len(watchdog.get_recorder().events) \
-            if watchdog.get_recorder() else None
+        rec = watchdog.get_recorder()
+        result["recorder_events_total"] = len(rec.events) if rec else None
         with open(os.environ["ENYE_TEST_RESULT"], "w") as f:
             json.dump(result, f, indent=1, default=str)
         for window in app.get_windows():
@@ -117,8 +91,4 @@ def main():
 
     app.connect_after("activate", start)
     app.connect_after("open", lambda *a: start())
-    return app.run([sys.argv[0]] + files)
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    return app.run([argv[0]] + files)
