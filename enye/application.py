@@ -40,6 +40,71 @@ from enye.theme_switcher import Theme
 
 LOGGER = logging.getLogger('enye')
 
+def follow_desktop_recent_files_settings():
+    """Apply GNOME's privacy settings for recent files to GTK.
+
+    GTK normally gets them through XSettings, but without an XSettings
+    manager (a bare X server, some other desktops) it falls back to keeping
+    recent files for 30 days, and every file Enye opens would prune the
+    user's ~/.local/share/recently-used.xbel to that age. Reading
+    org.gnome.desktop.privacy directly keeps Enye from ever pruning or
+    recording more than the user asked for."""
+    source = Gio.SettingsSchemaSource.get_default()
+    schema = source.lookup("org.gnome.desktop.privacy", True) if source else None
+    gtk_settings = Gtk.Settings.get_default()
+    if schema is None or gtk_settings is None:
+        return None
+    if not (schema.has_key("recent-files-max-age")
+            and schema.has_key("remember-recent-files")):
+        return None
+    privacy = Gio.Settings.new_full(schema, None, None)
+
+    def apply(*_args):
+        gtk_settings.props.gtk_recent_files_max_age = \
+            privacy.get_int("recent-files-max-age")
+        gtk_settings.props.gtk_recent_files_enabled = \
+            privacy.get_boolean("remember-recent-files")
+
+    apply()
+    privacy.connect("changed::recent-files-max-age", apply)
+    privacy.connect("changed::remember-recent-files", apply)
+    return privacy  # keep a reference so the signals stay connected
+
+
+# Longest wait for existence / file-ID lookups of files to open (GVFS).
+OPEN_PROBE_TIMEOUT_S = 15
+
+
+def probe_files(files, others, cancellable=None):
+    """In a worker thread: for each file to open, whether it exists and its
+    file ID; plus the file IDs of the files already open (``others``), keyed
+    by URI. A file whose lookup fails for another reason than "not found"
+    (including cancellation) counts as existing with an unknown ID."""
+    child_processes.assert_not_main_thread("probe_files")
+
+    def file_id(gfile):
+        try:
+            info = gfile.query_info(Gio.FILE_ATTRIBUTE_ID_FILE,
+                                    Gio.FileQueryInfoFlags.NONE, cancellable)
+            return True, info.get_attribute_as_string(Gio.FILE_ATTRIBUTE_ID_FILE)
+        except GLib.Error as error:
+            if error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.NOT_FOUND):
+                return False, None
+            LOGGER.warning("Could not query file id of %s: %s",
+                           gfile.get_uri(), error.message)
+            return True, None
+
+    probed = []
+    for gfile in files:
+        exists, fid = file_id(gfile)
+        probed.append((gfile, exists, fid))
+    ids = {}
+    for gfile in others:
+        uri = gfile.get_uri()
+        if uri not in ids:
+            ids[uri] = file_id(gfile)[1]
+    return probed, ids
+
 class Application(Adw.Application):
 
     def __init__(self, application_id, *args, **kwargs):
@@ -65,6 +130,8 @@ class Application(Adw.Application):
 
         # Main-loop stall recorder (see watchdog.py); on by default.
         watchdog.start()
+
+        self._privacy_settings = follow_desktop_recent_files_settings()
 
         # Set css theme
         css_sepia_provider_file = Gio.File.new_for_uri(
@@ -174,52 +241,91 @@ class Application(Adw.Application):
         return -1
 
     def do_open(self, files, _n_files, _hint):
+        """Open files from the command line, the file manager or D-Bus.
+
+        Whether a file exists and its file ID (to detect a file that is
+        already open under another path) are looked up in a worker thread:
+        on GVFS or network mounts these calls are D-Bus or network round
+        trips that could block the main thread for a long time. If they take
+        longer than OPEN_PROBE_TIMEOUT_S they are cancelled and the files are
+        opened anyway (loading reports any error)."""
         self.activate()
-        empty_windows = list(filter(lambda window: 
-                                        window.textview.get_text() == "" and\
-                                        not window.did_change, self.get_main_windows()))
-        for i, file in enumerate(files):
-            if not file.query_exists(None):
+        files = [f for f in files if f is not None]
+        if not files:
+            return
+        others = [w.current.gfile for w in self.get_main_windows()
+                  if w.current.gfile is not None]
+        cancellable = Gio.Cancellable()
+        self.hold()
+        state = {'done': False}
+
+        def on_timeout():
+            state['timeout_id'] = None
+            cancellable.cancel()
+            return GLib.SOURCE_REMOVE
+
+        def finish(results):
+            if state['done']:
+                return GLib.SOURCE_REMOVE
+            state['done'] = True
+            if state.get('timeout_id'):
+                GLib.source_remove(state['timeout_id'])
+            try:
+                self._open_probed(results)
+            finally:
+                self.release()
+            return GLib.SOURCE_REMOVE
+
+        state['timeout_id'] = GLib.timeout_add_seconds(
+            OPEN_PROBE_TIMEOUT_S, on_timeout)
+
+        def work():
+            try:
+                results = probe_files(files, others, cancellable)
+            except Exception:  # pylint: disable=broad-except
+                LOGGER.exception("probing files to open failed")
+                results = [(f, True, None) for f in files], {}
+            GLib.idle_add(finish, results, priority=GLib.PRIORITY_DEFAULT)
+
+        child_processes.start_worker(work, name="enye-open")
+
+    def _open_probed(self, results):
+        """Second half of do_open, on the main thread."""
+        probed, ids = results
+        empty_windows = [w for w in self.get_main_windows()
+                         if w.textview.buffer.get_char_count() == 0
+                         and not w.did_change]
+        opened = 0
+        for file, exists, file_id in probed:
+            if not exists:
                 LOGGER.warning("%s doesn't exist", file.get_uri())
                 continue
-
-            c = False
+            already_open = None
             for window in self.get_main_windows():
-                if not file or not window.current.gfile:
+                gfile = window.current.gfile
+                if gfile is None:
                     continue
-                try:
-                    file_id = file.query_info(
-                        Gio.FILE_ATTRIBUTE_ID_FILE,
-                        Gio.FileQueryInfoFlags.NONE,
-                        None).get_attribute_as_string(Gio.FILE_ATTRIBUTE_ID_FILE)
-                    window_file_id = window.current.gfile.query_info(
-                        Gio.FILE_ATTRIBUTE_ID_FILE,
-                        Gio.FileQueryInfoFlags.NONE,
-                        None).get_attribute_as_string(Gio.FILE_ATTRIBUTE_ID_FILE)
-                except GLib.Error as e:
-                    LOGGER.warning("Could not query file id: %s", e)
-                    file_id = None
-                    window_file_id = None
+                window_file_id = ids.get(gfile.get_uri())
                 if file_id is not None and file_id == window_file_id:
-                    GLib.idle_add(window.present)
-                    c = True
-                elif file_id is None and file.get_uri() == window.current.gfile.get_uri():
-                    GLib.idle_add(window.present)
-                    c = True
-            if c:
+                    already_open = window
+                elif file.get_uri() == gfile.get_uri():
+                    already_open = window
+                if already_open:
+                    break
+            if already_open:
+                already_open.present()
                 continue
 
-            if i < len(empty_windows):
-                window = empty_windows[i]
+            if opened < len(empty_windows):
+                window = empty_windows[opened]
             else:
                 window = MainWindow(self)
-
                 group = Gtk.WindowGroup.new()
                 group.add_window(window)
-
+            opened += 1
             window.load_file(file)
             window.present()
-    
+
     def restore_snapshots(self):
         """Offer recovery copies of documents that have no file to be opened
         with (never saved, or the file is gone). Copies of existing files
