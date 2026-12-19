@@ -398,7 +398,15 @@ class MarkupHandler:
             if self.text_buffer.handler_is_connected(handler):
                 self.text_buffer.disconnect(handler)
         self._handlers = []
+        for task in self._tasks:
+            self._delete_task_marks(task)
         self._tasks = []
+        # Per-line caches: not needed any more (a closed window may stay
+        # alive in reference cycles).
+        self.states = [engine.START]
+        self.ustart = [True]
+        self.spans = [()]
+        self.slice_times.clear()
 
     def is_idle(self):
         """True when every line is styled for the current text."""

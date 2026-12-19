@@ -389,6 +389,30 @@ class PreviewHandler:
         self.active = False
         self._disarm_load_timeout()
         self.preview_converter.stop()
+        self._release_web_view()
+
+    def _release_web_view(self):
+        """End the web view's web process. Python reference cycles may keep
+        the closed window's widgets (and this web view) alive, but not its
+        web process: each one kept 140 MB or more per closed window."""
+        web_view, self.web_view = self.web_view, None
+        self.snapshot = None
+        if web_view is None:
+            return
+        # Handlers first: no "web process terminated" warning or recovery.
+        GObject.signal_handlers_destroy(web_view)
+        try:
+            web_view.terminate_web_process()
+        except GLib.Error as error:
+            logger.debug("terminating the preview's web process: %s", error)
+        parent = web_view.get_parent()
+        if parent is not None and hasattr(parent, "remove"):
+            parent.remove(web_view)
+        # Break the Python reference cycles through signal handlers (web
+        # view -> handler -> bound method -> web view) so the web view is
+        # finalized: only then does WebKit end the helper processes it
+        # started for it (bwrap, xdg-dbus-proxy).
+        web_view.release()
 
     def on_main_window_closed(self, *args):
         self.preview_converter.stop()
