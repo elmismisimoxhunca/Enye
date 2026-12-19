@@ -1,0 +1,160 @@
+"""An isolated desktop for the editor under test.
+
+``Sandbox`` owns:
+
+* a private Xvfb server (so no window ever appears on the user's desktop,
+  even when the tests are started from a graphical session),
+* a private D-Bus session bus (so the editor never talks to the user's
+  running applications, portals or a running Enye/Apostrophe instance),
+* temporary HOME and XDG_* directories,
+* an environment where GSettings uses the in-memory backend, so the user's
+  real settings are never read or written.
+
+Everything it starts is killed by PID when it is closed.
+"""
+
+import os
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+# Variables that could leak the user's session into the editor.
+_SCRUB = (
+    "WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY",
+    "SESSION_MANAGER", "GNOME_KEYRING_CONTROL", "SSH_AUTH_SOCK",
+    "AT_SPI_BUS_ADDRESS", "GTK_MODULES", "GTK_THEME", "XDG_SESSION_TYPE",
+    "XDG_CURRENT_DESKTOP", "DESKTOP_SESSION", "GDK_BACKEND",
+    "GSETTINGS_BACKEND", "GSETTINGS_SCHEMA_DIR",
+)
+
+
+class SandboxError(RuntimeError):
+    pass
+
+
+class Sandbox:
+    def __init__(self, root=None, screen="1600x1000x24"):
+        self._own_root = root is None
+        self.root = Path(root or tempfile.mkdtemp(prefix="enye-sandbox-"))
+        self.screen = screen
+        self.xvfb = None
+        self.dbus = None
+        self.display = None
+        self.bus_address = None
+
+    # -- lifecycle ---------------------------------------------------------
+    def start(self):
+        for sub in ("home", "data", "config", "state", "cache", "runtime"):
+            (self.root / sub).mkdir(parents=True, exist_ok=True)
+        os.chmod(self.root / "runtime", 0o700)
+        if os.environ.get("ENYE_TEST_USE_DISPLAY") == "1" and os.environ.get("DISPLAY"):
+            # Explicit opt-in to reuse an existing (e.g. xvfb-run) display.
+            self.display = os.environ["DISPLAY"]
+        else:
+            self._start_xvfb()
+        self._start_dbus()
+        return self
+
+    def close(self):
+        for proc in (self.dbus, self.xvfb):
+            if proc is not None and proc.poll() is None:
+                proc.send_signal(signal.SIGTERM)
+                try:
+                    proc.wait(5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+        self.dbus = self.xvfb = None
+        if self._own_root:
+            shutil.rmtree(self.root, ignore_errors=True)
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *exc):
+        self.close()
+
+    @property
+    def pids(self):
+        return [p.pid for p in (self.xvfb, self.dbus) if p is not None]
+
+    # -- helpers -----------------------------------------------------------
+    def _start_xvfb(self):
+        xvfb = shutil.which("Xvfb")
+        if xvfb is None:
+            raise SandboxError("Xvfb is not installed (Debian: apt install xvfb)")
+        r, w = os.pipe()
+        self.xvfb = subprocess.Popen(
+            [xvfb, "-displayfd", str(w), "-screen", "0", self.screen,
+             "-nolisten", "tcp", "-noreset", "+extension", "GLX"],
+            pass_fds=(w,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True)
+        os.close(w)
+        deadline = time.monotonic() + 20
+        buf = b""
+        with os.fdopen(r, "rb", buffering=0) as f:
+            while time.monotonic() < deadline and not buf.endswith(b"\n"):
+                chunk = f.read(16)
+                if not chunk:
+                    break
+                buf += chunk
+        if not buf.strip():
+            raise SandboxError("Xvfb did not start")
+        self.display = ":" + buf.decode().strip()
+
+    def _start_dbus(self):
+        daemon = shutil.which("dbus-daemon")
+        if daemon is None:
+            raise SandboxError("dbus-daemon is not installed")
+        self.dbus = subprocess.Popen(
+            [daemon, "--session", "--nofork", "--nosyslog", "--print-address=1"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+            env=self.base_env(with_bus=False), start_new_session=True)
+        line = self.dbus.stdout.readline().strip()
+        if not line:
+            raise SandboxError("dbus-daemon did not start")
+        self.bus_address = line
+
+    def base_env(self, with_bus=True):
+        env = {k: v for k, v in os.environ.items() if k not in _SCRUB}
+        env.update({
+            "HOME": str(self.root / "home"),
+            "XDG_DATA_HOME": str(self.root / "data"),
+            "XDG_CONFIG_HOME": str(self.root / "config"),
+            "XDG_STATE_HOME": str(self.root / "state"),
+            "XDG_CACHE_HOME": str(self.root / "cache"),
+            "XDG_RUNTIME_DIR": str(self.root / "runtime"),
+            "GDK_BACKEND": "x11",
+            "GSETTINGS_BACKEND": "memory",
+            "GIO_USE_VFS": "local",
+            "GIO_USE_VOLUME_MONITOR": "unix",
+            "GTK_A11Y": "none",
+            "NO_AT_BRIDGE": "1",
+            "GTK_USE_PORTAL": "0",
+            "ADW_DISABLE_PORTAL": "1",
+            "LANG": os.environ.get("ENYE_TEST_LANG", "C.UTF-8"),
+            "LC_ALL": os.environ.get("ENYE_TEST_LANG", "C.UTF-8"),
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONFAULTHANDLER": "1",
+            # Software GL (llvmpipe) adds shader-compile stalls and thread
+            # noise that real GPUs don't have; cairo is deterministic.
+            "GSK_RENDERER": os.environ.get("ENYE_TEST_GSK_RENDERER", "cairo"),
+        })
+        if env["GSK_RENDERER"] == "cairo":
+            # don't even create a (software) GL context
+            env["GDK_DISABLE"] = "gl,vulkan"
+        if self.display:
+            env["DISPLAY"] = self.display
+        if with_bus and self.bus_address:
+            env["DBUS_SESSION_BUS_ADDRESS"] = self.bus_address
+        return env
+
+    def env_for(self, target):
+        """Environment for running *target* (a ``targets.Target``)."""
+        env = self.base_env()
+        if target.schema_dir:
+            env["GSETTINGS_SCHEMA_DIR"] = target.schema_dir
+        return env
