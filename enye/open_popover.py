@@ -73,7 +73,9 @@ class EnyeOpenPopover(Gtk.Popover):
     recent = Gtk.Template.Child()
     search_entry = Gtk.Template.Child()
 
-    recents_manager = Gtk.RecentManager.get_default()
+    # Not at import time: the application first passes the desktop's recent
+    # files settings to GTK (see follow_desktop_recent_files_settings).
+    recents_manager = None
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -87,6 +89,7 @@ class EnyeOpenPopover(Gtk.Popover):
         self._missing = set()
 
         self.connect("show", self._on_show)
+        self.recents_manager = Gtk.RecentManager.get_default()
         self.recents_manager.connect("changed", self.on_manager_changed)
 
     def create_row(self, item, **args):

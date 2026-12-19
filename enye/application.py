@@ -60,10 +60,17 @@ def follow_desktop_recent_files_settings():
     privacy = Gio.Settings.new_full(schema, None, None)
 
     def apply(*_args):
-        gtk_settings.props.gtk_recent_files_max_age = \
-            privacy.get_int("recent-files-max-age")
-        gtk_settings.props.gtk_recent_files_enabled = \
-            privacy.get_boolean("remember-recent-files")
+        # Only real changes: every set (even to the same value) makes an
+        # existing GtkRecentManager rewrite recently-used.xbel from its
+        # in-memory list, which can be older than the file (entries another
+        # application just added would be lost). Called first from
+        # do_startup, before anything creates the RecentManager.
+        age = privacy.get_int("recent-files-max-age")
+        enabled = privacy.get_boolean("remember-recent-files")
+        if gtk_settings.props.gtk_recent_files_max_age != age:
+            gtk_settings.props.gtk_recent_files_max_age = age
+        if gtk_settings.props.gtk_recent_files_enabled != enabled:
+            gtk_settings.props.gtk_recent_files_enabled = enabled
 
     apply()
     privacy.connect("changed::recent-files-max-age", apply)
