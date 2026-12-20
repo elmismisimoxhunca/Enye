@@ -1,0 +1,45 @@
+{
+ "_note": "Enye overhead over the styled floor (ms), median of 3 interleaved rounds; written by ENYE_PERF_WRITE_BASELINE=1",
+ "mixed-1m": {
+  "end": {
+   "p50": 1.11,
+   "p95": 1.73
+  },
+  "paragraph": {
+   "p50": 1.2,
+   "p95": 4.92
+  },
+  "start": {
+   "p50": 0.79,
+   "p95": 1.86
+  }
+ },
+ "mixed-35k": {
+  "end": {
+   "p50": 1.43,
+   "p95": 2.36
+  },
+  "paragraph": {
+   "p50": 1.66,
+   "p95": 2.61
+  },
+  "start": {
+   "p50": 0.8,
+   "p95": 2.36
+  }
+ },
+ "tables-140k": {
+  "end": {
+   "p50": 1.49,
+   "p95": 1.61
+  },
+  "paragraph": {
+   "p50": 1.48,
+   "p95": 2.31
+  },
+  "start": {
+   "p50": 0.15,
+   "p95": 1.75
+  }
+ }
+}
