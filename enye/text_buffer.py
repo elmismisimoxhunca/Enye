@@ -28,6 +28,8 @@ class EnyeTextBuffer(GtkSource.Buffer):
     paste_ongoing = GObject.Property(type=bool, default=False)
     changed_debounced_timeout = GObject.Property(type=int, default=10)
     changed_debounced_timeout_id = None
+    # enye.dialogue_typing.DialogueTyping, set by the text view.
+    dialogue_typing = None
 
     def __init__(self):
         super().__init__()
@@ -259,6 +261,13 @@ class EnyeTextBuffer(GtkSource.Buffer):
 
         GtkSource.Buffer.do_insert_text(self, position, modified_text, length)
 
+        # Spanish dialogue dashes: only looks at the typed character here;
+        # any conversion happens later, as an edit of its own.
+        typing = self.dialogue_typing
+        if (typing is not None and typing.enabled and not self.paste_ongoing
+                and 0 < len(modified_text) <= 2):
+            typing.on_typed(position, modified_text)
+
         # Handle cursor movement after insertion
         if move_cursor:
             GLib.idle_add(lambda: self._move_cursor_relative(move_cursor))
@@ -274,6 +283,11 @@ class EnyeTextBuffer(GtkSource.Buffer):
         except Exception as e:
             LOGGER.warning(f"Cursor positioning error: {e}")
             pass
+
+    def do_undo(self):
+        GtkSource.Buffer.do_undo(self)
+        if self.dialogue_typing is not None:
+            self.dialogue_typing.on_undo_done()
 
     def do_delete_range(self, start, end):
         if self.hemingway_mode:

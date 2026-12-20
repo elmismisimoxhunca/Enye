@@ -1282,6 +1282,97 @@ msgstr ""
 msgid "web page"
 msgstr "sitio web"
 
+#: data/enye.gschema.xml.in:161
+msgid "Spanish dialogue dashes"
+msgstr "Rayas de diálogo"
+
+#: data/enye.gschema.xml.in:163
+msgid "While typing, turn the hyphen that opens a dialogue paragraph, and the hyphens around a narrator's aside, into Spanish dialogue dashes (raya)."
+msgstr "Al escribir, convierte en raya el guion que abre un párrafo de diálogo y los guiones que rodean el inciso del narrador."
+
+#: data/ui/Preferences.ui:30
+msgid "Spanish dialogue dashes (raya)"
+msgstr "Rayas de diálogo"
+
+#: data/ui/Preferences.ui:31
+msgid "Turn hyphens into dialogue dashes while typing dialogue"
+msgstr "Convierte los guiones en rayas al escribir diálogos"
+
+#: data/ui/HeaderbarNarrow.ui:122 data/ui/Headerbar.ui:93
+msgid "Convert _Dialogue Dashes…"
+msgstr "Convertir rayas de _diálogo…"
+
+#: enye/dialogue_dialog.py:45
+msgid "May be a list item"
+msgstr "Puede ser un elemento de lista"
+
+#: enye/dialogue_dialog.py:46
+msgid "Starts with a lowercase letter"
+msgstr "Empieza con minúscula"
+
+#: enye/dialogue_dialog.py:47
+msgid "Starts with a bullet"
+msgstr "Empieza con una viñeta"
+
+#: enye/dialogue_dialog.py:48
+msgid "No dialogue nearby"
+msgstr "No hay diálogo cerca"
+
+#: enye/dialogue_dialog.py:49
+msgid "A dash may start a new utterance"
+msgstr "Un guion puede iniciar otra intervención"
+
+#: enye/dialogue_dialog.py:50
+msgid "Contains Markdown markup"
+msgstr "Contiene marcas de Markdown"
+
+#: enye/dialogue_dialog.py:153
+msgid "Convert Dialogue Dashes"
+msgstr "Convertir rayas de diálogo"
+
+#: enye/dialogue_dialog.py:162
+msgid "Scanning…"
+msgstr "Analizando…"
+
+#: enye/dialogue_dialog.py:166
+msgid "No dialogue to convert"
+msgstr "No hay diálogos que convertir"
+
+#: enye/dialogue_dialog.py:167
+msgid "Every dialogue paragraph already uses dialogue dashes."
+msgstr "Todos los párrafos de diálogo ya usan rayas."
+
+#: enye/dialogue_dialog.py:191
+msgid "_Cancel"
+msgstr "_Cancelar"
+
+#: enye/dialogue_dialog.py:193
+msgid "_Apply"
+msgstr "_Aplicar"
+
+#: enye/dialogue_dialog.py:263
+#, python-brace-format
+msgid "Changes: {total}. Selected: {checked}. To review (unchecked): {review}."
+msgstr "Cambios: {total}. Seleccionados: {checked}. Para revisar (sin marcar): {review}."
+
+#: enye/dialogue_dialog.py:302
+#, python-brace-format
+msgid "Line {n}"
+msgstr "Línea {n}"
+
+#: enye/dialogue_dialog.py:307
+msgid "Review"
+msgstr "Revisar"
+
+#: enye/main_window.py:1072
+msgid "The text changed while reviewing. Nothing was converted."
+msgstr "El texto cambió durante la revisión. No se convirtió nada."
+
+#: enye/main_window.py:1074
+#, python-brace-format
+msgid "Paragraphs converted: {n}"
+msgstr "Párrafos convertidos: {n}"
+
 #~ msgid ""
 #~ "Apostrophe needs the TeXLive extension\n"
 #~ "in order to export PDF or LaTeX files.\n"

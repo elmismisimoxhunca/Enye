@@ -26,6 +26,12 @@
               </object>
             </child>
             <child>
+              <object class="AdwSwitchRow" id="dialogue_dashes_row">
+                <property name="title" translatable="yes">Spanish dialogue dashes (raya)</property>
+                <property name="subtitle" translatable="yes">Turn hyphens into dialogue dashes while typing dialogue</property>
+              </object>
+            </child>
+            <child>
               <object class="AdwSwitchRow" id="session_restore_row">
                 <property name="visible">False</property>
                 <property name="title" translatable="yes">Restore Session</property>

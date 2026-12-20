@@ -156,6 +156,14 @@
       <default>20</default>
       <summary>Number of timestamped snapshots kept per document</summary>
     </key>
+    <key name='spanish-dialogue-dashes' type='b'>
+      <default>false</default>
+      <summary>Spanish dialogue dashes</summary>
+      <description>
+        While typing, turn the hyphen that opens a dialogue paragraph, and the
+        hyphens around a narrator's aside, into Spanish dialogue dashes (raya).
+      </description>
+    </key>
     <key name='imported-apostrophe-settings' type='b'>
       <default>false</default>
       <summary>Whether Apostrophe settings were imported on first run</summary>

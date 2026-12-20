@@ -38,6 +38,7 @@ from enye.preview_security import PreviewSecurity
 from enye.search_and_replace import EnyeSearchBar
 from enye.settings import Settings
 from enye.stats_handler import StatsHandler
+from enye.dialogue_dialog import DialogueReviewDialog
 from enye.text_view import EnyeTextView
 from enye.text_view_format_inserter import FormatInserter
 from enye.preview_security import PreviewSecurityHandler
@@ -85,6 +86,7 @@ class MainWindow(Adw.ApplicationWindow):
     _closed = False
     file_monitor = None
     recovery_dialog = None
+    dialogue_dialog = None
 
     def __init__(self, app):
         """Set up the main window"""
@@ -210,6 +212,10 @@ class MainWindow(Adw.ApplicationWindow):
         action = Gio.PropertyAction.new("hemingway_mode", self.textview.buffer, "hemingway-mode")
         self.add_action(action)
         self._connections.connect(self.textview, "notify::hemingway-mode", self.show_hemingway_toast)
+
+        action = Gio.SimpleAction.new("convert_dialogue", None)
+        action.connect("activate", self.convert_dialogue)
+        self.add_action(action)
 
         action = Gio.SimpleAction.new("show_hemingway_toast", None)
         action.connect("activate", self.show_hemingway_toast)
@@ -1051,6 +1057,33 @@ class MainWindow(Adw.ApplicationWindow):
 
         export_dialog = AdvancedExportDialog(self.current, text)
         export_dialog.present(self)
+
+    def convert_dialogue(self, *_args):
+        """Review and convert dialogue hyphens to rayas, in the selection
+        (whole paragraphs) or in the whole document."""
+        buffer = self.textview.get_buffer()
+        selection = None
+        bounds = buffer.get_selection_bounds()
+        if bounds:
+            selection = (bounds[0].get_offset(), bounds[1].get_offset())
+        dialog = DialogueReviewDialog(buffer, selection)
+        dialog.connect('applied', self._on_dialogue_applied)
+        self.dialogue_dialog = dialog
+        dialog.connect('closed', self._on_dialogue_dialog_closed)
+        dialog.present(self)
+        dialog.start()
+
+    def _on_dialogue_dialog_closed(self, *_args):
+        self.dialogue_dialog = None
+
+    def _on_dialogue_applied(self, _dialog, count):
+        if count < 0:
+            message = _("The text changed while reviewing. Nothing was converted.")
+        else:
+            message = _("Paragraphs converted: {n}").format(n=count)
+        toast = Adw.Toast.new(message)
+        toast.set_timeout(3)
+        self.editor.toast_overlay.add_toast(toast)
 
     def show_hemingway_toast(self, *args):
         if self.textview.buffer.hemingway_mode:

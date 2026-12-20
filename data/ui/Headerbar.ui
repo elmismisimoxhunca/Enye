@@ -89,6 +89,10 @@
         <attribute name="label" translatable="yes">Find and _Replace</attribute>
         <attribute name="action">win.find_replace</attribute>
       </item>
+      <item>
+        <attribute name="label" translatable="yes">Convert _Dialogue Dashes…</attribute>
+        <attribute name="action">win.convert_dialogue</attribute>
+      </item>
     </section>
     <section>
       <item>
