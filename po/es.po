@@ -3,7 +3,7 @@
 # leo <daniel.mustieles@gmail.com>, 2022.
 # Daniel Mustieles <daniel.mustieles@gmail.com>, 2022-2023.
 # Julián Villodre <jvillodrede@gmail.com>, 2024-2025.
-# Enye contributors, 2026 (Enye strings, AI-assisted; please review).
+# Sebastián Rodrigo <srodrigo@3clics.lat>, 2026 (Enye strings, AI-assisted; please review).
 #
 msgid ""
 msgstr ""
@@ -11,7 +11,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-19 03:14-0300\n"
 "PO-Revision-Date: 2026-12-19 03:20-0300\n"
-"Last-Translator: Enye contributors\n"
+"Last-Translator: Sebastián Rodrigo <srodrigo@3clics.lat>\n"
 "Language-Team: es_ES\n"
 "Language: es_ES\n"
 "MIME-Version: 1.0\n"
@@ -283,10 +283,6 @@ msgstr ""
 "Un editor de Markdown sin distracciones para textos largos.\n"
 "\n"
 "Enye es una bifurcación de Apostrophe, el editor de Markdown de Manuel Genovés y sus colaboradores, que a su vez nació de UberWriter, de Wolf Vollprecht. Gracias a todas las personas que los crearon."
-
-#: data/ui/About.ui.in:17
-msgid "Enye contributors"
-msgstr "Colaboradores de Enye"
 
 #. Put your name in here, like this:
 #. Manuel Genovés <manuel.genoves@gmail.com>

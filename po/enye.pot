@@ -266,10 +266,6 @@ msgid ""
 "you to everyone who built them."
 msgstr ""
 
-#: data/ui/About.ui.in:17
-msgid "Enye contributors"
-msgstr ""
-
 #. Put your name in here, like this:
 #. Manuel Genovés <manuel.genoves@gmail.com>
 #: data/ui/About.ui.in:25

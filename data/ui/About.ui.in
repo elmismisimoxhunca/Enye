@@ -13,9 +13,10 @@ Enye is a fork of Apostrophe, the Markdown editor by Manuel Genovés and contrib
     <!-- Keep the upstream copyright notices. -->
     <property name="copyright">Copyright (C) 2012–2026 Wolf Vollprecht, Manuel Genovés and the Apostrophe contributors
 Copyright (C) 2022, Manuel G., Wolf V.
-Copyright (C) 2026 Enye contributors</property>
-    <property name="developer-name" translatable="yes">Enye contributors</property>
-    <property name="developers">Wolf Vollprecht &lt;w.vollprecht@gmail.com&gt; (UberWriter, Apostrophe)
+© 2026 Sebastián Rodrigo</property>
+    <property name="developer-name">Sebastián Rodrigo</property>
+    <property name="developers">Sebastián Rodrigo &lt;srodrigo@3clics.lat&gt; (Enye)
+Wolf Vollprecht &lt;w.vollprecht@gmail.com&gt; (UberWriter, Apostrophe)
 Manuel Genovés &lt;manuel.genoves@gmail.com&gt; (Apostrophe)
 Gonçalo Silva &lt;goncalossilva@gmail.com&gt; (Apostrophe)
 Thomas Lavend'Homme &lt;lavendthomas@outlook.be&gt; (Apostrophe)

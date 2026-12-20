@@ -1,5 +1,6 @@
 # Copyright (C) 2024, Manuel Genovés <manuel.genoves@gmail.com>
 #               2019, Wolf Vollprecht <w.vollprecht@gmail.com>
+# Copyright (C) 2026, Sebastián Rodrigo <srodrigo@3clics.lat>
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License version 3, as published
 # by the Free Software Foundation.

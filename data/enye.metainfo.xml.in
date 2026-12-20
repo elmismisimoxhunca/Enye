@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copyright 2026 Enye contributors -->
+<!-- Copyright 2026 Sebastián Rodrigo -->
 <component type="desktop-application">
   <id>@app-id@</id>
   <!-- The application name is not translated: it is "Enye" in every locale. -->
@@ -10,7 +10,7 @@
   <!-- TODO(publish): replace the developer id with the final reverse-DNS id,
        e.g. io.github.<user> -->
   <developer id="app.enye">
-    <name translate="no">Enye contributors</name>
+    <name translate="no">Sebastián Rodrigo</name>
   </developer>
   <description>
     <p>Enye is a distraction-free Markdown editor for writers of long texts,

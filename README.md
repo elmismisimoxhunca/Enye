@@ -216,6 +216,9 @@ The application name is "Enye" in every language.
 
 ## License
 
+Copyright © 2026 Sebastián Rodrigo <srodrigo@3clics.lat>, and the Apostrophe
+and UberWriter authors for the code Enye inherits from them.
+
 Enye is free software, distributed under the terms of the GNU General Public
 License, version 3 ([LICENSE](LICENSE)), the same license as Apostrophe. The
 source files keep their original copyright notices. Apostrophe's and UberWriter's

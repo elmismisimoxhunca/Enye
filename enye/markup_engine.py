@@ -1,4 +1,4 @@
-# Copyright (C) 2026, Enye contributors
+# Copyright (C) 2026, Sebastián Rodrigo <srodrigo@3clics.lat>
 #               2022-2026, Manuel Genovés (regular expressions in markup_regex)
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License version 3, as published
