@@ -1214,3 +1214,94 @@ msgstr ""
 #: enye/text_view.py:212 enye/text_view.py:214
 msgid "web page"
 msgstr ""
+
+#: data/enye.gschema.xml.in:161
+msgid "Spanish dialogue dashes"
+msgstr ""
+
+#: data/enye.gschema.xml.in:163
+msgid "While typing, turn the hyphen that opens a dialogue paragraph, and the hyphens around a narrator's aside, into Spanish dialogue dashes (raya)."
+msgstr ""
+
+#: data/ui/Preferences.ui:30
+msgid "Spanish dialogue dashes (raya)"
+msgstr ""
+
+#: data/ui/Preferences.ui:31
+msgid "Turn hyphens into dialogue dashes while typing dialogue"
+msgstr ""
+
+#: data/ui/HeaderbarNarrow.ui:122 data/ui/Headerbar.ui:93
+msgid "Convert _Dialogue Dashes…"
+msgstr ""
+
+#: enye/dialogue_dialog.py:45
+msgid "May be a list item"
+msgstr ""
+
+#: enye/dialogue_dialog.py:46
+msgid "Starts with a lowercase letter"
+msgstr ""
+
+#: enye/dialogue_dialog.py:47
+msgid "Starts with a bullet"
+msgstr ""
+
+#: enye/dialogue_dialog.py:48
+msgid "No dialogue nearby"
+msgstr ""
+
+#: enye/dialogue_dialog.py:49
+msgid "A dash may start a new utterance"
+msgstr ""
+
+#: enye/dialogue_dialog.py:50
+msgid "Contains Markdown markup"
+msgstr ""
+
+#: enye/dialogue_dialog.py:153
+msgid "Convert Dialogue Dashes"
+msgstr ""
+
+#: enye/dialogue_dialog.py:162
+msgid "Scanning…"
+msgstr ""
+
+#: enye/dialogue_dialog.py:166
+msgid "No dialogue to convert"
+msgstr ""
+
+#: enye/dialogue_dialog.py:167
+msgid "Every dialogue paragraph already uses dialogue dashes."
+msgstr ""
+
+#: enye/dialogue_dialog.py:191
+msgid "_Cancel"
+msgstr ""
+
+#: enye/dialogue_dialog.py:193
+msgid "_Apply"
+msgstr ""
+
+#: enye/dialogue_dialog.py:263
+#, python-brace-format
+msgid "Changes: {total}. Selected: {checked}. To review (unchecked): {review}."
+msgstr ""
+
+#: enye/dialogue_dialog.py:302
+#, python-brace-format
+msgid "Line {n}"
+msgstr ""
+
+#: enye/dialogue_dialog.py:307
+msgid "Review"
+msgstr ""
+
+#: enye/main_window.py:1072
+msgid "The text changed while reviewing. Nothing was converted."
+msgstr ""
+
+#: enye/main_window.py:1074
+#, python-brace-format
+msgid "Paragraphs converted: {n}"
+msgstr ""

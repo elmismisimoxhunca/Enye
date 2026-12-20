@@ -22,6 +22,7 @@ data/ui/Toolbar.ui
 data/ui/Window.ui
 enye/application.py
 enye/bottombar.py
+enye/dialogue_dialog.py
 enye/export_dialog.py
 enye/helpers.py
 enye/inhibitor.py
