@@ -1,7 +1,9 @@
-"""GTK 4.18: setting gtk-recent-files-enabled / -max-age on GtkSettings, even
-to the value it already has, makes an existing GtkRecentManager rewrite
+"""GTK 4.18: setting gtk-recent-files-enabled on GtkSettings, even to the
+value it already has, makes an existing GtkRecentManager rewrite
 recently-used.xbel from its in-memory list. If the file changed on disk after
-the manager loaded it, the newer entries are lost.
+the manager loaded it, the newer entries are lost. (gtk-recent-files-max-age
+is not affected: the manager doesn't listen to it. The mgr-set-spin mode sets
+both, as Enye did.) The filed-quality reproducer is reports/gtk/.
 
 Run ONLY with a temporary XDG_DATA_HOME (it writes recently-used.xbel there):
   XDG_DATA_HOME=$(mktemp -d) xvfb-run -a python3 gtk_recent_settings_rewrite.py MODE

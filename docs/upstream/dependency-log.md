@@ -21,7 +21,7 @@ One entry per case where a dependency's behaviour forced a fix or workaround in 
 ## libspelling 0.4.8 — 0.8-1.0 s main-loop stalls on 1 MB documents
 - Evidence: watchdog agent, py-spy native stacks (GTask callback, g_object_unref). Also its underline tag is size-affecting.
 - Workaround: Enye no longer uses libspelling's TextBufferAdapter: its own checker draws squiggles without buffer tags and does all dictionary work on a worker thread (0616d24, merged in fb86bb4).
-- Also: a check job that finishes after spelling_engine_invalidate_all() (set_enabled, language change) applies stale offsets; if the text shrank meanwhile the process aborts in _cjh_text_region_remove ("assertion failed: (offset < region->length)"). Crash reproduced in Apostrophe 3.2 with libspelling 0.4.8 by toggling spellcheck during edits (focus mode toggled the checker; it did not recur in 23 runs once focus mode stopped toggling it), and standalone with repro/libspelling_stale_job.py (2 aborts in 6 runs). Proposed fix: patches/libspelling-0001-engine-ignore-results-of-stale-jobs.patch, written from code reading, not compiled.
+- Also: a check job that finishes after spelling_engine_invalidate_all() (set_enabled, language change) applies stale offsets; if the text shrank meanwhile the process aborts in _cjh_text_region_remove ("assertion failed: (offset < region->length)"). Crash reproduced in Apostrophe 3.2 with libspelling 0.4.8 by toggling spellcheck during edits (focus mode toggled the checker; it did not recur in 23 runs once focus mode stopped toggling it), and standalone with repro/libspelling_stale_job.py (2 aborts in 6 runs). Proposed fix: patches/libspelling-0001-engine-ignore-results-of-stale-jobs.patch, written from code reading, not compiled. libspelling main is not affected (its engine was rewritten); the 0.4 branch head still aborts: see reports/libspelling/.
 
 ## WebKitGTK 2.54.3 — first load_html opens DRM nodes synchronously on the main thread
 - Evidence: 1.05-1.22 s freeze at first preview while a runtime-suspended nouveau dGPU resumes (state D, wchan msleep). WEBKIT_WEB_RENDER_DEVICE_FILE does not avoid it.
@@ -39,13 +39,13 @@ One entry per case where a dependency's behaviour forced a fix or workaround in 
 - Evidence: stall recorder caught both sides blocked in sock_alloc_send_pskb on upstream code; ~36 orphan workers accumulated during this session after kills.
 - Fixed by design: no multiprocessing (627d064 engine, 30ff3a5 stats). Strict no-orphan test enabled (8c64511).
 
-## GTK 4.18: setting gtk-recent-files-* rewrites recently-used.xbel from a stale in-memory list
+## GTK 4.18: setting gtk-recent-files-enabled rewrites recently-used.xbel from a stale in-memory list
 - Dependency: GTK 4.18.6 (GtkRecentManager / GtkSettings)
 - Reproducer: repro/gtk_recent_settings_rewrite.py (modes mgr-set-spin, enabled-only): create Gtk.RecentManager, then set
   Gtk.Settings gtk-recent-files-enabled to its current value -> the file is rewritten (4817 -> 5219 bytes).
   If the file changed on disk after the manager loaded it (another app, or the test writing it), the newer
   entries are overwritten with the manager's older list (watchdog recents test: 3000 entries -> 0).
-- Cause: the manager listens to notify:: on those settings, marks itself dirty and writes its list;
+- Cause: the manager listens to notify::gtk-recent-files-enabled (not max-age), marks itself dirty and writes its list;
   GObject notifies even for a same-value set; the write does not reload/merge the on-disk file first.
 - Workaround: set only on real change, and create the RecentManager lazily after do_startup applied them.
 - Commit: 11f4615
