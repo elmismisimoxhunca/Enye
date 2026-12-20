@@ -1,0 +1,18 @@
+diff --git a/lib/spelling-engine.c b/lib/spelling-engine.c
+index 9679f8a..34563c8 100644
+--- a/lib/spelling-engine.c
++++ b/lib/spelling-engine.c
+@@ -253,6 +253,13 @@ spelling_engine_job_finished (GObject      *object,
+   g_assert (G_IS_ASYNC_RESULT (result));
+   g_assert (SPELLING_IS_ENGINE (self));
+ 
++  /* The job was dropped by spelling_engine_invalidate_all() (or a newer job
++   * replaced it) while it was running. Its offsets do not account for edits
++   * made since, so ignore its results and leave the active job alone.
++   */
++  if (job != self->active)
++    return;
++
+   g_clear_object (&self->active);
+ 
+   if (!(instance = g_weak_ref_get (&self->instance_wr)))

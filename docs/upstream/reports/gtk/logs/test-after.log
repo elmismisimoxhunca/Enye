@@ -1,0 +1,9 @@
+1/4 gtk - gtk:defaultvalue     OK              0.38s   601 subtests passed
+2/4 gtk - gtk:notify           OK              0.52s   602 subtests passed
+3/4 gtk - gtk:recentmanager    OK              0.64s   11 subtests passed
+4/4 gtk - gtk:objects-finalize OK             12.86s   249 subtests passed
+
+Ok:                4   
+Fail:              0   
+
+Full log written to ~/projects/upstream/gtk/_build/meson-logs/testlog.txt

@@ -38,6 +38,18 @@ WebKit bug 325185 (web process spinning in fontconfig) and the other open
 WebKit, Pango and GtkSourceView items in REVIEW.md §3 are existing upstream
 reports that Enye's data could support.
 
+## Upstream reports (drafts, not filed)
+
+Ready-to-file issue drafts, each with a reproducer, an illustrative patch (a plain diff that shows the idea, not a submission) and verification notes. Nothing has been filed. `ISSUE.md` is the text to paste; `VERIFY.md` is for us only.
+
+| Project | Report | Reproduces on main? | Patch tested |
+|---|---|---|---|
+| libspelling | `reports/libspelling/`: a job dropped by `spelling_engine_invalidate_all()` still applies its results (abort in `_cjh_text_region_remove`); asks for a fix on the 0.4 branch | No: main was rewritten and isn't affected. 0.4.8 (Debian) and the 0-4 branch head abort | 0.4.8 and 0-4: reproducer passes, meson test 4/4 before and after |
+| GTK | `reports/gtk/`: setting `gtk-recent-files-enabled` to its current value rewrites the recent list and drops entries other apps just added (candidate #4 above; max-age is not affected) | Yes (main d16ea381) | main: reproducer passes, 4 related tests OK before and after |
+| GtkSourceView | `reports/gtksourceview/`: a search context with no search text removes its tag after every insertion, one extra paragraph layout per keystroke | Yes (master 743bb9b7) | master: 2 -> 1 layouts per keystroke, meson test 38/38 before and after |
+
+Policies for all three: disclose AI use in the issue (the drafts do); no Co-authored-by/Assisted-by trailers; the reporter answers review comments personally.
+
 ## Apostrophe
 
 Enye is a fork of Apostrophe. Findings that apply to Apostrophe itself:

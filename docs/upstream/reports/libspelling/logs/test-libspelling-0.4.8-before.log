@@ -1,0 +1,9 @@
+1/4 libspelling:test-cursor OK              0.02s
+2/4 libspelling:test-job    OK              0.03s
+3/4 libspelling:test-engine OK              0.04s
+4/4 libspelling:test-region OK              1.67s
+
+Ok:                4   
+Fail:              0   
+
+Full log written to ~/projects/upstream/libspelling-0.4.8/_build/meson-logs/testlog.txt

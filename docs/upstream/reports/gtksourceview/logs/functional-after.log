@@ -1,0 +1,3 @@
+typed before setting search text: 3 occurrences (expected 3)
+typed with search text set: 4 occurrences (expected 4)
+search text cleared, typed, set again: 5 occurrences (expected 5)

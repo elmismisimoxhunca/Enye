@@ -1,0 +1,19 @@
+diff --git a/gtksourceview/gtksourcesearchcontext.c b/gtksourceview/gtksourcesearchcontext.c
+index 75a4f7ff..816289fc 100644
+--- a/gtksourceview/gtksourcesearchcontext.c
++++ b/gtksourceview/gtksourcesearchcontext.c
+@@ -2508,11 +2508,13 @@ insert_text_after_cb (GtkSourceSearchContext *search,
+                       gchar                  *text,
+                       gint                    length)
+ {
++	const gchar *search_text = gtk_source_search_settings_get_search_text (search->settings);
++
+ 	if (invalidate_on_edit (search))
+ 	{
+ 		invalidate (search);
+ 	}
+-	else
++	else if (search_text != NULL)
+ 	{
+ 		GtkTextIter start;
+ 		GtkTextIter end;
