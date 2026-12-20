@@ -23,10 +23,80 @@ class RealDirsGuard:
             HOME / ".cache" / "enye",
             HOME / ".local" / "share" / "apostrophe-recovery"]
 
+    # Programs that can legitimately change the watched files when the user
+    # runs them (recent files, Enye's recovery copies, dconf).
+    EDITORS = ("enye", "apostrophe", "gnome-text-editor", "gedit", "obsidian",
+               "nautilus")
+
     def __init__(self):
         # the user's real environment, before the sandbox replaces it
         self.env = dict(os.environ)
+        self._dconf_text = {}
         self.before = self.manifest()
+        self._dconf_before = self._dconf_text.get("last")
+        self.seen_user_processes = {}
+        self.note_user_processes()
+
+    @classmethod
+    def user_processes(cls):
+        """{pid: description} of known editors running outside the tests:
+        no ENYE_TEST_TAG and no temporary XDG_DATA_HOME in their environment
+        (so they use the user's real files)."""
+        import time
+        out = {}
+        try:
+            boot = time.time() - float(open("/proc/uptime").read().split()[0])
+            hz = os.sysconf("SC_CLK_TCK")
+        except (OSError, ValueError):
+            boot, hz = None, 100
+        for pid in os.listdir("/proc"):
+            if not pid.isdigit():
+                continue
+            try:
+                with open(f"/proc/{pid}/cmdline", "rb") as f:
+                    argv = [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
+                with open(f"/proc/{pid}/environ", "rb") as f:
+                    env = dict(e.decode(errors="replace").split("=", 1)
+                               for e in f.read().split(b"\0") if b"=" in e)
+                with open(f"/proc/{pid}/stat") as f:
+                    start = int(f.read().rsplit(")", 1)[1].split()[19])
+            except (OSError, ValueError, IndexError):
+                continue
+            if not argv:
+                continue
+            words = " ".join(os.path.basename(a) for a in argv[:3]).lower()
+            if not any(e in words for e in cls.EDITORS):
+                continue
+            if "ENYE_TEST_TAG" in env or env.get("XDG_DATA_HOME", "").startswith(("/tmp/", "/var/tmp/")):
+                continue
+            when = time.strftime("%H:%M:%S", time.localtime(boot + start / hz)) if boot else "?"
+            out[int(pid)] = f"pid {pid} started {when}: {' '.join(argv)[:120]}"
+        return out
+
+    def note_user_processes(self):
+        """Remember the user's own editors seen now (call it now and then
+        during a session; changes() also calls it)."""
+        self.seen_user_processes.update(self.user_processes())
+
+    def explanation(self):
+        """Text for a breach report: the user's own editors seen during the
+        session, which may have changed the files themselves."""
+        self.note_user_processes()
+        parts = []
+        dconf = self.dconf_changes()
+        if dconf:
+            parts.append("dconf keys changed (the desktop also writes dconf: check "
+                         "whether these are keys a test could set):\n  "
+                         + "\n  ".join(dconf[:20]))
+        if self.seen_user_processes:
+            parts.append("Changed outside the tests? These editors ran with the user's "
+                         "real files during the session:\n  "
+                         + "\n  ".join(self.seen_user_processes[p]
+                                        for p in sorted(self.seen_user_processes)))
+        elif not dconf:
+            parts.append("No editor was running outside the tests: a test probably "
+                         "escaped the sandbox.")
+        return "\n".join(parts)
 
     @staticmethod
     def _fingerprint(path):
@@ -51,7 +121,27 @@ class RealDirsGuard:
                                  timeout=20).stdout
         except (OSError, subprocess.TimeoutExpired):
             return None
+        self._dconf_text["last"] = out.decode(errors="replace")
         return hashlib.sha256(out).hexdigest()[:16]
+
+    @staticmethod
+    def _dconf_keys(text):
+        keys, section = {}, ""
+        for line in (text or "").splitlines():
+            if line.startswith("[") and line.endswith("]"):
+                section = line[1:-1]
+            elif "=" in line:
+                k, v = line.split("=", 1)
+                keys[f"/{section}/{k}"] = v
+        return keys
+
+    def dconf_changes(self):
+        """Keys that differ between the dconf dump at the start and the
+        last one taken (by changes()): 'key: before -> after'."""
+        a = self._dconf_keys(self._dconf_before)
+        b = self._dconf_keys(self._dconf_text.get("last"))
+        return [f"{k}: {a.get(k, '(unset)')} -> {b.get(k, '(unset)')}"
+                for k in sorted(set(a) | set(b)) if a.get(k) != b.get(k)]
 
     def manifest(self):
         out = {}
@@ -81,4 +171,4 @@ class RealDirsGuard:
         changed = self.changes()
         if changed:
             raise RuntimeError("ISOLATION BREACH: the user's real files changed: "
-                               + ", ".join(changed[:20]))
+                               + ", ".join(changed[:20]) + "\n" + self.explanation())

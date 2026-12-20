@@ -134,3 +134,37 @@ def test_early_probe_sees_main_thread_blocked_with_stack():
     assert all(x["duration_ms"] >= agent._EarlyProbe.MIN_MS for x in probe.blocked)
     probe.window_ms = 0
     assert probe.before_window() == []
+
+
+def test_guard_names_the_users_own_editors(tmp_path):
+    """A breach report lists editors running with the user's real files
+    (not tagged as test processes), so a change the user made is easy to
+    tell from a test escaping the sandbox."""
+    import os
+    import subprocess
+    import time
+    from enye_harness.guard import RealDirsGuard
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("ENYE_TEST_TAG", "XDG_DATA_HOME")}
+    user = subprocess.Popen(["bash", "-c", "exec -a enye sleep 30"], env=env)
+    tagged = subprocess.Popen(["bash", "-c", "exec -a enye sleep 30"],
+                              env=dict(env, ENYE_TEST_TAG="x"))
+    try:
+        time.sleep(0.3)
+        found = RealDirsGuard.user_processes()
+        assert user.pid in found and "enye" in found[user.pid]
+        assert tagged.pid not in found
+    finally:
+        for p in (user, tagged):
+            p.kill()
+            p.wait()
+
+
+def test_guard_lists_changed_dconf_keys():
+    from enye_harness.guard import RealDirsGuard
+    g = RealDirsGuard.__new__(RealDirsGuard)
+    g._dconf_before = "[org/gnome/desktop/interface]\nclock-format='24h'\ncolor-scheme='default'\n"
+    g._dconf_text = {"last": "[org/gnome/desktop/interface]\nclock-format='24h'\ncolor-scheme='prefer-dark'\n[app/enye/Enye]\nspellcheck=false\n"}
+    assert g.dconf_changes() == [
+        "/app/enye/Enye/spellcheck: (unset) -> false",
+        "/org/gnome/desktop/interface/color-scheme: 'default' -> 'prefer-dark'"]

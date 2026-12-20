@@ -95,6 +95,8 @@ def pytest_configure(config):
     # Fingerprint the user's real files first, then switch this process
     # to the sandbox.
     config._enye_guard = RealDirsGuard()
+    global _SESSION_CONFIG
+    _SESSION_CONFIG = config
     _start_session_sandbox(config)
 
 
@@ -144,6 +146,15 @@ def pytest_collection_modifyitems(config, items):
 # Isolation guard: the user's real Enye dirs must not change during tests.
 # ---------------------------------------------------------------------------
 RealDirsGuard = _eh.guard.RealDirsGuard
+_SESSION_CONFIG = None
+
+
+def pytest_runtest_logfinish(nodeid, location):
+    # Remember the user's own editors seen during the session: if the real
+    # files change, the breach report says who else could have changed them.
+    guard = getattr(_SESSION_CONFIG, "_enye_guard", None) if _SESSION_CONFIG else None
+    if guard is not None:
+        guard.note_user_processes()
 
 
 def pytest_sessionfinish(session, exitstatus):
@@ -156,7 +167,8 @@ def pytest_sessionfinish(session, exitstatus):
         msg = ("ISOLATION BREACH: the user's real files changed during the test "
                "session (recent files, Enye/Apostrophe data, or dconf). A test may "
                "have escaped the sandbox -- or something outside the tests changed "
-               "them at the same time. Changed:\n  " + "\n  ".join(changed[:20]))
+               "them at the same time. Changed:\n  " + "\n  ".join(changed[:20])
+               + "\n" + guard.explanation())
         if tr:
             tr.write_line(msg, red=True, bold=True)
         else:
@@ -244,6 +256,7 @@ class _Report:
         self.rows.append((name, res.describe()))
         if self.results_dir:
             safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in name)
+            self.results_dir.mkdir(parents=True, exist_ok=True)
             (self.results_dir / f"{safe}.json").write_text(
                 json.dumps(res.data, indent=1, default=str))
 
@@ -295,5 +308,6 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
         for name, text in rep.rows:
             md += [f"## {name}", "", "```", text, "```", ""]
         md += [f"- {n}" for n in rep.notes]
+        rep.results_dir.mkdir(parents=True, exist_ok=True)
         (rep.results_dir / "summary.md").write_text("\n".join(md) + "\n")
         tr.write_line(f"results written to {rep.results_dir}")
