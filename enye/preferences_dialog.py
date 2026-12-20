@@ -111,6 +111,7 @@ class EnyePreferencesDialog(Adw.PreferencesDialog):
     input_format_comborow = Gtk.Template.Child()
     preview_security_comborow = Gtk.Template.Child()
     bigger_text_row = Gtk.Template.Child()
+    dialogue_dashes_row = Gtk.Template.Child()
 
     settings = Settings.new()
 
@@ -155,6 +156,11 @@ class EnyePreferencesDialog(Adw.PreferencesDialog):
 
         self.settings.bind("bigger-text",
                            self.bigger_text_row,
+                           "active",
+                           Gio.SettingsBindFlags.DEFAULT)
+
+        self.settings.bind("spanish-dialogue-dashes",
+                           self.dialogue_dashes_row,
                            "active",
                            Gio.SettingsBindFlags.DEFAULT)
 

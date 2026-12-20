@@ -412,6 +412,53 @@ class MarkupHandler:
         """True when every line is styled for the current text."""
         return not self._tasks
 
+    # Lines known_state() may walk to compute a state the restyle has not
+    # reached yet: one get_slice of the region plus about 1.5 µs a line
+    # (50 000 lines, a whole 1 MB novel, is about 75 ms, and only happens
+    # on a dialogue keystroke right after a document-wide edit).
+    KNOWN_STATE_MAX_LINES = 50000
+
+    def known_state(self, line):
+        """The entry state of ``line`` for the current text, or None if it
+        cannot be had (the line is the second line of a setext header, or
+        the pending restyle is too far behind).
+
+        Lines before the first pending restyle have valid cached states;
+        from there the state is advanced with the engine's light block-state
+        transition (enye.dialogue.advance_state)."""
+        states = self.states
+        n = len(states)
+        if self._stopped or line >= n:
+            return None
+        first = n
+        for task in self._tasks:
+            first = min(first, self._line_of_mark(task.start))
+        if line < first and states[line] is not None and self.ustart[line] is True:
+            return states[line]
+        k = min(line, first)
+        while k > 0 and (states[k] is None or self.ustart[k] is not True):
+            k -= 1
+        if line - k > self.KNOWN_STATE_MAX_LINES:
+            return None
+        state = states[k] if states[k] is not None else engine.START
+        from enye.dialogue import advance_state
+        buffer = self.text_buffer
+        _, start = buffer.get_iter_at_line(k)
+        if line + 1 < n:
+            _, end = buffer.get_iter_at_line(line + 1)
+            if not end.ends_line():
+                end.forward_to_line_end()
+        else:
+            end = buffer.get_end_iter()
+        lines = engine.split_lines(buffer.get_slice(start, end, True))
+        i = 0
+        target = line - k
+        while i < target:
+            nxt = lines[i + 1] if i + 1 < len(lines) else None
+            step, state = advance_state(state, k + i, lines[i], nxt)
+            i += step
+        return state if i == target else None
+
     def flush(self):
         """Finish all pending styling synchronously (tests, export)."""
         while self._tasks:

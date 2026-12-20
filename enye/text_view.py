@@ -22,6 +22,7 @@ from os.path import basename
 import gi
 
 from enye.connections import Connections
+from enye.dialogue_typing import DialogueTyping
 from enye.helpers import user_action
 from enye.inline_preview import InlinePreview
 from enye.settings import Settings
@@ -64,6 +65,17 @@ class EnyeTextView(GtkSource.View):
     font_size = GObject.Property(type=int, default=16)
     line_chars = GObject.Property(type=int, default=66)
     spellcheck = GObject.Property(type=bool, default=True)
+
+    @GObject.Property(type=bool, default=False)
+    def dialogue_dashes(self):
+        typing = getattr(self, 'dialogue_typing', None)
+        return typing.enabled if typing is not None else False
+
+    @dialogue_dashes.setter
+    def dialogue_dashes(self, value):
+        typing = getattr(self, 'dialogue_typing', None)
+        if typing is not None:
+            typing.enabled = value
 
     spell = None
     spelling_checker = None
@@ -143,6 +155,13 @@ class EnyeTextView(GtkSource.View):
         self.markup = MarkupHandler(self)
         self.connect('destroy', self.markup.stop)
 
+        # Spanish dialogue dashes as you type
+        self.dialogue_typing = DialogueTyping(self.buffer, self.markup)
+        self.buffer.dialogue_typing = self.dialogue_typing
+        self.settings.bind("spanish-dialogue-dashes", self,
+                           "dialogue_dashes", Gio.SettingsBindFlags.GET)
+        self.connect('destroy', self._stop_dialogue_typing)
+
         # Drag and drop
         formats = Gdk.ContentFormatsBuilder.new()
         formats.add_gtype(Gio.File)
@@ -173,6 +192,7 @@ class EnyeTextView(GtkSource.View):
         refers back to this view, so the view can be freed."""
         self.spell.stop()
         self.markup.stop()
+        self._stop_dialogue_typing()
         self._connections.disconnect_all()
         self.insert_action_group('spelling', None)
         self.insert_action_group('text', None)
@@ -246,6 +266,10 @@ class EnyeTextView(GtkSource.View):
         self.buffer.move_mark(insert_mark, cursor_iter)
         cursor_iter.forward_chars(limit_right)
         self.buffer.move_mark(selection_bound, cursor_iter)
+
+    def _stop_dialogue_typing(self, *_):
+        self.dialogue_typing.stop()
+        self.buffer.dialogue_typing = None
 
     def get_text(self):
         start_iter = self.buffer.get_start_iter()
