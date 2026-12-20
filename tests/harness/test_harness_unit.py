@@ -168,3 +168,14 @@ def test_guard_lists_changed_dconf_keys():
     assert g.dconf_changes() == [
         "/app/enye/Enye/spellcheck: (unset) -> false",
         "/org/gnome/desktop/interface/color-scheme: 'default' -> 'prefer-dark'"]
+
+
+def test_a_core_in_a_run_directory_is_kept(tmp_path, monkeypatch):
+    from enye_harness.runner import Running
+    run = Running.__new__(Running)
+    run.workdir = tmp_path / "run007"
+    run.workdir.mkdir()
+    (run.workdir / "core.4242").write_bytes(b"x")
+    monkeypatch.setenv("ENYE_CORE_DIR", str(tmp_path / "cores"))
+    run._keep_cores()
+    assert (tmp_path / "cores" / "run007-core.4242").exists()

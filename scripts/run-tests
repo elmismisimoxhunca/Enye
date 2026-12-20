@@ -25,7 +25,10 @@ your settings and documents are never touched.
 
 import os
 import shutil
+import resource
+import signal
 import subprocess
+import threading
 import sys
 import time
 from pathlib import Path
@@ -122,6 +125,68 @@ def plan_suites(paths):
     return list(groups.items())
 
 
+def _tee(stream, sinks):
+    for line in iter(stream.readline, b""):
+        for s in sinks:
+            s.write(line)
+            s.flush()
+    stream.close()
+
+
+def _allow_cores():
+    resource.setrlimit(resource.RLIMIT_CORE,
+                       (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
+
+
+def run_logged(cmd, outdir):
+    """Run *cmd* in ROOT, echoing its output, and keep it whatever happens:
+    outdir/output.log (stdout and stderr) and outdir/stderr.log. Core dumps
+    are allowed (kernel core_pattern permitting); a core left in ROOT or in a
+    harness run directory is moved to outdir/cores. A failed run appends its
+    exit status and the end of its stderr to outdir/summary.md, which also
+    covers a process killed by a signal before pytest could write it."""
+    outdir.mkdir(parents=True, exist_ok=True)
+    cores = outdir / "cores"
+    env = dict(os.environ, PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1",
+               ENYE_CORE_DIR=str(cores))
+    before = set(ROOT.glob("core*"))
+    with open(outdir / "output.log", "ab") as out, open(outdir / "stderr.log", "ab") as err:
+        proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, preexec_fn=_allow_cores)
+        threads = [threading.Thread(target=_tee, args=(proc.stdout, [sys.stdout.buffer, out])),
+                   threading.Thread(target=_tee, args=(proc.stderr, [sys.stderr.buffer, out, err]))]
+        for t in threads:
+            t.start()
+        try:
+            rc = proc.wait()
+        except KeyboardInterrupt:
+            proc.terminate()
+            rc = proc.wait()
+        for t in threads:
+            t.join()
+    for core in set(ROOT.glob("core*")) - before:
+        if core.is_file() and core.name.startswith("core."):
+            cores.mkdir(exist_ok=True)
+            shutil.move(str(core), cores / core.name)
+    if rc not in (0, 5):
+        how = f"exit status {rc}"
+        if rc < 0:
+            try:
+                how = f"killed by {signal.Signals(-rc).name} ({rc})"
+            except ValueError:
+                how = f"killed by signal {-rc}"
+        tail = (outdir / "stderr.log").read_bytes().decode(errors="replace").splitlines()[-50:]
+        found = sorted(p.name for p in cores.glob("core*")) if cores.exists() else []
+        md = ["", "## Process", "", f"`{' '.join(map(str, cmd[:3]))} ...`: {how}.",
+              f"Full output: `{outdir / 'output.log'}`.",
+              f"Core dumps: {', '.join(found)} in `{cores}`." if found else
+              "No core dump was collected (see `ulimit -c` and /proc/sys/kernel/core_pattern).",
+              "", "Last 50 lines of stderr:", "", "```", *tail, "```", ""]
+        with open(outdir / "summary.md", "a") as f:
+            f.write("\n".join(md))
+    return rc
+
+
 def main(argv):
     tier = "quick"
     if argv and argv[0] in TIERS:
@@ -173,13 +238,14 @@ def main(argv):
         if tier in ("full", "long"):
             cmd.append("--durations=10")
         print(f"\n== Enye tests: tier '{tier}', suite '{name}'\n   {' '.join(cmd)}", flush=True)
-        prc = subprocess.call(cmd, cwd=ROOT)
+        prc = run_logged(cmd, results / name)
         steps.append((name, 0 if prc == 5 else prc))   # 5: nothing selected
     rc = max((c != 0 for _, c in steps), default=False) and 1 or 0
     script = ROOT / "tests" / "run-engine-tests.sh"
     if engine and script.exists():
         print(f"== styling-engine tests: {script}", flush=True)
-        erc = subprocess.call([str(script)], cwd=ROOT)
+        shutil.rmtree(results / "engine", ignore_errors=True)
+        erc = run_logged([str(script)], results / "engine")
         steps.append(("engine", erc))
         rc = rc or (erc != 0)
     status = ", ".join(f"{n} {'ok' if c == 0 else 'FAILED (%d)' % c}" for n, c in steps)

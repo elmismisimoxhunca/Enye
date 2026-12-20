@@ -24,17 +24,17 @@ runner = load_runner()
 def plan(*args):
     """What main() would run: [(suite, [paths])], extra pytest args, engine."""
     calls = []
-    orig_call, orig_find = runner.subprocess.call, runner.find_python
+    orig_run, orig_find = runner.run_logged, runner.find_python
     runner.find_python = lambda: "python"
 
-    def fake_call(cmd, cwd=None):
+    def fake_run(cmd, outdir):
         calls.append(cmd)
         return 0
-    runner.subprocess.call = fake_call
+    runner.run_logged = fake_run
     try:
         runner.main(list(args) + ["--results", os.environ.get("TMPDIR", "/tmp") + "/enye-run-tests-selftest"])
     finally:
-        runner.subprocess.call, runner.find_python = orig_call, orig_find
+        runner.run_logged, runner.find_python = orig_run, orig_find
     return calls
 
 
@@ -98,12 +98,39 @@ def test_a_path_run_keeps_other_suites_results(tmp_path):
     mine.mkdir()
     (mine / "old.json").write_text("{}")
     calls = []
-    orig_call, orig_find = runner.subprocess.call, runner.find_python
+    orig_run, orig_find = runner.run_logged, runner.find_python
     runner.find_python = lambda: "python"
-    runner.subprocess.call = lambda cmd, cwd=None: calls.append(cmd) or 0
+    runner.run_logged = lambda cmd, outdir: calls.append(cmd) or 0
     try:
         runner.main(["perf", "tests/perf/test_keystroke.py", "--results", str(tmp_path / "res")])
     finally:
-        runner.subprocess.call, runner.find_python = orig_call, orig_find
+        runner.run_logged, runner.find_python = orig_run, orig_find
     assert (other / "summary.md").read_text() == "from another run"
     assert not (mine / "old.json").exists()
+
+
+def test_an_aborted_suite_keeps_its_log_and_says_why(tmp_path):
+    """A suite process killed by SIGABRT: its output is kept, summary.md gets
+    the signal and the end of stderr, and faulthandler is on."""
+    import sys
+    code = ("import sys, os, faulthandler; print('out line'); "
+            "print('enabled', faulthandler.is_enabled(), file=sys.stderr); "
+            "print('GLib-ERROR: boom', file=sys.stderr); sys.stderr.flush(); "
+            "import resource, signal; "
+            "resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); "
+            "os.kill(os.getpid(), signal.SIGABRT)")
+    rc = runner.run_logged([sys.executable, "-c", code], tmp_path / "suite")
+    assert rc == -6
+    out = (tmp_path / "suite" / "output.log").read_text()
+    assert "out line" in out and "GLib-ERROR: boom" in out
+    md = (tmp_path / "suite" / "summary.md").read_text()
+    assert "killed by SIGABRT (-6)" in md
+    assert "GLib-ERROR: boom" in md and "enabled True" in md
+
+
+def test_a_passing_suite_keeps_its_log(tmp_path):
+    import sys
+    rc = runner.run_logged([sys.executable, "-c", "print('fine')"], tmp_path / "s")
+    assert rc == 0
+    assert "fine" in (tmp_path / "s" / "output.log").read_text()
+    assert not (tmp_path / "s" / "summary.md").exists()

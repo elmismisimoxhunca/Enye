@@ -295,6 +295,7 @@ class Running:
 
     def finish(self, timed_out=False):
         self._stop.set()
+        self._keep_cores()
         data = None
         if self.out.exists():
             try:
@@ -305,6 +306,19 @@ class Running:
                          stderr=self.stderr(), workdir=self.workdir,
                          elapsed_s=time.monotonic() - self.t0,
                          seen_processes=list(self.seen.values()))
+
+
+    def _keep_cores(self):
+        """A core dump left in the run directory (the editor's cwd) is moved
+        to $ENYE_CORE_DIR (set by scripts/run-tests), which outlives the
+        temporary run directories."""
+        dest = os.environ.get("ENYE_CORE_DIR")
+        if not dest:
+            return
+        for core in Path(self.workdir).glob("core*"):
+            if core.is_file():
+                Path(dest).mkdir(parents=True, exist_ok=True)
+                shutil.move(str(core), Path(dest) / f"{Path(self.workdir).name}-{core.name}")
 
 
 class Editor:

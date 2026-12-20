@@ -15,3 +15,6 @@ flatpak/*
 __pycache__/
 .vscode/
 tests/perf/shim/*.so
+
+# core dumps from test runs (scripts/run-tests moves them into build/)
+/core.*
