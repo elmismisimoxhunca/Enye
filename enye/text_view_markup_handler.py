@@ -413,10 +413,11 @@ class MarkupHandler:
         return not self._tasks
 
     # Lines known_state() may walk to compute a state the restyle has not
-    # reached yet: one get_slice of the region plus about 1.5 µs a line
-    # (50 000 lines, a whole 1 MB novel, is about 75 ms, and only happens
-    # on a dialogue keystroke right after a document-wide edit).
-    KNOWN_STATE_MAX_LINES = 50000
+    # reached yet: one get_slice of the region plus about 1.5 µs a line, so
+    # 2000 lines stay around 3 ms. Further behind, it answers None and the
+    # caller retries once the restyle has caught up: no main-thread work in
+    # proportion to the document (a whole 1 MB novel would be ~75 ms).
+    KNOWN_STATE_MAX_LINES = 2000
 
     def known_state(self, line):
         """The entry state of ``line`` for the current text, or None if it
@@ -436,9 +437,10 @@ class MarkupHandler:
         if line < first and states[line] is not None and self.ustart[line] is True:
             return states[line]
         k = min(line, first)
-        while k > 0 and (states[k] is None or self.ustart[k] is not True):
+        floor = max(0, line - self.KNOWN_STATE_MAX_LINES)
+        while k > floor and (states[k] is None or self.ustart[k] is not True):
             k -= 1
-        if line - k > self.KNOWN_STATE_MAX_LINES:
+        if k > 0 and (states[k] is None or self.ustart[k] is not True):
             return None
         state = states[k] if states[k] is not None else engine.START
         from enye.dialogue import advance_state
