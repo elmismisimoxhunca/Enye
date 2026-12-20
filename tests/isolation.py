@@ -47,6 +47,12 @@ def isolated_env(base=None, root=None):
     # these files) and exit. main() runs commands under dbus-run-session;
     # in-process users get no session bus at all (GApplication then runs
     # as a non-unique instance).
+    # As in the harness sandbox: no gvfs, accessibility bus or portals to
+    # start on the private bus.
+    for key, value in (('GIO_USE_VFS', 'local'), ('GTK_A11Y', 'none'),
+                       ('NO_AT_BRIDGE', '1'), ('GTK_USE_PORTAL', '0'),
+                       ('GDK_DEBUG', 'no-portals')):
+        env.setdefault(key, value)
     if env.get('ENYE_PRIVATE_BUS') != '1':      # not already under main()
         env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=/nonexistent/enye-isolated-no-bus'
     # Keep Mesa's shader cache persistent: a cold cache shows up as fake
