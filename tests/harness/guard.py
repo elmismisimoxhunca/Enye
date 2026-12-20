@@ -121,8 +121,19 @@ class RealDirsGuard:
                                  timeout=20).stdout
         except (OSError, subprocess.TimeoutExpired):
             return None
-        self._dconf_text["last"] = out.decode(errors="replace")
-        return hashlib.sha256(out).hexdigest()[:16]
+        text = out.decode(errors="replace")
+        self._dconf_text["last"] = text
+        keys = self._dconf_keys(text)
+        kept = "\n".join(f"{k}={v}" for k, v in sorted(keys.items())
+                         if k not in self.DESKTOP_STATE_KEYS)
+        return hashlib.sha256(kept.encode()).hexdigest()[:16]
+
+    # dconf keys the desktop rewrites as the user works and that no test can
+    # write (tests use memory GSettings and their own display): the session
+    # saves the Num Lock state whenever the user presses the key.
+    DESKTOP_STATE_KEYS = frozenset({
+        "/org/gnome/desktop/peripherals/keyboard/numlock-state",
+    })
 
     @staticmethod
     def _dconf_keys(text):
@@ -141,7 +152,8 @@ class RealDirsGuard:
         a = self._dconf_keys(self._dconf_before)
         b = self._dconf_keys(self._dconf_text.get("last"))
         return [f"{k}: {a.get(k, '(unset)')} -> {b.get(k, '(unset)')}"
-                for k in sorted(set(a) | set(b)) if a.get(k) != b.get(k)]
+                for k in sorted(set(a) | set(b))
+                if a.get(k) != b.get(k) and k not in self.DESKTOP_STATE_KEYS]
 
     def manifest(self):
         out = {}

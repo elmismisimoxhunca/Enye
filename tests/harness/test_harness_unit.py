@@ -179,3 +179,29 @@ def test_a_core_in_a_run_directory_is_kept(tmp_path, monkeypatch):
     monkeypatch.setenv("ENYE_CORE_DIR", str(tmp_path / "cores"))
     run._keep_cores()
     assert (tmp_path / "cores" / "run007-core.4242").exists()
+
+
+def test_guard_ignores_the_num_lock_state(monkeypatch):
+    """The session writes numlock-state when the user presses Num Lock: not
+    a breach. Any other key still is."""
+    from enye_harness.guard import RealDirsGuard
+    g = RealDirsGuard.__new__(RealDirsGuard)
+    g.env, g._dconf_text = {}, {}
+    dumps = iter([
+        b"[org/gnome/desktop/peripherals/keyboard]\nnumlock-state=true\n",
+        b"[org/gnome/desktop/peripherals/keyboard]\nnumlock-state=false\n",
+        b"[org/gnome/desktop/peripherals/keyboard]\nnumlock-state=false\n[app/enye/Enye]\nspellcheck=false\n",
+    ])
+
+    class Out:
+        def __init__(self, b):
+            self.stdout = b
+    import subprocess
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: Out(next(dumps)))
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/dconf")
+    first = g._dconf()
+    g._dconf_before = g._dconf_text["last"]
+    assert g._dconf() == first
+    assert g.dconf_changes() == []
+    assert g._dconf() != first
+    assert g.dconf_changes() == ["/app/enye/Enye/spellcheck: (unset) -> false"]
