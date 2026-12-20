@@ -51,7 +51,7 @@ class StatsHandler:
         self.stats_button = stats_button
         self.stats_button_short = stats_button_short
         
-        self.stats_button.connect("destroy", self.on_destroy)
+        self._destroy_id = self.stats_button.connect("destroy", self.on_destroy)
 
         self.text_view = text_view
         self.buffer = text_view.get_buffer()
@@ -115,7 +115,7 @@ class StatsHandler:
         self.popover.set_margin_bottom(6)
         self.popover.set_has_arrow(False)
         self.stats_button.set_popover(self.popover)
-        self.popover.connect('closed', self.on_popover_closed)
+        self._popover_closed_id = self.popover.connect('closed', self.on_popover_closed)
 
         self.stats_button.set_direction(Gtk.ArrowType.UP)
         self.stats_button.set_create_popup_func(self.on_stats_button_clicked)
@@ -126,7 +126,7 @@ class StatsHandler:
         self.popover_short.set_margin_bottom(6)
         self.popover_short.set_has_arrow(False)
         self.stats_button_short.set_popover(self.popover_short)
-        self.popover.connect('closed', self.on_popover_closed)
+        self._popover_short_closed_id = self.popover_short.connect('closed', self.on_popover_closed)
 
         self.stats_button_short.set_direction(Gtk.ArrowType.UP)
         self.stats_button_short.set_create_popup_func(self.on_stats_button_short_clicked)
@@ -392,4 +392,12 @@ class StatsHandler:
         for handler_id in self._handler_ids:
             self.buffer.disconnect(handler_id)
         self._handler_ids = []
+        # The buttons and popovers live as long as the editor: their
+        # handlers would keep this object, and the text view, alive.
+        if self.stats_button.handler_is_connected(self._destroy_id):
+            self.stats_button.disconnect(self._destroy_id)
+        self.popover.disconnect(self._popover_closed_id)
+        self.popover_short.disconnect(self._popover_short_closed_id)
+        self.stats_button.set_create_popup_func(None)
+        self.stats_button_short.set_create_popup_func(None)
         self.stats_counter.stop()

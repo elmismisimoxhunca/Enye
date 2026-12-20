@@ -16,3 +16,6 @@
 
 import pkgutil
 __path__ = pkgutil.extend_path(__path__, __name__)
+# Before any template class is defined: see template_scope.py.
+from enye import template_scope  # noqa: E402
+template_scope.install()

@@ -21,6 +21,8 @@ import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
+from enye.connections import Connections
+
 
 @Gtk.Template(resource_path='/app/enye/Enye/ui/TableInput.ui')
 class TableInput(Gtk.Overlay):
@@ -36,6 +38,8 @@ class TableInput(Gtk.Overlay):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
+        # The buttons' handlers call back into this widget (connections.py).
+        self._connections = Connections()
         self.connect("notify::rows", self._setup_grid)
         self.connect("notify::columns", self._setup_grid)
 
@@ -49,8 +53,13 @@ class TableInput(Gtk.Overlay):
                 children.append(child)
         return children
 
+    def release(self):
+        """The window closes (see connections.py)."""
+        self._connections.disconnect_all()
+
     def _setup_grid(self, *args, **kwargs):
         if len(self.get_children()) != self.rows*self.columns:
+            self._connections.disconnect_all()
             for child in self.get_children():
                 self.grid.remove(child)
 
@@ -66,10 +75,10 @@ class TableInput(Gtk.Overlay):
                     if row == self.rows - 1 and column == 0:
                         button.add_css_class("bottom-start")
 
-                    button.connect("notify::has-focus", self._hover_region)
+                    self._connections.connect(button, "notify::has-focus", self._hover_region)
 
                     controller = Gtk.EventControllerMotion.new()
-                    controller.connect("enter", self._hover_region)
+                    self._connections.connect(controller, "enter", self._hover_region)
                     button.add_controller(controller)
 
                     self.grid.attach(button, column, row, 1, 1)

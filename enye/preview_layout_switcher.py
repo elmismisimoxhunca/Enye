@@ -91,7 +91,6 @@ class PreviewLayoutSwitcher(Gtk.Box):
     layout_image = Gtk.Template.Child()
     layout_popover = Gtk.Template.Child()
     preview_switcher_toggle = Gtk.Template.Child()
-    items = []
 
     preview_layout = GObject.property(type=int)
     settings = Settings.new()
@@ -99,6 +98,9 @@ class PreviewLayoutSwitcher(Gtk.Box):
     def __init__(self):
         super().__init__()
 
+        # Per instance: a class attribute was shared by every window's
+        # switcher (it grew by four rows per window and kept them all).
+        self.items = []
         for layout in [PreviewLayout.HALF_WIDTH, PreviewLayout.FULL_WIDTH, PreviewLayout.HALF_HEIGHT, PreviewLayout.WINDOWED]:
             item = PreviewLayoutSwitcherItem(layout)
             self.list_box.append(item)

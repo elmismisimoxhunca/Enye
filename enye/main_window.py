@@ -27,6 +27,7 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from enye import config, helpers, recovery
+from enye.connections import Connections
 from enye.editor import Editor
 from enye.export_dialog import AdvancedExportDialog, ExportDialog
 from enye.headerbars import BaseHeaderbar
@@ -96,6 +97,10 @@ class MainWindow(Adw.ApplicationWindow):
         # For the About dialog's debug information (computed off-thread).
         helpers.prefetch_pandoc_version()
 
+        # Handlers on other objects, disconnected on close (see
+        # connections.py).
+        self._connections = Connections()
+
         # Preferences
         self.settings = Settings.new()
 
@@ -115,7 +120,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         def on_autohide_changed(settings, key):
             self._autohide_headerbar = settings.get_boolean(key)
-        self.settings.connect("changed::autohide-headerbar", on_autohide_changed)
+        self._connections.connect(self.settings, "changed::autohide-headerbar", on_autohide_changed)
 
         # Recovery copies (see recovery.py). Writes happen on a worker
         # thread; this window never waits for them.
@@ -134,7 +139,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._save_waiters = None
 
         # save metadata for spellchecking language
-        self.textview.spelling_checker.connect("notify::language", self._on_spellchecking_language_changed)
+        self._connections.connect(self.textview.spelling_checker, "notify::language",
+                                  self._on_spellchecking_language_changed)
 
         # Setup save progressbar an its animator
         def hide_progressbar(animation, *args):
@@ -143,7 +149,7 @@ class MainWindow(Adw.ApplicationWindow):
         fade_target = Adw.PropertyAnimationTarget.new(self.save_progressbar, "opacity")
         self.progressbar_fade_out = Adw.TimedAnimation.new(self.save_progressbar, 1, 0, 500, fade_target)
         self.progressbar_fade_out.set_easing(Adw.Easing.EASE_OUT_CUBIC)
-        self.progressbar_fade_out.connect("done", hide_progressbar)
+        self._connections.connect(self.progressbar_fade_out, "done", hide_progressbar)
 
         def on_progressbar_value(animation, *args):
             if animation.get_value() > 0.3 and self.did_change:
@@ -154,8 +160,8 @@ class MainWindow(Adw.ApplicationWindow):
 
         fraction_target = Adw.PropertyAnimationTarget.new(self.save_progressbar, "fraction")
         self.progressbar_animation = Adw.TimedAnimation.new(self.save_progressbar, 0, 1, 300, fraction_target)
-        self.progressbar_animation.connect("notify::value", on_progressbar_value)
-        self.progressbar_animation.connect("done", fade_out_progressbar)
+        self._connections.connect(self.progressbar_animation, "notify::value", on_progressbar_value)
+        self._connections.connect(self.progressbar_animation, "done", fade_out_progressbar)
 
         # Setup pride progressbar
         apply_seasonal_style(self.save_progressbar)
@@ -171,7 +177,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.bind_property("preview_layout", self.panels, 
                            "layout", GObject.BindingFlags.SYNC_CREATE)
 
-        self.panels.connect("close-panel-window", self.on_preview_window_close)
+        self._connections.connect(self.panels, "close-panel-window", self.on_preview_window_close)
 
         # preview security handler
         self.preview_security_handler = PreviewSecurityHandler(self)
@@ -203,7 +209,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         action = Gio.PropertyAction.new("hemingway_mode", self.textview.buffer, "hemingway-mode")
         self.add_action(action)
-        self.textview.connect("notify::hemingway-mode", self.show_hemingway_toast)
+        self._connections.connect(self.textview, "notify::hemingway-mode", self.show_hemingway_toast)
 
         action = Gio.SimpleAction.new("show_hemingway_toast", None)
         action.connect("activate", self.show_hemingway_toast)
@@ -701,7 +707,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _set_file_monitor(self, *args, **kwargs):
         if self.current.gfile:
             self.file_monitor = self.current.gfile.monitor_file(Gio.FileMonitorFlags.NONE, None)
-            self.file_monitor.connect("changed", self._on_file_changed)
+            self._connections.connect(self.file_monitor, "changed", self._on_file_changed)
 
     @Gtk.Template.Callback()
     def dismiss_discard_infobar(self, dialog, response):
@@ -754,7 +760,8 @@ class MainWindow(Adw.ApplicationWindow):
                 lambda: self.textview.get_buffer().place_cursor(start_iter))
 
             # reconnect the text changed handler
-            self.text_changed_handler_id = self.textview.get_buffer().connect('changed', self.on_text_changed)
+            self.text_changed_handler_id = self._connections.connect(
+                self.textview.get_buffer(), 'changed', self.on_text_changed)
 
             # add file to recents manager once it's fully loaded,
             # unless it is an internal resource
@@ -1010,7 +1017,8 @@ class MainWindow(Adw.ApplicationWindow):
             if self.text_changed_handler_id:
                 self.textview.get_buffer().disconnect(self.text_changed_handler_id)
             self.textview.clear()
-            self.text_changed_handler_id = self.textview.get_buffer().connect('changed', self.on_text_changed)
+            self.text_changed_handler_id = self._connections.connect(
+                self.textview.get_buffer(), 'changed', self.on_text_changed)
 
             self.did_change = False
             self.snapshot_restored = False
@@ -1148,11 +1156,16 @@ class MainWindow(Adw.ApplicationWindow):
         if self._closed:
             return
         self._closed = True
-        self.textview.markup.stop()
         self.editor.stats_handler.on_destroy()
-        self.textview.spell.stop()
+        self.recovery.shutdown()
         if self.file_monitor is not None:
             self.file_monitor.cancel()
+        self._connections.disconnect_all()
+        # Enye's widgets drop the handlers that refer back up the tree (a
+        # closed window was never freed: see connections.py).
+        released = set()
+        for root in (self, self.headerbar, self.headerbar_narrow):
+            self._release_widgets(root, released)
         # The "fullscreen" and "preview" GPropertyActions hold a reference
         # to this window and are kept in its own action map: a reference
         # cycle that GTK's dispose does not break.
@@ -1166,6 +1179,18 @@ class MainWindow(Adw.ApplicationWindow):
         # unparents its widgets and emits "destroy" (the preview handler
         # then terminates its web process).
         self.run_dispose()
+
+    @classmethod
+    def _release_widgets(cls, widget, released):
+        """Call release() on the Enye widgets in this widget's subtree."""
+        child = widget.get_first_child()
+        while child is not None:
+            cls._release_widgets(child, released)
+            child = child.get_next_sibling()
+        if (not widget.__class__.__module__.startswith("gi.") and hasattr(widget, "release")
+                and widget not in released):
+            released.add(widget)
+            widget.release()
 
     def do_dispose(self):
         # Stop recovery timers. A copy being written is completed by the

@@ -69,6 +69,7 @@ gi.require_version('Gsk', '4.0')
 gi.require_version('Spelling', '1')
 
 from gi.repository import Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk, Spelling
+from enye.connections import Connections
 
 LOGGER = logging.getLogger('enye')
 
@@ -417,6 +418,9 @@ class _Worker:
                     self._check(*batch)
             except Exception:  # pylint: disable=broad-except
                 LOGGER.exception("spell worker")
+            # Don't keep the last client (and its closed window) alive
+            # while waiting.
+            job = batch = None
 
     def _check(self, client, gen, texts):
         state = client.worker_state(gen)
@@ -522,18 +526,21 @@ class SpellChecker(GObject.Object):
         self._build_actions()
         self._load(self._language)
 
-        self.buffer.connect("changed", self._on_changed)
-        self.buffer.connect("insert-text", self._on_insert_text)
-        self.buffer.connect("delete-range", self._on_delete_range)
-        self.buffer.connect("notify::cursor-position", self._on_cursor_moved)
-        self.buffer.connect("notify::style-scheme", self._update_color)
+        # Handlers on the buffer and the view: disconnected by stop(), or
+        # they keep this checker, and through it the view, alive.
+        self._connections = Connections()
+        self._connections.connect(self.buffer, "changed", self._on_changed)
+        self._connections.connect(self.buffer, "insert-text", self._on_insert_text)
+        self._connections.connect(self.buffer, "delete-range", self._on_delete_range)
+        self._connections.connect(self.buffer, "notify::cursor-position", self._on_cursor_moved)
+        self._connections.connect(self.buffer, "notify::style-scheme", self._update_color)
         self._update_color()
         self.connect("notify::enabled", self._on_enabled_changed)
 
         click = Gtk.GestureClick.new()
         click.set_button(Gdk.BUTTON_SECONDARY)
         click.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-        click.connect("pressed", self._on_secondary_press)
+        self._connections.connect(click, "pressed", self._on_secondary_press)
         view.add_controller(click)
 
     # ---- compatibility with Spelling.Checker ------------------------------
@@ -585,6 +592,10 @@ class SpellChecker(GObject.Object):
     def stop(self, *_args):
         self._stopped = True
         self.worker.forget(self)
+        self._connections.disconnect_all()
+        # The menu's actions call back into this checker.
+        for name in self.action_group.list_actions():
+            self.action_group.remove_action(name)
         for timer in ("_continue_timer", "_cursor_timer", "_reveal_timer"):
             if getattr(self, timer):
                 GLib.source_remove(getattr(self, timer))
