@@ -1,0 +1,68 @@
+diff --git a/gtk/gtkrecentmanager.c b/gtk/gtkrecentmanager.c
+index 4b30482d05..1bee7aa044 100644
+--- a/gtk/gtkrecentmanager.c
++++ b/gtk/gtkrecentmanager.c
+@@ -157,6 +157,7 @@ struct _GtkRecentManagerPrivate
+   char *filename;
+ 
+   guint is_dirty : 1;
++  guint enabled : 1;
+ 
+   int size;
+ 
+@@ -206,7 +207,9 @@ static void     gtk_recent_manager_clamp_to_age        (GtkRecentManager  *manag
+ static void     gtk_recent_manager_clamp_to_size       (GtkRecentManager  *manager,
+                                                         const int          size);
+ 
+-static void     gtk_recent_manager_enabled_changed     (GtkRecentManager  *manager);
++static void     gtk_recent_manager_enabled_changed     (GtkRecentManager  *manager,
++                                                        GParamSpec        *pspec,
++                                                        GtkSettings       *settings);
+ 
+ 
+ static void     build_recent_items_list                (GtkRecentManager  *manager);
+@@ -322,11 +325,19 @@ gtk_recent_manager_init (GtkRecentManager *manager)
+ 
+   priv->size = 0;
+   priv->filename = NULL;
++  priv->enabled = TRUE;
+ 
+   settings = gtk_settings_get_default ();
+   if (settings)
+-    g_signal_connect_swapped (settings, "notify::gtk-recent-files-enabled",
+-                              G_CALLBACK (gtk_recent_manager_enabled_changed), manager);
++    {
++      gboolean enabled;
++
++      g_object_get (settings, "gtk-recent-files-enabled", &enabled, NULL);
++      priv->enabled = enabled;
++
++      g_signal_connect_swapped (settings, "notify::gtk-recent-files-enabled",
++                                G_CALLBACK (gtk_recent_manager_enabled_changed), manager);
++    }
+ }
+ 
+ static void
+@@ -415,8 +426,21 @@ gtk_recent_manager_dispose (GObject *gobject)
+ }
+ 
+ static void
+-gtk_recent_manager_enabled_changed (GtkRecentManager *manager)
++gtk_recent_manager_enabled_changed (GtkRecentManager *manager,
++                                    GParamSpec       *pspec,
++                                    GtkSettings      *settings)
+ {
++  gboolean enabled;
++
++  /* GtkSettings notifies even if the value did not change. Writing
++   * the list out in that case is useless, and it overwrites entries
++   * that other processes added to the file since we last read it.
++   */
++  g_object_get (settings, "gtk-recent-files-enabled", &enabled, NULL);
++  if (enabled == manager->priv->enabled)
++    return;
++
++  manager->priv->enabled = enabled;
+   manager->priv->is_dirty = TRUE;
+   gtk_recent_manager_changed (manager);
+ }

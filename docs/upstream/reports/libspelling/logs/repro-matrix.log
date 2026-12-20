@@ -1,0 +1,87 @@
+### system libspelling 0.4.8 (Debian package 0.4.8-1)
+checker language: en_US
+**
+ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Bail out! ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Aborted
+exit=134
+checker language: en_US
+**
+ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Bail out! ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Aborted
+exit=134
+checker language: en_US
+**
+ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Bail out! ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Aborted
+exit=134
+### libspelling-0.4.8 built from source, unpatched (07d3bbb)
+checker language: en_US
+**
+ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Bail out! ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Aborted
+exit=134
+checker language: en_US
+**
+ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Bail out! ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Aborted
+exit=134
+checker language: en_US
+**
+ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Bail out! ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Aborted
+exit=134
+### libspelling-0.4.8 built from source, patched
+checker language: en_US
+done: 10 characters left, 4 underlined, no crash
+exit=0
+checker language: en_US
+done: 10 characters left, 4 underlined, no crash
+exit=0
+checker language: en_US
+done: 10 characters left, 4 underlined, no crash
+exit=0
+### libspelling-0-4 built from source, unpatched (475bfe9)
+checker language: en_US
+**
+ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Bail out! ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Aborted
+exit=134
+checker language: en_US
+**
+ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Bail out! ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Aborted
+exit=134
+checker language: en_US
+**
+ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Bail out! ERROR:../lib/cjhtextregion.c:1111:_cjh_text_region_remove: assertion failed: (offset < region->length)
+Aborted
+exit=134
+### libspelling-0-4 built from source, patched
+checker language: en_US
+done: 10 characters left, 4 underlined, no crash
+exit=0
+checker language: en_US
+done: 10 characters left, 4 underlined, no crash
+exit=0
+checker language: en_US
+done: 10 characters left, 4 underlined, no crash
+exit=0
+### main 00b5c19 (libdex 1.2.1, GLib 2.90.3)
+checker language: en_US
+done: 10 characters left, 4 underlined, no crash
+exit=0
+checker language: en_US
+done: 10 characters left, 4 underlined, no crash
+exit=0
+checker language: en_US
+done: 10 characters left, 4 underlined, no crash
+exit=0

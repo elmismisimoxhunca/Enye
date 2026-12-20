@@ -1,0 +1,43 @@
+ 1/38 gtksourceview-5 - gtksourceview:test-buffer-input-stream     OK               0.09s
+ 2/38 gtksourceview-5 - gtksourceview:test-buffer-output-stream    OK               0.08s
+ 3/38 gtksourceview-5 - gtksourceview:test-edit-journal            OK               0.08s
+ 4/38 gtksourceview-5 - gtksourceview:test-file-loader             OK               0.10s
+ 5/38 gtksourceview-5 - gtksourceview:test-completion-words        OK               0.13s
+ 6/38 gtksourceview-5 - gtksourceview:test-offset-map              OK               0.05s
+ 7/38 gtksourceview-5 - gtksourceview:test-iter                    OK               0.15s
+ 8/38 gtksourceview-5 - gtksourceview:test-regex-adversarial       OK               0.03s
+ 9/38 gtksourceview-5 - gtksourceview:test-encoding                OK               0.19s
+10/38 gtksourceview-5 - gtksourceview:test-highlight-dispatch      OK               0.18s
+11/38 gtksourceview-5 - gtksourceview:test-language                OK               0.16s
+12/38 gtksourceview-5 - gtksourceview:test-mark                    OK               0.16s
+13/38 gtksourceview-5 - gtksourceview:test-buffer                  OK               0.30s
+14/38 gtksourceview-5 - gtksourceview:test-regex                   OK               0.17s
+15/38 gtksourceview-5 - gtksourceview:test-region                  OK               0.14s
+16/38 gtksourceview-5 - gtksourceview:test-printcompositor         OK               0.20s
+17/38 gtksourceview-5 - gtksourceview:test-snippets                OK               0.15s
+18/38 gtksourceview-5 - gtksourceview:test-styleschememanager      OK               0.12s
+19/38 gtksourceview-5 - gtksourceview:test-segment                 OK               0.24s
+20/38 gtksourceview-5 - gtksourceview:test-syntax                  OK               0.17s
+21/38 gtksourceview-5 - gtksourceview:test-space-drawer            OK               0.21s
+22/38 gtksourceview-5 - gtksourceview:test-stylescheme             OK               0.21s
+23/38 gtksourceview-5 - gtksourceview:test-utils                   OK               0.17s
+24/38 gtksourceview-5 - gtksourceview:test-view                    OK               0.23s
+25/38 gtksourceview-5 - gtksourceview:test-vim-text-object         OK               0.18s
+26/38 gtksourceview-5 - gtksourceview:test-file-saver              OK               0.69s
+27/38 gtksourceview-5 - gtksourceview:test-vim-state               OK               0.22s
+28/38 gtksourceview-5 - gtksourceview:test-languagemanager         OK               0.72s
+29/38 gtksourceview-5 - gtksourceview:test-vim-input               OK               0.34s
+30/38 gtksourceview-5 - gtksourceview:test-view-tabs               OK               0.39s
+31/38 gtksourceview-5 - gtksourceview:test-highlight-jump          OK               0.93s
+32/38 gtksourceview-5 - gtksourceview:test-search-context          OK               0.81s
+33/38 gtksourceview-5 - gtksourceview:test-tag-plan                OK               0.86s
+34/38 gtksourceview-5 - gtksourceview:test-language-prepare        OK               1.00s
+35/38 gtksourceview-5 - gtksourceview:test-language-specs          OK               1.41s
+36/38 gtksourceview-5 - gtksourceview:test-highlight-edits         OK               1.90s
+37/38 gtksourceview-5 - gtksourceview:test-highlight-segment-edits OK               2.25s
+38/38 gtksourceview-5 - gtksourceview:test-highlight-convergence   OK               9.08s
+
+Ok:                38  
+Fail:              0   
+
+Full log written to ~/projects/upstream/gtksourceview/_build/meson-logs/testlog.txt

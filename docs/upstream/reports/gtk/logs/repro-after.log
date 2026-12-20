@@ -1,0 +1,25 @@
+### GTK main d16ea3818d + patch
+control: B in file: yes, B in manager: yes, items in file: 2
+exit=0
+control: B in file: yes, B in manager: yes, items in file: 2
+exit=0
+control: B in file: yes, B in manager: yes, items in file: 2
+exit=0
+same-enabled: B in file: yes, B in manager: yes, items in file: 2
+exit=0
+same-enabled: B in file: yes, B in manager: yes, items in file: 2
+exit=0
+same-enabled: B in file: yes, B in manager: yes, items in file: 2
+exit=0
+same-max-age: B in file: yes, B in manager: yes, items in file: 2
+exit=0
+same-max-age: B in file: yes, B in manager: yes, items in file: 2
+exit=0
+same-max-age: B in file: yes, B in manager: yes, items in file: 2
+exit=0
+disable: B in file: NO, B in manager: NO, items in file: 0
+exit=0
+disable: B in file: NO, B in manager: NO, items in file: 0
+exit=0
+disable: B in file: NO, B in manager: NO, items in file: 0
+exit=0
