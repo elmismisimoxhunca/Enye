@@ -88,3 +88,22 @@ def test_option_values_are_not_paths():
     # "-m tests" must stay a marker expression even though tests/ exists.
     calls = plan("quick", "-m", "tests")
     assert len([c for c in calls if "pytest" in c]) == len(runner.suites())
+
+
+def test_a_path_run_keeps_other_suites_results(tmp_path):
+    other = tmp_path / "res" / "stress"
+    other.mkdir(parents=True)
+    (other / "summary.md").write_text("from another run")
+    mine = tmp_path / "res" / "perf"
+    mine.mkdir()
+    (mine / "old.json").write_text("{}")
+    calls = []
+    orig_call, orig_find = runner.subprocess.call, runner.find_python
+    runner.find_python = lambda: "python"
+    runner.subprocess.call = lambda cmd, cwd=None: calls.append(cmd) or 0
+    try:
+        runner.main(["perf", "tests/perf/test_keystroke.py", "--results", str(tmp_path / "res")])
+    finally:
+        runner.subprocess.call, runner.find_python = orig_call, orig_find
+    assert (other / "summary.md").read_text() == "from another run"
+    assert not (mine / "old.json").exists()

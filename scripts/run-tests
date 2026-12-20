@@ -153,8 +153,12 @@ def main(argv):
         i += 1
     results = Path(results or os.environ.get("ENYE_RESULTS_DIR")
                    or ROOT / "build" / "test-results" / tier)
-    if results.exists():
-        shutil.rmtree(results)
+    planned = plan_suites(paths)
+    # Clear only the results of the suites about to run: a run of one path
+    # must not delete the results of another run of the same tier that is
+    # still in progress (its summary.md would then fail to be written).
+    for name, _ in planned:
+        shutil.rmtree(results / name, ignore_errors=True)
     py = find_python()
     t0 = time.time()
     steps = []
@@ -163,7 +167,7 @@ def main(argv):
     # sharing one interpreter makes them interfere.
     if paths:
         engine = False      # only what was asked for
-    for name, suite_paths in plan_suites(paths):
+    for name, suite_paths in planned:
         cmd = [py, "-m", "pytest", *suite_paths, *TIERS[tier],
                f"--results-dir={results / name}", *extra]
         if tier in ("full", "long"):
