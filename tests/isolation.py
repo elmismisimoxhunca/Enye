@@ -47,7 +47,8 @@ def isolated_env(base=None, root=None):
     # these files) and exit. main() runs commands under dbus-run-session;
     # in-process users get no session bus at all (GApplication then runs
     # as a non-unique instance).
-    env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=/nonexistent/enye-isolated-no-bus'
+    if env.get('ENYE_PRIVATE_BUS') != '1':      # not already under main()
+        env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=/nonexistent/enye-isolated-no-bus'
     # Keep Mesa's shader cache persistent: a cold cache shows up as fake
     # first-frame stalls.
     env.setdefault('MESA_SHADER_CACHE_DIR',
@@ -90,7 +91,9 @@ def main(argv):
               file=sys.stderr)
         return 2
     with UserStateGuard() as guard:
-        rc = subprocess.call(['dbus-run-session', '--'] + list(argv), env=isolated_env())
+        env = isolated_env()
+        env['ENYE_PRIVATE_BUS'] = '1'
+        rc = subprocess.call(['dbus-run-session', '--'] + list(argv), env=env)
     changed = guard.changed()
     if changed:
         print('ISOLATION FAILURE: user state changed: ' + ', '.join(changed), file=sys.stderr)
