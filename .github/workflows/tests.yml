@@ -39,7 +39,7 @@ jobs:
             python3-pypandoc python3-chardet python3-pytest pylint \
             gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gtksource-5 gir1.2-webkit-6.0 \
             gir1.2-spelling-1 pandoc xvfb xauth dbus dbus-daemon \
-            fonts-dejavu-core hunspell-en-us
+            fonts-dejavu-core hunspell-en-us myspell-es
       - uses: actions/checkout@v5
       - name: Run ${{ matrix.tier }} tier
         run: scripts/run-tests ${{ matrix.tier }} --report
@@ -65,7 +65,7 @@ jobs:
             python3-pypandoc python3-chardet python3-pytest pylint \
             gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gtksource-5 gir1.2-webkit-6.0 \
             gir1.2-spelling-1 pandoc xvfb xauth dbus dbus-daemon \
-            fonts-dejavu-core hunspell-en-us
+            fonts-dejavu-core hunspell-en-us myspell-es
       - uses: actions/checkout@v5
       - run: scripts/run-tests long --report
       - uses: actions/upload-artifact@v5
