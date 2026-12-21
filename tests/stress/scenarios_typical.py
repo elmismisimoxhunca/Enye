@@ -90,6 +90,26 @@ def open_close_documents(s):
     s.record("points", points)
 
 
+def _preview_state(s, ph):
+    """What the preview handler was waiting for (for a stuck toggle)."""
+    wv = ph.web_view
+    stack = s.window.preview_stack
+    conv = ph.preview_converter
+    return {
+        "active": ph.active, "loading": ph.loading, "shown": ph.shown,
+        "pending_html": ph.web_view_pending_html is not None,
+        "load_timeout_armed": ph._load_timeout_id is not None,
+        "panels_revealed": ph.panels().revealed,
+        "converter": {"generation": conv._generation, "pending": conv._pending is not None,
+                      "running": conv._cancel is not None},
+        "web_view": None if wv is None else {
+            "is_loading": wv.is_loading(), "progress": wv.get_estimated_load_progress(),
+            "uri": wv.get_uri(), "mapped": wv.get_mapped(),
+            "responsive": wv.get_is_web_process_responsive()},
+        "stack_child": stack.get_visible_child_name(),
+    }
+
+
 def toggle_preview_many(s):
     """Show and hide the preview params['n'] times."""
     p = s.params
@@ -98,7 +118,11 @@ def toggle_preview_many(s):
     points = [_point(s, "start")]
     for i in range(n):
         yield from s.toggle_preview(True, label="toggle_on")
-        yield from s.until(lambda: ph.preview_visible, timeout=30)
+        try:
+            yield from s.until(lambda: ph.preview_visible, timeout=30)
+        except Exception:
+            s.record("stuck_at", {"toggle": i + 1, **_preview_state(s, ph)})
+            raise
         yield p.get("on_s", 1.0)
         yield from s.toggle_preview(False, label="toggle_off")
         yield p.get("off_s", 0.5)
