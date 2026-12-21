@@ -10,6 +10,7 @@ gi.require_version('GtkSource', '5')
 
 from gi.repository import Gio, GLib, GObject, Gtk, GtkSource
 
+from enye import gc_policy
 from enye.helpers import user_action
 from enye.markup_regex import CHECKLIST, LIST, ORDERED_LIST
 from enye.settings import Settings
@@ -217,6 +218,7 @@ class EnyeTextBuffer(GtkSource.Buffer):
                 self.insert(cursor_iter, text_to_insert)
 
     def do_insert_text(self, position, text, length):
+        gc_policy.note_activity()
         if self.hemingway_mode and self.get_has_selection():
             return False
 
@@ -290,6 +292,7 @@ class EnyeTextBuffer(GtkSource.Buffer):
             self.dialogue_typing.on_undo_done()
 
     def do_delete_range(self, start, end):
+        gc_policy.note_activity()
         if self.hemingway_mode:
             self.emit("attempted-hemingway")
         else:

@@ -9,8 +9,12 @@ Pass criteria:
   * RSS growth < 2 MB/min over the second half of the session (after
     warm-up of caches; a leak keeps growing);
   * CPU % of the last quarter <= CPU % of the first quarter * 1.5 + 5
-    (work per minute doesn't grow as the session goes on).
+    (work per minute doesn't grow as the session goes on);
+  * garbage collection (on the main loop, enye/gc_policy.py): generations
+    0 and 1 under 5 ms, generation 2 under 100 ms.
 """
+
+import sys
 
 import pytest
 
@@ -29,6 +33,8 @@ def run_session(editor, corpus, record, minutes, name):
     tr = res.trend()
     assert tr, "no resource samples"
     assert res.max_stall_ms() <= 1000, res.describe()
+    print(f"\n  {name}: gc pauses {res.gc_pauses}; trend {tr}", file=sys.stderr)
+    assert not res.gc_pause_problems(), res.gc_pause_problems()
     assert tr["rss_mb_per_min_second_half"] < RSS_MB_PER_MIN, (
         f"RSS grows: {tr}\n{res.describe()}")
     assert tr["cpu_pct_last_quarter"] <= tr["cpu_pct_first_quarter"] * 1.5 + 5, (
@@ -46,3 +52,20 @@ def test_long_session(editor, corpus, record, long_minutes):
 @pytest.mark.stress
 def test_short_session(editor, corpus, record):
     run_session(editor, corpus, record, 3, "session 3 min (CI variant)")
+
+
+@pytest.mark.gui
+@pytest.mark.stress
+def test_gc_pauses_big_document(editor, corpus, record):
+    """A 1 MB document, preview on, typing with pauses: the collections the
+    main loop runs stay short (gc_policy.py)."""
+    res = editor.run(scenarios.mixed_session, corpus["mixed-1m"],
+                     params={"minutes": 2, "preview": True, "seed": 11},
+                     timeout=900, hang_s=60)
+    record("gc pauses, 1 MB document", res)
+    assert not res.hang, res.describe()
+    assert res.ok, res.describe()
+    print(f"\n  1 MB: gc pauses {res.gc_pauses}", file=sys.stderr)
+    assert not res.gc_pause_problems(), res.gc_pause_problems()
+    counts = {g: st["count"] for g, st in res.gc_pauses.items()}
+    assert counts.get("0", 0) > 0, f"the main loop never collected: {res.gc_pauses}"

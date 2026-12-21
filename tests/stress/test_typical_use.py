@@ -35,6 +35,7 @@ def test_open_close_documents(editor, corpus, record):
     per_doc_mb = (end["rss_kb"] - points[1]["rss_kb"]) / 1024 / 15
     assert per_doc_mb < 4, f"{per_doc_mb:.1f} MB per closed document: {points}"
     assert end["threads"] <= points[1]["threads"] + 2, f"threads accumulate: {points}"
+    assert not res.gc_pause_problems(), res.gc_pause_problems()
 
 
 @pytest.mark.gui

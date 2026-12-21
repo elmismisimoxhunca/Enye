@@ -73,6 +73,25 @@ class RunResult:
         return self.data.get("app_stalls", [])
 
     @property
+    def gc_pauses(self):
+        """{generation: {count, total_ms, max_ms}} of the in-app collector
+        (enye/gc_policy.py); keys are strings after the JSON round trip."""
+        return self.data.get("gc_pauses", {})
+
+    def gc_pause_problems(self, young_ms=5.0, old_ms=100.0):
+        """Collections longer than allowed: generations 0 and 1 run while
+        the user types, generation 2 only after a pause (gc_policy.py)."""
+        out = []
+        for gen, st in self.gc_pauses.items():
+            if gen == "error":
+                out.append(f"no gc stats: {st}")
+                continue
+            limit = old_ms if str(gen) == "2" else young_ms
+            if st["max_ms"] > limit:
+                out.append(f"generation {gen}: longest collection {st['max_ms']} ms > {limit} ms ({st})")
+        return out
+
+    @property
     def custom(self):
         return self.data.get("custom", {})
 

@@ -27,6 +27,12 @@ from upstream_reference import upstream_count  # noqa: E402
 
 Gtk.init()
 
+# As in the application (Application.do_startup): Python's cyclic garbage
+# collector runs only on the main loop, never in the statistics worker,
+# where it once finalized this process's closed GTK widgets and aborted it.
+from enye import gc_policy  # noqa: E402
+gc_policy.install()
+
 # The displayed count must be exact this long after typing stops (ms).
 LAG_TARGET = 300
 # Allowance for a loaded machine before a test fails (ms).

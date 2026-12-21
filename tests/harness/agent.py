@@ -891,6 +891,11 @@ class Agent:
         res["gpus"]["end"] = procfs.gpu_runtime_states()
         res["stalls"] = list(p.stalls)
         res["app_stalls"] = self._app_stalls()
+        try:
+            from enye import gc_policy
+            res["gc_pauses"] = gc_policy.pause_stats()
+        except Exception as e:  # pylint: disable=broad-except
+            res["gc_pauses"] = {"error": repr(e)}
         res["samples"] = p.samples + [p.resource_sample()]
         res["gaps_top"] = sorted(p.gaps, key=lambda g: -g[1])[:20]
         res["threads_at_end"] = sorted(procfs.thread_names(os.getpid()).values())

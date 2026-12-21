@@ -30,7 +30,7 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, GtkSource
 
-from enye import config, child_processes, watchdog
+from enye import config, child_processes, gc_policy, watchdog
 from enye.helpers import get_debug_info, set_up_logging, get_media_path
 from enye.preferences_dialog import EnyePreferencesDialog
 from enye.inhibitor import Inhibitor
@@ -139,6 +139,9 @@ class Application(Adw.Application):
 
         # Main-loop stall recorder (see watchdog.py); on by default.
         watchdog.start()
+
+        # Garbage collection only on the main thread (see gc_policy.py).
+        gc_policy.install()
 
         self._privacy_settings = follow_desktop_recent_files_settings()
 
