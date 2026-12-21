@@ -49,8 +49,14 @@ jobs:
             gir1.2-spelling-1 pandoc xvfb xauth dbus dbus-daemon \
             fonts-dejavu-core hunspell-en-us myspell-es
       - uses: actions/checkout@v5
+      - name: Create an unprivileged user
+        # Containers run as root, but an editor runs as a normal user: root
+        # ignores file permissions, so tests of failed saves cannot fail.
+        run: |
+          useradd --create-home tester
+          chown -R tester: "$GITHUB_WORKSPACE"
       - name: Run ${{ matrix.tier }} tier
-        run: scripts/run-tests ${{ matrix.tier }} --report
+        run: runuser -u tester -- env HOME=/home/tester scripts/run-tests ${{ matrix.tier }} --report
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -83,7 +89,12 @@ jobs:
             gir1.2-spelling-1 pandoc xvfb xauth dbus dbus-daemon \
             fonts-dejavu-core hunspell-en-us myspell-es
       - uses: actions/checkout@v5
-      - run: scripts/run-tests long --report
+      - name: Create an unprivileged user
+        run: |
+          useradd --create-home tester
+          chown -R tester: "$GITHUB_WORKSPACE"
+      - name: Run long tier
+        run: runuser -u tester -- env HOME=/home/tester scripts/run-tests long --report
       - uses: actions/upload-artifact@v5
         if: always()
         with:
