@@ -25,7 +25,7 @@ body:
     id: model
     attributes:
       label: Model
-      description: The exact model and version that did the work, and the tool if you used one (for example "Claude Opus 5.5 in Claude Code").
+      description: The exact model and version that did the work, and the tool if you used one (for example "Claude Opus 5.5 in Claude Code"), or "None" if you did it without a model (for example a translation you wrote yourself).
       placeholder: Claude Opus 5.5 in Claude Code
     validations:
       required: true

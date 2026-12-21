@@ -17,8 +17,8 @@ issues and reviews.
 1. **The submitter owns the change.** Whoever opens the pull request answers
    for it and answers review questions about it.
 2. **Name the exact model.** Every commit names the model and version that
-   did the work in a trailer (see below). "AI", "Claude" or "ChatGPT" alone
-   is not enough.
+   did the work in a trailer, or `None` if no model was used (see below).
+   "AI", "Claude" or "ChatGPT" alone is not enough.
 3. **Prove it works.** Run the test suite and state in the pull request what
    you ran and what you checked.
 4. **Real numbers only.** Every benchmark, log, test result or reproducer
@@ -56,6 +56,13 @@ If your tool does not write a `Co-Authored-By` trailer, use:
 
 ```
 AI-Model: <exact model name and version>
+```
+
+If no model did the work (for example a translation you wrote yourself), say
+so:
+
+```
+AI-Model: None
 ```
 
 ## Reporting bugs
@@ -155,7 +162,7 @@ and after.
 
 - [ ] The change does one thing, described in the title.
 - [ ] I ran the tests and describe what I verified.
-- [ ] Every commit names the exact model and version in a trailer.
+- [ ] Every commit names the exact model and version in a trailer, or `None`.
 - [ ] New user-visible strings are translatable (`_()` in Python,
       `translatable="yes"` in `.ui` files) and listed in `po/POTFILES.in`.
 - [ ] No secrets, private documents or personal data are included.
@@ -176,8 +183,8 @@ Notes for translators:
 - Do **not** translate the application name: it is "Enye" in every language.
 - Translations inherited from Apostrophe refer to strings that Enye still uses.
   Please keep the credits of earlier translators in the file header.
-- Machine translations follow the same rule as code: name the exact model in
-  the commit trailer.
+- Translations follow the same rule as code: name the exact model in the
+  commit trailer, or `AI-Model: None` if you translated it yourself.
 
 ## License of contributions
 
