@@ -1,0 +1,45 @@
+name: Proposed fix or feature
+description: Attach a fix or feature for review, instead of opening a pull request.
+title: "[Proposal] "
+labels: ["proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this when you aren't sure about the security, quality or behaviour of your change. It will be reviewed and tested before anything reaches Enye.
+  - type: textarea
+    id: what
+    attributes:
+      label: What it does
+      description: The problem it fixes or the feature it adds, and how.
+    validations:
+      required: true
+  - type: textarea
+    id: unsure
+    attributes:
+      label: What you are unsure about
+      description: Security, data safety, performance, behaviour, edge cases, anything.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: AI model
+      description: The exact model and version that wrote the code (for example "Claude Opus 5.5"), or "None".
+      placeholder: Claude Opus 5.5
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: The change
+      description: A link to your branch or commit, or the patch. To attach a .patch or .diff file, drag it here. To paste a diff, put it inside ```diff fences.
+    validations:
+      required: true
+  - type: textarea
+    id: tested
+    attributes:
+      label: What you tested
+      description: Commands you ran, documents you tried, and results. Write "Not tested" if you didn't test it.
+    validations:
+      required: true

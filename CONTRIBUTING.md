@@ -36,7 +36,9 @@ issues and reviews.
 
 If you don't feel confident about the security, quality or behaviour of your
 code, you can take a shorter step: open an issue with the fix or feature
-attached (a patch, a diff or a link to your branch) instead of a pull request.
+attached (a patch, a diff or a link to your branch) instead of a pull request,
+using the [Proposed fix or feature](https://github.com/elmismisimoxhunca/Enye/issues/new?template=proposed-change.yml)
+form.
 Say what it does and what you are unsure about, and name the model if AI wrote
 it.
 
