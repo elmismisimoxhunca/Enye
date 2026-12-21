@@ -24,9 +24,9 @@ body:
   - type: input
     id: model
     attributes:
-      label: AI model
-      description: The exact model and version that wrote the code (for example "Claude Opus 5.5"), or "None".
-      placeholder: Claude Opus 5.5
+      label: Model
+      description: The exact model and version that did the work, and the tool if you used one (for example "Claude Opus 5.5 in Claude Code").
+      placeholder: Claude Opus 5.5 in Claude Code
     validations:
       required: true
   - type: textarea

@@ -26,8 +26,8 @@ its authors.
    tests (see [Results](#results)).
 2. **Contribution policy.** Apostrophe bans contributions made with
    generative AI. Enye accepts them under the rules in
-   [CONTRIBUTING.md](CONTRIBUTING.md): every AI-written commit names the exact
-   model, and every change passes the test suite. Enye itself is built with
+   [CONTRIBUTING.md](CONTRIBUTING.md): every commit names the exact model that
+   did the work, and every change passes the test suite. Enye itself is built with
    Claude Opus 5.5 under human direction.
 
 ## Results
@@ -196,7 +196,7 @@ if Enye froze, the stall log at `~/.local/state/enye/stalls.log`. See
 
 ## Contributing
 
-Contributions from people and AI models are welcome. Read
+Contributions are welcome; we assume they are made with AI and ask which model did the work. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## Translations

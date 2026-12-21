@@ -1,8 +1,7 @@
 # Contributing to Enye
 
-Enye accepts contributions written by people, by AI models, or by both. The
-same standard applies to all of them: the change must be correct, tested and
-clearly explained.
+Enye assumes contributions are made with AI. We only ask which model did the
+work. The change must be correct, tested and clearly explained.
 
 ## Code of conduct
 
@@ -17,9 +16,9 @@ issues and reviews.
 
 1. **The submitter owns the change.** Whoever opens the pull request answers
    for it and answers review questions about it.
-2. **Name the exact model.** Every commit with AI-written content names the
-   model and its version in a trailer (see below). "AI", "Claude" or
-   "ChatGPT" alone is not enough.
+2. **Name the exact model.** Every commit names the model and version that
+   did the work in a trailer (see below). "AI", "Claude" or "ChatGPT" alone
+   is not enough.
 3. **Prove it works.** Run the test suite and state in the pull request what
    you ran and what you checked.
 4. **Real numbers only.** Every benchmark, log, test result or reproducer
@@ -39,16 +38,15 @@ code, you can take a shorter step: open an issue with the fix or feature
 attached (a patch, a diff or a link to your branch) instead of a pull request,
 using the [Proposed fix or feature](https://github.com/elmismisimoxhunca/Enye/issues/new?template=proposed-change.yml)
 form.
-Say what it does and what you are unsure about, and name the model if AI wrote
-it.
+Say what it does, what you are unsure about, and which model did the work.
 
 ### Commit messages
 
 A summary line of at most about 72 characters, a blank line, then a body
 that explains why the change is needed.
 
-AI-written commits end with one trailer per model that contributed, naming
-the exact model and version:
+Every commit ends with one trailer per model that did the work, naming the
+exact model and version:
 
 ```
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -157,7 +155,7 @@ and after.
 
 - [ ] The change does one thing, described in the title.
 - [ ] I ran the tests and describe what I verified.
-- [ ] Every AI-written commit names the exact model and version in a trailer.
+- [ ] Every commit names the exact model and version in a trailer.
 - [ ] New user-visible strings are translatable (`_()` in Python,
       `translatable="yes"` in `.ui` files) and listed in `po/POTFILES.in`.
 - [ ] No secrets, private documents or personal data are included.
