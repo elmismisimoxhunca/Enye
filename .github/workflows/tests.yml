@@ -4,7 +4,13 @@ name: tests
 
 on:
   push:
+    paths-ignore: &docs-only
+      - "**/*.md"
+      - "docs/**"
+      - "screenshots/**"
+      - ".github/ISSUE_TEMPLATE/**"
   pull_request:
+    paths-ignore: *docs-only
   schedule:
     - cron: "17 3 * * 1"      # weekly long session
   workflow_dispatch:
