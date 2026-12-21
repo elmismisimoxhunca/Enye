@@ -78,18 +78,31 @@ class RunResult:
         (enye/gc_policy.py); keys are strings after the JSON round trip."""
         return self.data.get("gc_pauses", {})
 
-    def gc_pause_problems(self, young_ms=5.0, old_ms=100.0):
-        """Collections longer than allowed: generations 0 and 1 run while
-        the user types, generation 2 only after a pause (gc_policy.py)."""
+    def gc_pause_problems(self, editing_ms=5.0, any_ms=100.0):
+        """Collections longer than allowed (enye/gc_policy.py): any that
+        started within 2 s of a text change must take under *editing_ms*;
+        any collection at all, under *any_ms*."""
         out = []
         for gen, st in self.gc_pauses.items():
             if gen == "error":
                 out.append(f"no gc stats: {st}")
                 continue
-            limit = old_ms if str(gen) == "2" else young_ms
-            if st["max_ms"] > limit:
-                out.append(f"generation {gen}: longest collection {st['max_ms']} ms > {limit} ms ({st})")
+            if st.get("editing_max_ms", 0) > editing_ms:
+                out.append(f"generation {gen}: {st['editing_max_ms']} ms while editing "
+                           f"> {editing_ms} ms ({st})")
+            if st["max_ms"] > any_ms:
+                out.append(f"generation {gen}: {st['max_ms']} ms > {any_ms} ms ({st})")
         return out
+
+    def gc_pause_summary(self):
+        """Worst pauses: overall, while editing, within 0.5 s of a keystroke."""
+        g = {k: v for k, v in self.gc_pauses.items() if k != "error"}
+        if not g:
+            return "no gc stats"
+        worst = lambda key: max(v.get(key, 0) for v in g.values())  # noqa: E731
+        return (f"gc: {sum(v['count'] for v in g.values())} collections, longest "
+                f"{worst('max_ms')} ms, while editing {worst('editing_max_ms')} ms, "
+                f"within 0.5 s of a keystroke {worst('near_key_max_ms')} ms")
 
     @property
     def custom(self):

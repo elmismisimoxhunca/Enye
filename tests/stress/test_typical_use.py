@@ -15,6 +15,8 @@ CPU: opening and closing documents, toggling the preview, idling.
 
 from pathlib import Path
 
+import sys
+
 import pytest
 
 SCEN = str(Path(__file__).with_name("scenarios_typical.py"))
@@ -35,6 +37,7 @@ def test_open_close_documents(editor, corpus, record):
     per_doc_mb = (end["rss_kb"] - points[1]["rss_kb"]) / 1024 / 15
     assert per_doc_mb < 4, f"{per_doc_mb:.1f} MB per closed document: {points}"
     assert end["threads"] <= points[1]["threads"] + 2, f"threads accumulate: {points}"
+    print("\n  " + res.gc_pause_summary(), file=sys.stderr)
     assert not res.gc_pause_problems(), res.gc_pause_problems()
 
 

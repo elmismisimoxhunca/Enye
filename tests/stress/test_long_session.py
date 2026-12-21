@@ -10,8 +10,8 @@ Pass criteria:
     warm-up of caches; a leak keeps growing);
   * CPU % of the last quarter <= CPU % of the first quarter * 1.5 + 5
     (work per minute doesn't grow as the session goes on);
-  * garbage collection (on the main loop, enye/gc_policy.py): generations
-    0 and 1 under 5 ms, generation 2 under 100 ms.
+  * garbage collection (on the main loop, enye/gc_policy.py): under 5 ms
+    within 2 s of a text change, under 100 ms otherwise.
 """
 
 import sys
@@ -34,6 +34,7 @@ def run_session(editor, corpus, record, minutes, name):
     assert tr, "no resource samples"
     assert res.max_stall_ms() <= 1000, res.describe()
     print(f"\n  {name}: gc pauses {res.gc_pauses}; trend {tr}", file=sys.stderr)
+    print("\n  " + res.gc_pause_summary(), file=sys.stderr)
     assert not res.gc_pause_problems(), res.gc_pause_problems()
     assert tr["rss_mb_per_min_second_half"] < RSS_MB_PER_MIN, (
         f"RSS grows: {tr}\n{res.describe()}")
@@ -66,6 +67,7 @@ def test_gc_pauses_big_document(editor, corpus, record):
     assert not res.hang, res.describe()
     assert res.ok, res.describe()
     print(f"\n  1 MB: gc pauses {res.gc_pauses}", file=sys.stderr)
+    print("\n  " + res.gc_pause_summary(), file=sys.stderr)
     assert not res.gc_pause_problems(), res.gc_pause_problems()
     counts = {g: st["count"] for g, st in res.gc_pauses.items()}
     assert counts.get("0", 0) > 0, f"the main loop never collected: {res.gc_pauses}"

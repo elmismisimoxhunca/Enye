@@ -218,7 +218,8 @@ class EnyeTextBuffer(GtkSource.Buffer):
                 self.insert(cursor_iter, text_to_insert)
 
     def do_insert_text(self, position, text, length):
-        gc_policy.note_activity()
+        if len(text) <= gc_policy.TYPING_CHARS:     # typing, not loading a file
+            gc_policy.note_activity()
         if self.hemingway_mode and self.get_has_selection():
             return False
 
@@ -292,7 +293,8 @@ class EnyeTextBuffer(GtkSource.Buffer):
             self.dialogue_typing.on_undo_done()
 
     def do_delete_range(self, start, end):
-        gc_policy.note_activity()
+        if end.get_offset() - start.get_offset() <= gc_policy.TYPING_CHARS:
+            gc_policy.note_activity()
         if self.hemingway_mode:
             self.emit("attempted-hemingway")
         else:
