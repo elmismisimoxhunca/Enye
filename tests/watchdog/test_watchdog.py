@@ -205,6 +205,7 @@ class TestChildProcesses(unittest.TestCase):
         self.assertNotIn("error", box, box.get("error"))
         self.assertIn("math inline", box["value"])
         self.assertIn("MathJax", box["value"])
+        self.assertNotIn("polyfill", box["value"])     # Enye's own template
 
     def test_child_dies_with_parent_sigkill(self):
         # A helper process runs "sleep 300" through child_processes in a

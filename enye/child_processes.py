@@ -290,9 +290,19 @@ _STANDALONE = {"--standalone", "-s", "--embed-resources", "--self-contained"}
 
 
 def html_template():
-    from enye import config
-    path = os.path.join(config.PKGDATA_DIR, "pandoc_templates", "enye.html5")
-    return path if os.path.exists(path) else None
+    """data/pandoc_templates/enye.html5, installed or (running from the
+    source tree, as some tests do) next to this package."""
+    try:
+        from enye import config
+        candidates = [os.path.join(config.PKGDATA_DIR, "pandoc_templates", "enye.html5")]
+    except ImportError:
+        candidates = []
+    candidates.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                   "data", "pandoc_templates", "enye.html5"))
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    return None
 
 
 def add_html_template(to, args):
