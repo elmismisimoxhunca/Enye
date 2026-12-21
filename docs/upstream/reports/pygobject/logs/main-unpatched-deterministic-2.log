@@ -1,0 +1,8 @@
+$ [PYTHONPATH=./prefix-orig/lib/python3/dist-packages] python3 -X faulthandler pygobject_gc_offthread_finalize.py deterministic
+Python 3.13.5, PyGObject 3.59.1, GTK 4.18.6, GLib 2.84.4; mode deterministic
+  GtkWindow finalized in thread 'worker' (main thread: no; owns default main context: False)
+  GtkLabel finalized in thread 'worker' (main thread: no; owns default main context: False)
+  GtkEntry finalized in thread 'worker' (main thread: no; owns default main context: False)
+worker: gc.collect() -> 10
+result: 0 GObjects finalized on the main thread, 6 in another thread
+exit status 1 after 0 s (rounded down)

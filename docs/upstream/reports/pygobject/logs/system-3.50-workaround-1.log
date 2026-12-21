@@ -1,0 +1,5 @@
+$ [PYTHONPATH=] python3 -X faulthandler pygobject_gc_offthread_finalize.py workaround 30
+Python 3.13.5, PyGObject 3.50.0, GTK 4.18.6, GLib 2.84.4; mode workaround
+main: 138 windows opened and closed; worker: 18884557 allocation rounds
+result: 828 GObjects finalized on the main thread, 0 in another thread
+exit status 0 after 30 s (rounded down)

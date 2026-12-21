@@ -1,0 +1,114 @@
+diff --git a/gi/gimodule.c b/gi/gimodule.c
+index b44e3d9..57e2d49 100644
+--- a/gi/gimodule.c
++++ b/gi/gimodule.c
+@@ -1069,6 +1069,16 @@ _wrap_pygobject_new_full (PyObject *self, PyObject *args)
+     return pygobject_new_full (obj, PyObject_IsTrue (steal), NULL);
+ }
+ 
++static PyObject *
++pyg_set_unref_in_main_context (PyObject *self, PyObject *arg)
++{
++    int enabled = PyObject_IsTrue (arg);
++
++    if (enabled < 0) return NULL;
++    pygobject_set_unref_in_main_context (enabled);
++    Py_RETURN_NONE;
++}
++
+ static PyMethodDef _gi_functions[] = {
+     { "pygobject_new_full", (PyCFunction)_wrap_pygobject_new_full,
+       METH_VARARGS },
+@@ -1091,6 +1101,8 @@ static PyMethodDef _gi_functions[] = {
+     { "io_channel_read", (PyCFunction)pyg_channel_read, METH_VARARGS },
+     { "main_context_query", (PyCFunction)pyg_main_context_query,
+       METH_VARARGS },
++    { "set_unref_in_main_context", (PyCFunction)pyg_set_unref_in_main_context,
++      METH_O },
+     { "require_foreign", (PyCFunction)pygi_require_foreign,
+       METH_VARARGS | METH_KEYWORDS },
+     { "register_foreign", (PyCFunction)pygi_register_foreign, METH_NOARGS },
+diff --git a/gi/pygobject-object.c b/gi/pygobject-object.c
+index 4290071..3da7697 100644
+--- a/gi/pygobject-object.c
++++ b/gi/pygobject-object.c
+@@ -702,6 +702,58 @@ pygobject_watch_closure (PyObject *self, GClosure *closure)
+ 
+ PYG_DEFINE_TYPE ("gi._gi.GObject", PyGObject_Type, PyGObject);
+ 
++/* Python's cyclic garbage collector runs in whichever thread allocates past
++ * its threshold, so tp_clear()/tp_dealloc() of a wrapper can run in a worker
++ * thread that never used the object. If the wrapper held the last reference,
++ * the object would be disposed and finalized in that thread, which GTK (and
++ * other main-thread-only libraries) do not support.
++ *
++ * When enabled, such a last reference is handed to the default main context
++ * instead. Opt-in: an application without a running main loop would keep
++ * these objects alive until it iterates the default context. */
++static GThread *unref_main_thread = NULL; /* NULL: disabled */
++
++void
++pygobject_set_unref_in_main_context (gboolean enabled)
++{
++    g_atomic_pointer_set (&unref_main_thread, enabled ? g_thread_self () : NULL);
++}
++
++static gboolean
++pygobject_deferred_unref_cb (gpointer obj)
++{
++    g_object_unref (obj);
++    return G_SOURCE_REMOVE;
++}
++
++/* Called without the GIL. */
++static void
++pygobject_unref (GObject *obj)
++{
++    GThread *main_thread = g_atomic_pointer_get (&unref_main_thread);
++    GMainContext *context = g_main_context_default ();
++    GSource *source;
++
++    /* ref_count is only a hint: another thread may drop its reference at
++     * any time. Deferring a reference that turns out not to be the last
++     * one only delays it; it never frees anything early. */
++    if (main_thread == NULL || main_thread == g_thread_self ()
++        || g_atomic_int_get (&obj->ref_count) > 1
++        || g_main_context_is_owner (context)) {
++        g_object_unref (obj);
++        return;
++    }
++
++    /* Not g_main_context_invoke(): it runs the callback right here when no
++     * thread currently owns the context. */
++    source = g_idle_source_new ();
++    g_source_set_priority (source, G_PRIORITY_DEFAULT);
++    g_source_set_callback (source, pygobject_deferred_unref_cb, obj, NULL);
++    g_source_set_static_name (source, "[pygobject] deferred unref");
++    g_source_attach (source, context);
++    g_source_unref (source);
++}
++
+ static void
+ pygobject_dealloc (PyGObject *self)
+ {
+@@ -826,7 +878,7 @@ pygobject_clear (PyGObject *self)
+ 
+         g_object_set_qdata_full (self->obj, pygobject_wrapper_key, NULL, NULL);
+         Py_BEGIN_ALLOW_THREADS;
+-        g_clear_pointer (&self->obj, g_object_unref);
++        g_clear_pointer (&self->obj, pygobject_unref);
+         Py_END_ALLOW_THREADS;
+     }
+     Py_CLEAR (self->inst_dict);
+diff --git a/gi/pygobject-object.h b/gi/pygobject-object.h
+index cb8c49e..92f1d3b 100644
+--- a/gi/pygobject-object.h
++++ b/gi/pygobject-object.h
+@@ -33,6 +33,7 @@ PyObject *pygobject_new (GObject *obj);
+ PyObject *pygobject_new_full (GObject *obj, gboolean steal, gpointer g_class);
+ PyTypeObject *pygobject_lookup_class (GType gtype);
+ void pygobject_watch_closure (PyObject *self, GClosure *closure);
++void pygobject_set_unref_in_main_context (gboolean enabled);
+ int pyg_object_register_types (PyObject *d);
+ PyObject *pyg_object_new (PyGObject *self, PyObject *args, PyObject *kwargs);
+ 

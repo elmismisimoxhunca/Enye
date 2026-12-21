@@ -1,0 +1,5 @@
+$ [PYTHONPATH=./prefix/lib/python3/dist-packages] python3 -X faulthandler pygobject_gc_offthread_finalize.py natural 30 --opt-in
+Python 3.13.5, PyGObject 3.59.1, GTK 4.18.6, GLib 2.84.4; mode natural --opt-in
+main: 137 windows opened and closed; worker: 11198699 allocation rounds
+result: 822 GObjects finalized on the main thread, 0 in another thread
+exit status 0 after 30 s (rounded down)

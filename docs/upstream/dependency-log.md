@@ -87,3 +87,22 @@ One entry per case where a dependency's behaviour forced a fix or workaround in 
   closed local port, so no page can reach the network at all. Tests:
   `tests/preview/` (a local server referenced by the document sees no
   request; exports made with no network contain no polyfill).
+
+## Python 3.13 + PyGObject 3.50 + GTK 4: the cyclic GC finalizes GTK objects in worker threads
+
+- Symptom: rare SIGABRT. Captured once with faulthandler in the statistics GTK
+  test (2026-12-20, about 1 in 50 runs): the crashing thread is Enye's
+  statistics worker, in state "Garbage-collecting", while the main thread
+  iterates the main loop. Core kept (no gdb on this machine to read it).
+- Cause: Python runs a cyclic collection in whichever thread allocates past
+  the threshold. Closed windows are freed through reference cycles, so a
+  collection in a worker can drop the last reference to GTK widgets and
+  finalize them off the main thread, which GTK does not support.
+- Upstream candidate: PyGObject could defer finalization of GTK objects to
+  the main context when the last reference goes away in another thread
+  (the same problem has been discussed for GStreamer/GLib objects). Not
+  filed. Draft report, standalone reproducer (crashes in seconds) and an
+  illustrative opt-in patch: `reports/pygobject/`.
+- Enye: `enye/gc_policy.py`: automatic collection off, the main loop
+  collects on a low-priority timer in Python's own proportions. Test:
+  `tests/test_gc_policy.py` (no collection in a worker; cycles still freed).
