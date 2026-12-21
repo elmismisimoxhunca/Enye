@@ -32,7 +32,7 @@ lengua española (RAE, 2010):
   (``-No. - dijo él.`` -> ``—No —dijo él.``) and the verb is lowercase
   (``-¿Vienes? - Preguntó.`` -> ``—¿Vienes? —preguntó.``). Asides not
   introduced by such a verb keep the writer's punctuation and case
-  (``—No. —Julián se levantó.`` is correct as it is).
+  (``—No. —Tomás se levantó.`` is correct as it is).
 
 Public API:
 
@@ -173,7 +173,7 @@ def _attributive(aside):
 
     Attributive: a verb of saying within the first three words, the words
     before it being a pronoun, clitics or a capitalised name ("dijo",
-    "le respondió", "Ella dijo", "Tomás le dijo"). A loose verb ("pidió",
+    "le respondió", "Ella dijo", "Julián le dijo"). A loose verb ("pidió",
     "negó") only counts when the aside ends right after it or a name or
     pronoun follows ("—pidió Juan", "—negó—.")."""
     words = []

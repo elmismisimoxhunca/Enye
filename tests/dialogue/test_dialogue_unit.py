@@ -81,17 +81,17 @@ RULES = [
     # Question and exclamation marks stay; the verb is lowercase.
     ("-¿Vienes? - Preguntó Juan.", "—¿Vienes? —preguntó Juan."),
     ("- ¡Cuidado! – Gritó ella.", "—¡Cuidado! —gritó ella."),
-    ("-¿Llueve todavía? ¿Qué crees? – Preguntó su vecina.",
-     "—¿Llueve todavía? ¿Qué crees? —preguntó su vecina."),
-    ("-¿Y tu primo? -Le preguntó Tomás, en voz baja.",
-     "—¿Y tu primo? —le preguntó Tomás, en voz baja."),
+    ("-¿Llegó el tren? ¿Qué opinas? – Preguntó su vecino.",
+     "—¿Llegó el tren? ¿Qué opinas? —preguntó su vecino."),
+    ("-¿Y tu primo? -Le preguntó Julián, con calma.",
+     "—¿Y tu primo? —le preguntó Julián, con calma."),
     # Clitic, pronoun, name before the verb.
-    ("-Sí. -Le respondió Ana.", "—Sí —le respondió Ana."),
-    ("-Sí. -Se preguntaba Ana.", "—Sí —se preguntaba Ana."),
+    ("-Sí. -Le respondió Elena.", "—Sí —le respondió Elena."),
+    ("-Sí. -Se preguntaba Elena.", "—Sí —se preguntaba Elena."),
     ("-Sí. - Ella dijo, sin mirarlo.", "—Sí —ella dijo, sin mirarlo."),
-    ("-Sí. - Tomás le dijo.", "—Sí —Tomás le dijo."),
+    ("-Sí. - Julián le dijo.", "—Sí —Julián le dijo."),
     # Not a verb of saying: the writer's period and capital stay (RAE).
-    ("-No. - Julián se levantó.", "—No. —Julián se levantó."),
+    ("-No. - Tomás se levantó.", "—No. —Tomás se levantó."),
     ("-Espero que no. -Miró el reloj-. ¿Aún hay tiempo?",
      "—Espero que no. —Miró el reloj—. ¿Aún hay tiempo?"),
     # Loose verbs only count with nothing (or a name) after them.
@@ -100,10 +100,10 @@ RULES = [
     ("-No. - Negó con la cabeza.", "—No. —Negó con la cabeza."),
     ("-Uno. - Pidió un café.", "—Uno. —Pidió un café."),
     # The writer's resumed speech after an aside that ends with a period.
-    ("-No. – Le respondió Julián, sin pensarlo. -No tengo prisa.",
-     "—No —le respondió Julián, sin pensarlo—. No tengo prisa."),
-    ("-¿Y la cena? – Preguntó para cambiar de tema. –¿Salimos?",
-     "—¿Y la cena? —preguntó para cambiar de tema—. ¿Salimos?"),
+    ("-No. – Le respondió Tomás, sin pensarlo. -Ya lo sé.",
+     "—No —le respondió Tomás, sin pensarlo—. Ya lo sé."),
+    ("-¿Y la cena? – Preguntó para cambiar de tema. –¿Si salimos?",
+     "—¿Y la cena? —preguntó para cambiar de tema—. ¿Si salimos?"),
     # Multiple asides.
     ("- Hola - dijo Juan - . ¿Vienes? - preguntó luego - . Te espero.",
      "—Hola —dijo Juan—. ¿Vienes? —preguntó luego—. Te espero."),
@@ -116,7 +116,7 @@ RULES = [
     ("-Pues… - dijo Juan -. Ya veremos.", "—Pues… —dijo Juan—. Ya veremos."),
     ("-...y entonces - dijo.", "—...y entonces —dijo."),
     ("- …y entonces.", "—…y entonces."),
-    ("-Era hermosa… -Hablaba divagando.", "—Era hermosa… —Hablaba divagando."),
+    ("-Era tarde… -Hablaba en voz baja.", "—Era tarde… —Hablaba en voz baja."),
     # Openings with ¿ ¡ « and quotes.
     ("-¿Vienes?", "—¿Vienes?"),
     ("- ¡Vamos!", "—¡Vamos!"),
@@ -126,7 +126,7 @@ RULES = [
     ("- Él dijo «no - vengas» - susurró María.", "—Él dijo «no - vengas» —susurró María."),
     ("-Me dijo: «Vete -gritó- ahora». - Suspiró.", "—Me dijo: «Vete -gritó- ahora» —suspiró."),
     ("-Me dijo: «Vete -gritó- ahora». - Se fue.", "—Me dijo: «Vete -gritó- ahora». —Se fue."),
-    ('-Me dijo "vete - ahora" - contó Ana.', '—Me dijo "vete - ahora" —contó Ana.'),
+    ('-Me dijo "vete - ahora" - contó Elena.', '—Me dijo "vete - ahora" —contó Elena.'),
     ("-Leí «La - casa “de - papel”» - dijo.", "—Leí «La - casa “de - papel”» —dijo."),
     # Emphasis.
     ("- *Hola* - dijo Juan.", "—*Hola* —dijo Juan."),
@@ -152,7 +152,7 @@ ALREADY_CORRECT = [
     "—Hola —dijo Juan.",
     "—No sé —dijo— si podré.",
     "—¿Vienes? —preguntó.",
-    "—No. —Julián se levantó—. Me voy.",
+    "—No. —Tomás se levantó—. Me voy.",
     "—Pues… —dijo.",
 ]
 
@@ -226,8 +226,8 @@ def test_ambiguity_codes():
     assert convert_paragraph("• ¿Vienes?")[0] == "—¿Vienes?"
     assert convert_paragraph("        ◦ ¿Vienes?")[0] == "—¿Vienes?"
     assert convert_paragraph("- Nota: comprar pan.")[2] == ['list']
-    new, _, amb = convert_paragraph("-Me cuesta. -¿Qué es? - Dijo Tomás.")
-    assert new == "—Me cuesta. ¿Qué es? —dijo Tomás."
+    new, _, amb = convert_paragraph("-Lo dudo. -¿Qué es? - Dijo Julián.")
+    assert new == "—Lo dudo. ¿Qué es? —dijo Julián."
     assert amb == ['speech-continuation']
 
 
@@ -241,19 +241,19 @@ author: - Alguien
 
 # Capítulo uno
 
-Marta miró por la ventana. Era tarde.
+Marta cerró el cuaderno. Llovía.
 
-- ¿Llueve todavía? – Preguntó su vecina.
-- No creo. Pero no quiero salir.
+- ¿Llegó el tren? – Preguntó su vecino.
+- No creo. Hoy va con retraso.
 
-Ella sonrió.
+Ella asintió.
 
-- ¿Qué cenaste, querida?
+- ¿Qué compraste, Marta?
 
-Marta le dedicó una sonrisa.
+Marta le enseñó la bolsa.
 
--Ya era hora de que preguntaras.
-- A veces pienso en otra época.
+-Tardaste en preguntarlo.
+- A veces me olvido de todo.
 
 ```
 - Hola - dijo el código.
@@ -276,10 +276,10 @@ $$
 Fin del capítulo -dijo nadie-.
 """
 
-NOVEL_OUT = NOVEL.replace("- ¿Llueve todavía? – Preguntó", "—¿Llueve todavía? —preguntó") \
+NOVEL_OUT = NOVEL.replace("- ¿Llegó el tren? – Preguntó", "—¿Llegó el tren? —preguntó") \
     .replace("- No creo.", "—No creo.") \
-    .replace("- ¿Qué cenaste", "—¿Qué cenaste") \
-    .replace("-Ya era", "—Ya era") \
+    .replace("- ¿Qué compraste", "—¿Qué compraste") \
+    .replace("-Tardaste", "—Tardaste") \
     .replace("- A veces", "—A veces")
 
 
@@ -297,10 +297,10 @@ def test_scan_novel():
 
 NOTES = """# Pendientes
 
-- El inventario queda como está: primera tirada.
-- Desde ahora se presenta con otro nombre.
-- No se espera vender todo. Se vendieron unos pocos.
-- Volver a abrir la librería.
+- Las macetas quedan donde están: junto a la puerta.
+- Desde mañana se riega por la tarde.
+- No hace falta comprar más. Sobraron unas pocas.
+- Volver a pintar la valla del patio.
 
 Pendientes:
 - Comprar pan.
@@ -331,8 +331,8 @@ def test_lone_item_after_prose_is_flagged_not_converted():
 
 
 def test_lone_item_near_dialogue_is_confident():
-    text = ("Narración.\n- ¿Qué cenaste?\nElla sonrió.\n"
-            "-Ya era hora.\n")
+    text = ("Narración.\n- ¿Qué compraste?\nElla asintió.\n"
+            "-Tardaste mucho.\n")
     props = scan_document(text)
     assert [p.confident for p in props] == [True, True]
 

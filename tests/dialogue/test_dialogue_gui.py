@@ -31,7 +31,7 @@ title: Prueba
 
 # Capítulo
 
-Marta miró por la ventana.
+Marta cerró el cuaderno.
 
 ```
 CODE-LINE
@@ -46,12 +46,12 @@ Fin.
 
 COMMAND_DOC = """# Capítulo
 
-Marta miró por la ventana.
+Marta cerró el cuaderno.
 
-- ¿Llueve todavía? – Preguntó su vecina.
+- ¿Llegó el tren? – Preguntó su vecino.
 - No creo.
 
--Primero. - Le respondió Ana.
+-Primero. - Le respondió Elena.
 
 -Segundo -dijo- y tercero.
 
@@ -124,7 +124,7 @@ def test_command(editor, tmp_path, record):
     assert c["unchecked_reasons"] == [["bullet"]]
     assert c["dialog_closed"]
     expected = (COMMAND_DOC
-                .replace("- ¿Llueve todavía? – Preguntó", "—¿Llueve todavía? —preguntó")
+                .replace("- ¿Llegó el tren? – Preguntó", "—¿Llegó el tren? —preguntó")
                 .replace("- No creo.", "—No creo.")
                 .replace("-Primero. - Le respondió", "—Primero —le respondió")
                 .replace("-Segundo -dijo- y", "—Segundo —dijo— y"))
@@ -142,7 +142,7 @@ def make_big_dialogue(path, size=1_000_000, seed=7):
     rng = random.Random(seed)
     words = ("casa mar libro noche tiempo ciudad guerra amor puerta luz camino "
              "ventana silencio memoria río sombra fuego palabra calle pintura").split()
-    names = ["Marta", "Tomás", "Julián", "Inés", "Ana"]
+    names = ["Marta", "Julián", "Inés", "Tomás", "Elena"]
 
     def sentence(n=8):
         w = [rng.choice(words) for _ in range(n)]
