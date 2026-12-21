@@ -34,10 +34,10 @@ jobs:
             gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gtksource-5 gir1.2-webkit-6.0 \
             gir1.2-spelling-1 pandoc xvfb xauth dbus dbus-daemon \
             fonts-dejavu-core hunspell-en-us
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Run ${{ matrix.tier }} tier
         run: scripts/run-tests ${{ matrix.tier }} --report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: test-results-${{ matrix.tier }}
@@ -60,9 +60,9 @@ jobs:
             gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gtksource-5 gir1.2-webkit-6.0 \
             gir1.2-spelling-1 pandoc xvfb xauth dbus dbus-daemon \
             fonts-dejavu-core hunspell-en-us
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: scripts/run-tests long --report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: test-results-long
