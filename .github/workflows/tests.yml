@@ -22,7 +22,15 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      # WebKitGTK runs its web and network processes inside a bubblewrap
+      # sandbox. Docker's default profile (seccomp, no CAP_SYS_ADMIN, masked
+      # /proc) forbids the namespaces bwrap needs, so WebKit aborts at start
+      # ("bwrap: Creating new namespace failed", SIGTRAP) and every preview
+      # test fails. A privileged container lets the real sandbox run, as it
+      # does on a desktop, instead of disabling it.
+      options: --privileged
     strategy:
       fail-fast: false
       matrix:
@@ -52,7 +60,15 @@ jobs:
   long:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      # WebKitGTK runs its web and network processes inside a bubblewrap
+      # sandbox. Docker's default profile (seccomp, no CAP_SYS_ADMIN, masked
+      # /proc) forbids the namespaces bwrap needs, so WebKit aborts at start
+      # ("bwrap: Creating new namespace failed", SIGTRAP) and every preview
+      # test fails. A privileged container lets the real sandbox run, as it
+      # does on a desktop, instead of disabling it.
+      options: --privileged
     timeout-minutes: 120
     steps:
       - name: Install Debian 13 dependencies
