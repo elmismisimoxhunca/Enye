@@ -1,73 +1,54 @@
 # Contributing to Enye
 
-Thank you for helping. Enye welcomes contributions from people working on
-their own and from people working with AI tools. The rules below are the same
-for both: the aim is changes that are correct, honest about how they were made,
-and easy to review.
-
-Enye is a fork of [Apostrophe](https://gitlab.gnome.org/World/apostrophe).
-Apostrophe has its own contribution rules, which do not allow AI-generated
-contributions. Please do not send AI-assisted work from Enye to Apostrophe.
+Enye accepts contributions written by people, by AI models, or by both. The
+same standard applies to all of them: the change must be correct, tested and
+clearly explained.
 
 ## Code of conduct
 
-Everyone taking part in Enye's spaces (issues, merge requests, chat) follows the
-[Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/),
-which this project adopts by reference. To report unacceptable behaviour,
-contact the maintainer at srodrigo@3clics.lat.
+Everyone in Enye's spaces (issues, pull requests, chat) follows the
+[Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
+Report unacceptable behaviour to srodrigo@3clics.lat.
 
-## Ground rules
+## Rules
 
 These apply to every contribution: code, documentation, translations, icons,
 issues and reviews.
 
-1. **A human is accountable.** The person who submits a contribution is
-   responsible for it, whatever tools were used. You must understand the
-   change, be able to explain it and answer review questions about it, and
-   stand behind it as your own submission.
-2. **Disclose AI assistance.** If an AI tool (a chatbot, a coding agent,
-   code completion beyond single words, machine translation) helped produce a
-   contribution, say so in the merge request description: which tool, and what
-   it did (for example "wrote the first draft of the parser, which I then
-   reviewed and changed" or "suggested the test cases"). Disclosure is not a
-   mark against a contribution; hiding it is.
-3. **Verify, and say how.** Run the test suite before submitting (see
-   [Running the tests](#running-the-tests)) and describe in the merge request
-   what you checked and how: the tests you ran, the documents you tried, the
-   steps you followed by hand.
-4. **No fabrication.** Do not invent benchmark numbers, test results, bug
-   reproducers, log output, citations or quotes. Every figure in a merge request
-   must come from a run you actually made, with the command and conditions
-   stated. If you did not measure something, say so. "Not tested on X" is
-   fine; a made-up result is not.
-5. **Keep changes focused.** One logical change per merge request. Don't mix
-   reformatting, renames or unrelated clean-ups into a fix. Large changes are
-   easier to review as a series of small, self-contained commits.
-6. **Respect the license and attribution.** Enye is licensed under the GNU
-   GPL version 3 (see [LICENSE](LICENSE)). Only contribute work you have the
-   right to contribute under that license. Keep existing copyright notices and
-   credits. If you bring in code from elsewhere, say where it came from and
-   check that its license is compatible. Don't paste in code that a tool
-   reproduced from a source you cannot identify.
-7. **No secrets or private data.** Don't commit passwords, tokens, keys,
-   personal documents, or logs and screenshots that contain private text.
-   Check stall logs and debug output before attaching them (see below).
+1. **The submitter owns the change.** Whoever opens the pull request answers
+   for it and answers review questions about it.
+2. **Name the exact model.** Every commit with AI-written content names the
+   model and its version in a trailer (see below). "AI", "Claude" or
+   "ChatGPT" alone is not enough.
+3. **Prove it works.** Run the test suite and state in the pull request what
+   you ran and what you checked.
+4. **Real numbers only.** Every benchmark, log, test result or reproducer
+   comes from a run you made, with the command and conditions stated.
+5. **One change per pull request.** No unrelated reformatting, renames or
+   clean-ups mixed into a fix.
+6. **GPL-3.0 compatible.** Only contribute work that can be licensed under
+   the GNU GPL version 3. Keep existing copyright notices and credits, and
+   state the source and license of any code brought in from elsewhere.
+7. **No secrets or private data.** No passwords, tokens, keys, personal
+   documents, or logs and screenshots containing private text.
 
-### Commit messages and trailers
+### Commit messages
 
-Write a short summary line (about 72 characters at most), a blank line, and a
-body that explains *why* the change is needed.
+A summary line of at most about 72 characters, a blank line, then a body
+that explains why the change is needed.
 
-You may credit tools or people in trailers at the end of the message, for
-example:
+AI-written commits end with one trailer per model that contributed, naming
+the exact model and version:
 
 ```
-Assisted-by: <tool name and version>
-Co-Authored-By: <name> <email>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 
-Trailers complement the disclosure in the merge request description; they do
-not replace it. You remain the author responsible for the commit.
+If your tool does not write a `Co-Authored-By` trailer, use:
+
+```
+AI-Model: <exact model name and version>
+```
 
 ## Reporting bugs
 
@@ -130,7 +111,7 @@ meson compile -C build-dev
 
 ### Running the tests
 
-Run `scripts/run-tests` (quick tier) before every merge request, and
+Run `scripts/run-tests` (quick tier) before every pull request, and
 `scripts/run-tests full` when you touch the editor, styling, statistics,
 preview or saving. See [tests/harness/README.md](tests/harness/README.md)
 for the tiers, targets (including Apostrophe baselines) and the harness API.
@@ -162,12 +143,11 @@ claim a performance improvement, include the measurement: the document used (or
 how to generate it), the command or steps, the machine, and the numbers before
 and after.
 
-### Merge request checklist
+### Pull request checklist
 
 - [ ] The change does one thing, described in the title.
 - [ ] I ran the tests and describe what I verified.
-- [ ] I disclosed any AI assistance, with the tool and what it did.
-- [ ] I understand every line of the change and can answer questions about it.
+- [ ] Every AI-written commit names the exact model and version in a trailer.
 - [ ] New user-visible strings are translatable (`_()` in Python,
       `translatable="yes"` in `.ui` files) and listed in `po/POTFILES.in`.
 - [ ] No secrets, private documents or personal data are included.
@@ -188,9 +168,8 @@ Notes for translators:
 - Do **not** translate the application name: it is "Enye" in every language.
 - Translations inherited from Apostrophe refer to strings that Enye still uses.
   Please keep the credits of earlier translators in the file header.
-- Machine-assisted translations are welcome under the same rules as code:
-  disclose the tool, and have the translation reviewed by someone who reads
-  the language.
+- Machine translations follow the same rule as code: name the exact model in
+  the commit trailer.
 
 ## License of contributions
 

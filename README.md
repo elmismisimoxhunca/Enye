@@ -24,13 +24,11 @@ its authors.
 1. **Freezes.** On long documents Apostrophe 3.2 can stop responding while you
    type. Enye found and fixed the causes, measured them, and guards them with
    tests (see [Results](#results)).
-2. **Contribution policy.** Apostrophe does not accept contributions made with
-   generative AI tools. That is its maintainers' decision. Enye takes a
-   different approach and welcomes human and AI-assisted contributions alike,
-   under the rules in [CONTRIBUTING.md](CONTRIBUTING.md): disclosure, human
-   accountability and verified results. Enye itself was built with Claude
-   (Anthropic) under human direction, and every change had to pass the test
-   suite before it was accepted.
+2. **Contribution policy.** Apostrophe bans contributions made with
+   generative AI. Enye accepts them under the rules in
+   [CONTRIBUTING.md](CONTRIBUTING.md): every AI-written commit names the exact
+   model, and every change passes the test suite. Enye itself is built with
+   Claude Opus 5.5 under human direction.
 
 ## Results
 
@@ -198,7 +196,7 @@ if Enye froze, the stall log at `~/.local/state/enye/stalls.log`. See
 
 ## Contributing
 
-Contributions are welcome, from humans and with AI assistance alike. Please read
+Contributions from people and AI models are welcome. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## Translations
