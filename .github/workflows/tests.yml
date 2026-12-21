@@ -47,7 +47,7 @@ jobs:
             python3-pypandoc python3-chardet python3-pytest pylint \
             gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gtksource-5 gir1.2-webkit-6.0 \
             gir1.2-spelling-1 pandoc xvfb xauth dbus dbus-daemon \
-            fonts-dejavu-core hunspell-en-us myspell-es
+            fonts-dejavu-core hunspell-en-us myspell-es libjs-mathjax
       - uses: actions/checkout@v5
       - name: Create an unprivileged user
         # Containers run as root, but an editor runs as a normal user: root
@@ -96,7 +96,7 @@ jobs:
             python3-pypandoc python3-chardet python3-pytest pylint \
             gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gtksource-5 gir1.2-webkit-6.0 \
             gir1.2-spelling-1 pandoc xvfb xauth dbus dbus-daemon \
-            fonts-dejavu-core hunspell-en-us myspell-es
+            fonts-dejavu-core hunspell-en-us myspell-es libjs-mathjax
       - uses: actions/checkout@v5
       - name: Create an unprivileged user
         run: |
