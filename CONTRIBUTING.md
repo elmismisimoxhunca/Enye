@@ -14,7 +14,7 @@ contributions. Please do not send AI-assisted work from Enye to Apostrophe.
 Everyone taking part in Enye's spaces (issues, merge requests, chat) follows the
 [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/),
 which this project adopts by reference. To report unacceptable behaviour,
-contact the maintainers at: TODO(publish): contact address.
+contact the maintainer at srodrigo@3clics.lat.
 
 ## Ground rules
 

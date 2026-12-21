@@ -1,0 +1,73 @@
+From 99ae71bba2f3d7e4c2612575355944732eeebb6d Mon Sep 17 00:00:00 2001
+From: x <x@x>
+Date: Sat, 19 Dec 2026 03:54:55 -0300
+Subject: [PATCH] Fix 7: focus mode no longer toggles libspelling (avoids its
+ invalidate_all race)
+
+---
+ text_view.py | 35 +++++++++++++++++++++++++++++++++--
+ 1 file changed, 33 insertions(+), 2 deletions(-)
+
+diff --git a/text_view.py b/text_view.py
+index 5e8773b..cb9b542 100644
+--- a/text_view.py
++++ b/text_view.py
+@@ -35,7 +35,7 @@ gi.require_version('Spelling', '1')
+ 
+ import logging
+ 
+-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, GtkSource, Spelling
++from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, GtkSource, Pango, Spelling
+ 
+ LOGGER = logging.getLogger('apostrophe')
+ 
+@@ -136,6 +136,10 @@ class ApostropheTextView(GtkSource.View):
+         theme = Theme.get_current().name
+         scheme_manager = GtkSource.StyleSchemeManager.get_default()
+         self.buffer.set_style_scheme(scheme_manager.get_scheme(theme))
++        # libspelling re-styles its tag on scheme changes; keep it hidden in
++        # focus mode (connected after libspelling's own handler).
++        self.buffer.connect("notify::style-scheme",
++                            self._update_misspelled_visibility)
+ 
+     def _on_key_pressed(self, controller, key, keycode, state):
+         if ((key == Gdk.KEY_Tab or key == Gdk.KEY_KP_Tab or key == Gdk.KEY_ISO_Left_Tab) and state == Gdk.ModifierType.SHIFT_MASK):
+@@ -300,7 +304,34 @@ class ApostropheTextView(GtkSource.View):
+ 
+     @Gtk.Template.Callback()
+     def _on_spellcheck_update(self, *args, **kwargs):
+-        self.adapter.set_enabled(self.spellcheck and not self.focus_mode)
++        # Focus mode used to disable the spell checker. Toggling it calls
++        # libspelling's invalidate_all(), which in libspelling <= 0.4.10
++        # races with a running check job and can abort the whole app if the
++        # text shrinks meanwhile. So the checker stays enabled and only the
++        # misspelling underline is hidden in focus mode.
++        # (The user's preference reaches the adapter through the
++        # "spellcheck" GSettings binding; focus mode no longer touches it.)
++        if not self.spellcheck and self.adapter.get_enabled():
++            self.adapter.set_enabled(False)
++        self._update_misspelled_visibility()
++
++    def _update_misspelled_visibility(self, *_):
++        try:
++            tag = self.adapter.get_tag()
++            if tag is None:
++                return
++            current = tag.get_property("underline")
++            if current != Pango.Underline.NONE:
++                # Remember the style scheme's value to restore it later.
++                self._misspelled_underline = current
++            if self.focus_mode:
++                if current != Pango.Underline.NONE:
++                    tag.set_property("underline", Pango.Underline.NONE)
++            elif current == Pango.Underline.NONE:
++                tag.set_property("underline", getattr(
++                    self, "_misspelled_underline", Pango.Underline.ERROR_LINE))
++        except Exception as error:  # pylint: disable=broad-except
++            LOGGER.warning("could not update misspelling style: %s", error)
+ 
+     @Gtk.Template.Callback()
+     def _on_text_changed(self, *_):
+-- 
+2.47.3
+

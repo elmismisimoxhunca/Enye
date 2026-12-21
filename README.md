@@ -1,6 +1,8 @@
 # Enye
 
-![](screenshots/main.png)
+![Enye with a Markdown document](screenshots/main.png)
+
+**Enye is a fixed Apostrophe that accepts AI contributions.**
 
 Enye is a distraction-free Markdown editor for long-form writing, such as
 novels, theses and documentation, built with GTK 4 and libadwaita. It uses
@@ -13,30 +15,53 @@ see in Enye was built by them. Enye is not affiliated with or endorsed by the
 Apostrophe project. If you are happy with Apostrophe, keep using it and support
 its authors.
 
+> **Status: README version 1, December 2026.** Enye is in daily use for writing
+> novels on Debian 13. There are no packaged releases yet; build it from source
+> (see [Install](#install)).
+
 ## Why this fork exists
 
-Enye exists for two reasons:
-
-1. **Freezes.** On long documents, Apostrophe can pause for noticeable periods
-   while you type, because some work is repeated over the whole document
-   instead of only the part that changed. Enye reworks those parts so that
-   typing doesn't depend on the length of the document, and it records any
-   stall that still happens so it can be diagnosed and fixed.
+1. **Freezes.** On long documents Apostrophe 3.2 can stop responding while you
+   type. Enye found and fixed the causes, measured them, and guards them with
+   tests (see [Results](#results)).
 2. **Contribution policy.** Apostrophe does not accept contributions made with
-   generative AI tools. That is the upstream maintainers' decision to make, and
-   this fork does not criticize it. Enye takes a different approach and welcomes
-   both human and AI-assisted contributions, under the clear rules described in
-   [CONTRIBUTING.md](CONTRIBUTING.md): disclosure, human accountability and
-   verified results.
+   generative AI tools. That is its maintainers' decision. Enye takes a
+   different approach and welcomes human and AI-assisted contributions alike,
+   under the rules in [CONTRIBUTING.md](CONTRIBUTING.md): disclosure, human
+   accountability and verified results. Enye itself was built with Claude
+   (Anthropic) under human direction, and every change had to pass the test
+   suite before it was accepted.
 
-Fixes made in Enye that apply to Apostrophe may be offered upstream, where they
-comply with Apostrophe's own contribution rules.
+## Results
+
+Measured on a 1 MB Markdown document (Debian 13, GTK 4.18), Apostrophe 3.2
+against Enye:
+
+| | Apostrophe 3.2 | Enye |
+|---|---|---|
+| Hangs while typing | Permanent hang in 10 of 10 runs (parser pipe deadlock) | None; no main-loop stall over 250 ms in any test |
+| Time per keystroke | 60–100 ms | 7–12 ms |
+| Memory growth, 20-minute editing session | +32.7 MB per minute | +0.83 MB per minute |
+| A closed window | Kept alive with its preview process (about 137 MB) | Released |
+| Word count on a 1 MB document | 43 % of a CPU core | About 2 % |
+| Idle | Hidden spinner animating at 60 frames per second | Nothing runs |
+| Helper processes | Could outlive the editor | Die with Enye, even after a crash |
+| First preview with a sleeping discrete GPU | About 1 s freeze while the GPU wakes | Avoided |
+| Remote scripts in the preview | `polyfill.io` loaded for documents with math | The preview has no network access |
+
+One limit remains, in GTK itself: the cost of a keystroke grows with the
+length of the *paragraph* being edited (about 8.5 ms at 300 characters,
+11.5 ms at 1,000, 46 ms at 20,000). GTK 4.25 fixes this upstream.
+
+How it was done is in [docs/DESIGN.md](docs/DESIGN.md). The test suite
+(`scripts/run-tests`) enforces these limits on every change.
 
 ## Features
 
 Enye keeps Apostrophe's features:
 
 - A clean editor with distraction-free mode, focus mode and Hemingway mode
+  (no deleting: Backspace and Delete are disabled, so you keep writing forward)
 - Markdown syntax highlighting, with inline previews of links, images and formulas
 - Light, dark and sepia themes
 - Spell checking
@@ -48,65 +73,36 @@ Enye keeps Apostrophe's features:
 
 And adds:
 
-- Typing stays responsive in very long documents
-- Recovery of unsaved changes after a crash
-- Safe saving: a file is either fully written or left untouched
-- A stall recorder that logs any freeze, to help diagnose it
+- **Responsive typing** in very long documents
+- **Safe saving:** a file is either fully written or left untouched
+- **Recovery** of unsaved changes after a crash, with a restore dialog
+- **A stall recorder** that logs where any freeze happened
+- **Spanish dialogue dashes:** typed hyphens become the em dash (raya) used
+  for dialogue in Spanish, as you type (a setting) or through a review
+  command for existing text
+- **A private preview:** it cannot load anything from the network
 
-## Differences from Apostrophe
+### In development
 
-Enye exists for two reasons: to make Apostrophe's editor stay responsive
-on long documents, with no freezes, and to accept contributions under an
-open policy that also welcomes AI-assisted work (see
-[CONTRIBUTING.md](CONTRIBUTING.md)).
+These are built and pass their own tests on the `enye-next` branch. They join
+`main` after the full test suite passes with all three together.
 
-- **Incremental styling engine.** Apostrophe sent the whole document to a
-  worker process on every keystroke *and* every cursor movement, ran about
-  fifteen regular expressions over all of it, then removed and re-applied
-  every tag over the whole buffer, which made GTK lay out the entire
-  document again. Enye styles one line (paragraph) at a time on the main
-  thread. The only information that crosses lines is a small state (inside
-  a fenced code block, front matter, display math or a grid table; whether
-  the previous line was blank). After an edit, Enye restyles from the line
-  before it and stops as soon as the state matches what was there before.
-  A typical keystroke restyles one paragraph; moving the cursor does no
-  styling work at all. Lines whose styling did not change are not touched,
-  because any tag call makes GTK re-wrap the paragraph. Long rescans
-  (opening a code fence at the top of a long file, loading a file) run in
-  small slices between frames. Randomized edit tests check that the result
-  always equals styling the document from scratch.
-- **No multiprocessing.** Apostrophe used two `multiprocessing` workers
-  per window (Markdown parsing and statistics) fed through pipes. With
-  several requests in flight, both pipe directions could fill up and the
-  user interface blocked forever inside `send()`; Enye's stall recorder
-  caught exactly this deadlock on upstream code. The workers also survived
-  as orphans when the editor was killed. Enye has no worker processes:
-  styling runs incrementally on the main thread, statistics are counted
-  incrementally on one worker thread per window (results delivered with
-  `GLib.idle_add`), and Pandoc and other external programs run from
-  worker threads with timeouts, are cancellable and die with Enye.
-- **No scroll animation while typing.** The cursor is kept visible with
-  GTK's own deferred scrolling; focus mode centres the line without
-  animating.
-- **Stall recorder.** A small watchdog thread notices when the main loop
-  has not run for more than 250 ms and appends the time and the main
-  thread's Python stack (as JSON lines) to
-  `~/.local/state/enye/stalls.log`, rate-limited. If Enye ever freezes,
-  this file says where. Its cost is negligible (a few microseconds every
-  100 ms).
-- **Atomic save and recovery.** Saving writes a temporary file next to the
-  document, flushes it to disk, then renames it over the original
-  (permissions, symlinks, encoding and line endings are preserved), so a
-  file is either fully written or left untouched. While a document has
-  unsaved changes, Enye writes a recovery copy (never the document itself)
-  to `~/.local/share/enye/recovery/` every 30 seconds (taken at a short
-  pause in typing, waiting at most 10 seconds more for one), plus
-  timestamped snapshots every 10 minutes (the last 20 are kept). If a recovery copy is newer than the file when it is opened,
-  Enye asks what to do; it never overwrites anything on its own.
-- **Off-thread exports and previews.** Pandoc conversions for the preview,
-  export and "Copy as HTML" never run on the main thread.
-- **Identity.** Enye uses its own application ID, settings, icon and data
-  directories, so it can be installed next to Apostrophe without conflicts.
+- **Crimson Pro** as the default editor font (bundled, SIL Open Font License),
+  with an Editor Font setting; code and tables stay monospace
+- **Word goals and statistics:** a daily goal in the bottom bar, pasted text
+  counted apart from written text, per-heading word counts, a 30-day chart
+- **Version history:** automatic versions of every document, a timeline,
+  word-level comparison, restore, and search across all versions
+
+Screenshots (synthetic text) are in [docs/demo](docs/demo/README.md).
+
+## Bugs found in other projects
+
+Building Enye uncovered bugs in the libraries it uses: GTK, GtkSourceView,
+libspelling, PyGObject, WebKitGTK, the Mesa Vulkan loader and Debian's
+pandoc package. Enye works around each of them. The evidence (reproducers,
+illustrative patches, test logs) is in [docs/upstream](docs/upstream/README.md),
+and their reporting status is tracked in the repository's issues.
 
 ## Install
 
@@ -136,14 +132,14 @@ Optional:
 - `typst` (default PDF engine) or `texlive texlive-latex-extra` for PDF export
 - A copy of reveal.js in `<prefix>/share/enye/libs/reveal.js` for
   reveal.js slideshow export
-- The Fira Sans and Fira Mono fonts, used by the preview styles
+- The Fira Sans font, used by the preview styles
 
 ### Build and install
 
 Install into your home directory (no root needed):
 
 ```bash
-git clone <repository-url> enye   # TODO: the public repository URL
+git clone https://github.com/elmismisimoxhunca/Enye.git enye
 cd enye
 meson setup build --prefix="$HOME/.local"
 meson compile -C build

@@ -1,0 +1,129 @@
+From 13f87e73d8456165451a6c267cc920eeb9deae82 Mon Sep 17 00:00:00 2001
+From: x <x@x>
+Date: Sat, 19 Dec 2026 03:54:55 -0300
+Subject: [PATCH] Fix 2: stats: debounce, linear-time paragraph count, cache
+ the label
+
+---
+ stats_counter.py | 24 +++++++++++++++++++++++-
+ stats_handler.py | 48 +++++++++++++++++++++++++++++++++++++++++++++---
+ 2 files changed, 68 insertions(+), 4 deletions(-)
+
+diff --git a/stats_counter.py b/stats_counter.py
+index 4a5f2c5..9ecf66b 100644
+--- a/stats_counter.py
++++ b/stats_counter.py
+@@ -109,7 +109,7 @@ class StatsCounter:
+ 
+             sentence_count = len(re.findall(self.SENTENCES, text))
+ 
+-            paragraph_count = len(re.findall(self.PARAGRAPHS, text))
++            paragraph_count = count_paragraphs(text)
+ 
+             read_m, read_s = divmod(word_count / 200 * 60, 60)
+             read_h, read_m = divmod(read_m, 60)
+@@ -145,3 +145,25 @@ class StatsCounter:
+         self.parent_conn.close()
+         stop_process(self.process)
+ 
++
++def count_paragraphs(text):
++    """Same result as len(re.findall(StatsCounter.PARAGRAPHS, text)), in
++    linear time. (That regex backtracks quadratically on long lines: it
++    took ~0.6 s on a 140 KB document.) A paragraph is a non-empty line
++    followed by a blank line, or by the end of the text (optionally after
++    one final newline)."""
++    lines = text.split("\n")
++    last = len(lines) - 1
++    count = 0
++    for i, line in enumerate(lines):
++        if not line:
++            continue
++        if i == last:
++            count += 1
++        elif i + 1 == last:
++            # Followed by the final "\n" ($ matches before it).
++            count += 1 if not lines[last] else 0
++        elif not lines[i + 1]:
++            # Followed by "\n\n".
++            count += 1
++    return count
+diff --git a/stats_handler.py b/stats_handler.py
+index f9566d6..460141f 100644
+--- a/stats_handler.py
++++ b/stats_handler.py
+@@ -98,12 +98,36 @@ class StatsHandler:
+     def on_popover_closed(self, _popover):
+         self.text_view.grab_focus()
+ 
++    # Counting copies the whole document to a worker process, so it is not
++    # done on every keystroke: it runs COUNT_DELAY_MS after typing pauses,
++    # and at least every COUNT_MAX_WAIT_MS while typing continuously.
++    COUNT_DELAY_MS = 500
++    COUNT_MAX_WAIT_MS = 2000
++    _count_timeout_id = None
++    _count_first_change = None
++
+     def on_text_changed(self, buf):
++        now = GLib.get_monotonic_time() // 1000
++        if self._count_first_change is None:
++            self._count_first_change = now
++        if self._count_timeout_id is not None:
++            GLib.source_remove(self._count_timeout_id)
++            self._count_timeout_id = None
++        waited = now - self._count_first_change
++        delay = max(0, min(self.COUNT_DELAY_MS,
++                           self.COUNT_MAX_WAIT_MS - waited))
++        self._count_timeout_id = GLib.timeout_add(delay, self._count_now)
++
++    def _count_now(self):
++        self._count_timeout_id = None
++        self._count_first_change = None
++        buf = self.text_view.get_buffer()
+         self.stats_counter.count(
+             buf.get_text(
+                 buf.get_start_iter(),
+                 buf.get_end_iter(),
+                 False))
++        return False
+ 
+     def on_text_selected(self, buf, *args):
+         if buf.get_has_selection():
+@@ -161,13 +185,31 @@ class StatsHandler:
+          self.selected_read_time) = stats
+         self.update_default_stat(False)
+ 
++    _label_key = None
++
+     def update_default_stat(self, close_popover=True):
++        # Called on every cursor movement: only rebuild the (translated)
++        # label when something it depends on changed, and only touch the
++        # button if the text differs (set_label rebuilds its child widget).
+         stat = self.settings.get_enum("stat-default")
+-        text = self.get_text_for_stat(stat)
+-        self.stats_button.set_label(text)
+-        if close_popover and self.popover:
++        has_selection = self.text_view.get_buffer().get_has_selection()
++        key = (stat, has_selection, self.characters, self.words,
++               self.sentences, self.paragraphs, self.read_time)
++        if has_selection:
++            key += (self.selected_characters, self.selected_words,
++                    self.selected_sentences, self.selected_paragraphs,
++                    self.selected_read_time)
++        if key != self._label_key:
++            self._label_key = key
++            text = self.get_text_for_stat(stat)
++            if text != self.stats_button.get_label():
++                self.stats_button.set_label(text)
++        if close_popover and self.popover and self.popover.get_visible():
+             self.popover.popdown()
+ 
+     def on_destroy(self, _widget):
++        if self._count_timeout_id is not None:
++            GLib.source_remove(self._count_timeout_id)
++            self._count_timeout_id = None
+         self.stats_counter.stop()
+         self.selected_stats_counter.stop()
+-- 
+2.47.3
+

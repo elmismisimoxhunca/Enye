@@ -1,0 +1,694 @@
+From e79c459fad953d16b4d82b526ce5931e9c542985 Mon Sep 17 00:00:00 2001
+From: x <x@x>
+Date: Sat, 19 Dec 2026 03:54:55 -0300
+Subject: [PATCH] Fix 1+6: incremental restyling, no whole-text copies on
+ cursor moves, safe fallback; buffer edits always match their signals
+
+---
+ text_buffer.py              | 192 ++++++++++++++----
+ text_view_markup_handler.py | 386 ++++++++++++++++++++++++++++++++----
+ 2 files changed, 500 insertions(+), 78 deletions(-)
+
+diff --git a/text_buffer.py b/text_buffer.py
+index 8faa813..3b6e147 100644
+--- a/text_buffer.py
++++ b/text_buffer.py
+@@ -25,8 +25,39 @@ class ApostropheTextBuffer(GtkSource.Buffer):
+ 
+     def __init__(self):
+         super().__init__()
++        # Callbacks notified of every text insertion/deletion *before* it
++        # happens, as ('i', offset, text) or ('d', start, end). Used by the
++        # markup handler to restyle only the edited region.
++        self.edit_listeners = []
++        # Set while we perform our own follow-up edits (list continuation,
++        # auto-pairing...), so they are not intercepted again.
++        self._internal_edit = False
++        # Connected first, so it runs before any other handler (e.g. the
++        # spell checker). When an insertion/deletion must be altered, the
++        # signal emission is stopped *before anyone sees it* and the real
++        # edit is done through the normal API. That way every handler sees
++        # exactly the edits that really happen. (Altering the text inside
++        # the default handler, as before, desynchronized libspelling's
++        # region tracking and could abort the whole app.)
++        self.connect("insert-text", self._on_insert_text_before)
++        self.connect("delete-range", self._on_delete_range_before)
+         self.connect("paste-done", self._on_clipboard_paste_finished)
+ 
++    def _notify_edit(self, *op):
++        for listener in self.edit_listeners:
++            listener(op)
++
++    def _raw_insert_text(self, position, text):
++        """Inserts text at position as our own (not intercepted) edit."""
++        if not text:
++            return
++        internal = self._internal_edit
++        self._internal_edit = True
++        try:
++            self.insert(position, text)
++        finally:
++            self._internal_edit = internal
++
+     @contextmanager
+     def _temp_disable_hemingway(self):
+         ''' Disables hemingway mode before an action and enables it right away
+@@ -94,7 +125,7 @@ class ApostropheTextBuffer(GtkSource.Buffer):
+                 text = indent + "1" + match.group("delimiter") + " "
+ 
+             position = self.get_iter_at_mark(self.get_insert())
+-            GtkSource.Buffer.do_insert_text(self, position, text, -1)
++            self._raw_insert_text(position, text)
+ 
+ 
+     def _unindent(self, *args):
+@@ -122,7 +153,7 @@ class ApostropheTextBuffer(GtkSource.Buffer):
+                     text += match.group("text")
+ 
+                 position = self.get_iter_at_mark(self.get_insert())
+-                GtkSource.Buffer.do_insert_text(self, position, text, -1)
++                self._raw_insert_text(position, text)
+ 
+             # Unindent regular tabs
+             else:
+@@ -181,52 +212,129 @@ class ApostropheTextBuffer(GtkSource.Buffer):
+                     position = self.get_iter_at_mark(self.get_insert())
+ 
+             position = self.get_iter_at_mark(self.get_insert())
+-            GtkSource.Buffer.do_insert_text(self, position, text, -1)
++            self._raw_insert_text(position, text)
+ 
+-    def do_insert_text(self, position, text, length):
++    PAIRS = {"(": ")", "[": "]", "{": "}", '"': '"', "<": ">"}
++    CLOSERS = (")", "]", "}", '"', ">")
++
++    def _on_insert_text_before(self, _buffer, location, text, length):
++        """Typing helpers (list continuation, list indent, auto-pairing).
++
++        The typed text is never altered or swallowed here: it is inserted
++        normally, and the follow-up edit is done right after (before the
++        next input event) as an ordinary, complete edit. Every handler
++        (spell checker, undo, markup) thus sees exactly the real edits."""
++        if self._internal_edit:
++            return
+         if self.hemingway_mode and self.get_has_selection():
++            # Nothing is inserted at all, so stopping is safe.
++            self.stop_emission_by_name("insert-text")
++            return
++        if self.paste_ongoing:
+             return
+ 
+-        move_cursor = None
+-        if not self.paste_ongoing:
+-            match text:
+-                case "\n":
+-                    GLib.idle_add(self._autocomplete_lists)
+-                    return
+-                case "\t":
+-                    GLib.idle_add(self._indent)
+-                    return
+-                case ("(" | "[" | "{" | '"' | "<") as x:
+-                    pairs = {
+-                        "(" : ")",
+-                        "[" : "]",
+-                        "{" : "}",
+-                        '"' : '"',
+-                        "<" : ">"
+-                    }
+-
+-                    # is the next character whitespace?
+-                    if self.get_iter_at_mark(self.get_insert()).get_char().isspace() or\
+-                    self.get_iter_at_mark(self.get_insert()).is_end():
+-                        text += pairs[x]
+-                        move_cursor = -1
+-                case (")" | "]" | "}" | '"' | ">") as x:
+-                    # is already closed?
+-                    if self.get_iter_at_mark(self.get_insert()).get_char() == x:
+-                        text = ""
+-                        move_cursor = 1
+-
+-        GtkSource.Buffer.do_insert_text(self, position, text, -1)
+-        if move_cursor:
+-            cursor_iter = self.get_iter_at_mark(self.get_insert())
+-            cursor_iter.forward_cursor_positions(move_cursor)
+-            self.place_cursor(cursor_iter)
+-
+-    def do_delete_range(self, start, end):
++        cursor = self.get_iter_at_mark(self.get_insert())
++        if location.get_offset() != cursor.get_offset():
++            return  # not typing at the cursor
++        action = None
++        if text == "\n":
++            action = 'newline'
++        elif text == "\t":
++            action = 'tab'
++        elif text in self.PAIRS:
++            # is the next character whitespace?
++            if cursor.get_char().isspace() or cursor.is_end():
++                action = 'pair'
++        elif text in self.CLOSERS:
++            # is already closed?
++            if cursor.get_char() == text:
++                action = 'skip'
++        if action:
++            # Left gravity: stays just before the inserted character.
++            mark = self.create_mark(None, location, True)
++            GLib.idle_add(self._after_typed, action, mark, text,
++                          priority=GLib.PRIORITY_HIGH)
++
++    def _after_typed(self, action, mark, text):
++        try:
++            if mark.get_deleted():
++                return False
++            typed = self.get_iter_at_mark(mark)
++            after = typed.copy()
++            after.forward_char()
++            cursor = self.get_iter_at_mark(self.get_insert())
++            # Only act if the typed character is still there and the
++            # cursor is right after it (i.e. nothing else happened since).
++            if (typed.get_char() != text or self.get_has_selection()
++                    or cursor.get_offset() != after.get_offset()):
++                return False
++            if action in ('newline', 'tab'):
++                # The line as it was before the character was typed.
++                line_start = typed.copy()
++                line_start.set_line_offset(0)
++                line_end = after.copy()
++                if not line_end.ends_line():
++                    line_end.forward_to_line_end()
++                line = (self.get_text(line_start, typed, True) +
++                        self.get_text(after, line_end, True))
++                if action == 'newline':
++                    relevant = any(re.match(regex, line) for regex in
++                                   (ORDERED_LIST, CHECKLIST, LIST))
++                else:
++                    relevant = any(
++                        (m := re.fullmatch(regex, line)) and not m.group("text")
++                        for regex in (LIST, ORDERED_LIST))
++                if not relevant:
++                    return False  # plain character: nothing to do
++            with user_action(self), self._temp_disable_hemingway():
++                if action in ('newline', 'tab'):
++                    # Undo the plain character and run the original logic.
++                    self._raw_delete(typed, after)
++                    if action == 'newline':
++                        self._autocomplete_lists()
++                    else:
++                        self._indent()
++                elif action == 'pair':
++                    self._raw_insert_text(after, self.PAIRS[text])
++                    cursor_iter = self.get_iter_at_mark(self.get_insert())
++                    cursor_iter.forward_cursor_positions(-1)
++                    self.place_cursor(cursor_iter)
++                elif action == 'skip':
++                    following = after.copy()
++                    following.forward_char()
++                    if after.get_char() == text:
++                        self._raw_delete(after, following)
++        finally:
++            if not mark.get_deleted():
++                self.delete_mark(mark)
++        return False
++
++    def _raw_delete(self, start, end):
++        internal = self._internal_edit
++        self._internal_edit = True
++        try:
++            self.delete(start, end)
++        finally:
++            self._internal_edit = internal
++
++    def _on_delete_range_before(self, _buffer, _start, _end):
+         if self.hemingway_mode:
++            self.stop_emission_by_name("delete-range")
+             self.emit("attempted-hemingway")
+-        else:
+-            GtkSource.Buffer.do_delete_range(self, start, end)
++
++    def do_insert_text(self, position, text, length):
++        # Default handler: inserts exactly what the signal announced.
++        if length >= 0:
++            data = text.encode("utf-8")
++            if len(data) > length:
++                text = data[:length].decode("utf-8")
++        self._notify_edit('i', position.get_offset(), text)
++        GtkSource.Buffer.do_insert_text(self, position, text,
++                                        len(text.encode("utf-8")))
++
++    def do_delete_range(self, start, end):
++        self._notify_edit('d', start.get_offset(), end.get_offset())
++        GtkSource.Buffer.do_delete_range(self, start, end)
+ 
+     def changed_debounced(self):
+         self.emit("changed-debounced")
+diff --git a/text_view_markup_handler.py b/text_view_markup_handler.py
+index f422fb4..f497f4a 100644
+--- a/text_view_markup_handler.py
++++ b/text_view_markup_handler.py
+@@ -13,7 +13,9 @@
+ # with this program.  If not, see <http://www.gnu.org/licenses/>.
+ # END LICENSE
+ 
++import logging
+ import re
++from bisect import bisect_left, bisect_right
+ from multiprocessing import Pipe, Process
+ 
+ import gi
+@@ -28,6 +30,8 @@ from apostrophe.markup_regex import (BLOCK_QUOTE, BOLD, BOLD_ITALIC, CODE,
+ 
+ gi.require_version('Gtk', '4.0')
+ 
++LOGGER = logging.getLogger('apostrophe')
++
+ 
+ class MarkupHandler:
+     TAG_NAME_ITALIC = 'italic'
+@@ -54,6 +58,37 @@ class MarkupHandler:
+         self.text_buffer.connect('insert-text', self.invalidate_cache)
+         self.text_buffer.connect('delete-range', self.invalidate_cache)
+ 
++        # Incremental restyling.
++        # Removing/applying a size-affecting tag over the whole buffer makes
++        # GTK re-layout the whole document, so tags are only changed where
++        # they actually change. For that we keep a shadow copy of what we
++        # applied (tag -> sorted disjoint [start, end) list) and map it
++        # through every edit. Chars inserted since (or touched by anyone
++        # else) are "dirty": their tags are unknown and get fully reset.
++        # Any inconsistency falls back to a full re-tag.
++        self._shadow = {}          # markup tags
++        self._shadow_focus = []    # unfocused text tag
++        self._dirty = []           # unknown ranges for markup tags
++        self._dirty_focus = []     # unknown ranges for the unfocused tag
++        self._full = True          # markup state unknown: full re-tag
++        self._full_focus = True    # focus state unknown: full reset
++        self._ops = []             # edits not yet mapped into the shadow
++        self._shadow_text = ''     # text the shadow corresponds to
++        self._tagging = False      # we are changing tags ourselves
++        self.full_retag_reasons = {}   # diagnostics: why state was reset
++        self._version = 0          # bumped on every text change
++        self._sent_version = -1    # version of the text being parsed
++        self._incremental = hasattr(self.text_buffer, 'edit_listeners')
++        if self._incremental:
++            self.text_buffer.edit_listeners.append(self._on_edit)
++            # Content changes that don't go through insert-text.
++            self.text_buffer.connect('insert-paintable',
++                                     self._on_unknown_edit)
++            self.text_buffer.connect('insert-child-anchor',
++                                     self._on_unknown_edit)
++            self.text_buffer.connect('apply-tag', self._on_foreign_tag)
++            self.text_buffer.connect('remove-tag', self._on_foreign_tag)
++
+         # Tags.
+         buffer = self.text_buffer
+ 
+@@ -175,22 +210,29 @@ class MarkupHandler:
+         This ensure that the pipe doesn't fill (and block) if multiple requests
+         are made in quick succession."""
+ 
+-        if not self.parsing:
+-            self.parsing = True
+-            self.apply_pending = False
+-
+-            text = self.text_buffer.get_slice(
+-                self.text_buffer.get_start_iter(),
+-                self.text_buffer.get_end_iter(),
+-                False)
+-            if text != self.marked_up_text:
+-                self.parent_conn.send(text)
+-            else:
+-                # No request sent, so no result will clear the flag.
+-                self.parsing = False
+-                self.do_apply(text)
+-        else:
++        if self.parsing:
+             self.apply_pending = True
++            return
++        self.apply_pending = False
++
++        if (self._incremental and self.marked_up_text is not None
++                and not self._ops and not self._dirty and not self._full):
++            # No edit since the last markup (every edit is reported to
++            # _on_edit): only the focus tag may need to move. This avoids
++            # copying the whole document on every cursor movement.
++            self._apply_focus(self.text_buffer.get_char_count())
++            return
++
++        text = self.text_buffer.get_slice(
++            self.text_buffer.get_start_iter(),
++            self.text_buffer.get_end_iter(),
++            False)
++        if not self._incremental and text == self.marked_up_text:
++            self.do_apply(text, None)
++            return
++        self.parsing = True
++        self._sent_version = self._version
++        self.parent_conn.send(text)
+ 
+     def parse(self, child_conn):
+         """Parses markup in a worker process."""
+@@ -310,44 +352,236 @@ class MarkupHandler:
+         # The single in-flight request is answered; only now may a new one
+         # be sent, so at most one request is ever outstanding.
+         self.parsing = False
+-        self.do_apply(*result)
++        try:
++            self.do_apply(*result)
++        except Exception:  # pylint: disable=broad-except
++            # Never let a bug here remove this watch (markup would stop
++            # updating for good): log it and fall back to a full re-tag.
++            # From now on use the original (non-incremental) behaviour.
++            LOGGER.exception("markup update failed; using full re-tags")
++            self._incremental = False
++            self.marked_up_text = None
++            self.apply_pending = True
+         if self.apply_pending:
+             self.apply()  # Sets parsing again and clears apply_pending.
+         return True
+ 
+ 
+-    def do_apply(self, original_text, result=[]):
++    def do_apply(self, original_text, result=None):
+         """Applies the result of parsing if the current text
+-        matches the original text."""
++        matches the original text, and updates the focus mode tag.
++        result=None means "markup unchanged, only update focus"."""
++
++        if not self._incremental:
++            buffer = self.text_buffer
++            text = buffer.get_slice(buffer.get_start_iter(),
++                                    buffer.get_end_iter(), False)
++            self._do_apply_full(text, original_text, result)
++            return
++
++        if self._version != self._sent_version:
++            # The text changed after this request was sent: the result is
++            # stale. A new request follows (it's pending, as every edit
++            # triggers apply()); make sure of it.
++            self.apply_pending = True
++            return
++
++        # No edit since the request: original_text is the current text.
++        text = original_text
++        if self.text_buffer.get_char_count() != len(text):
++            # Can't happen if every edit is reported; be safe anyway.
++            self._count_reason('length_guard')
++            self._on_unknown_edit()
++            self.apply_pending = True
++            return
++        self._sync(text)
++
++        if result is not None:
++            desired = {}
++            for tag_name, tag_args, tag_start, tag_end in result:
++                if tag_start < tag_end:
++                    desired.setdefault(self.tags_markup[tag_name](tag_args),
++                                       []).append((tag_start, tag_end))
++            for tag in desired:
++                desired[tag] = _normalize(desired[tag])
++            self._reconcile(self._markup_tags(), desired, self._shadow,
++                            self._dirty, self._full, len(text))
++            self._shadow = desired
++            self._dirty = []
++            self._full = False
++            self.marked_up_text = text
++
++        self._apply_focus(len(text))
++
++    def _apply_focus(self, length):
++        """Focus mode tag (grey out before/after current sentence)."""
++        if not (self.textview.focus_mode or self._shadow_focus
++                or self._dirty_focus or self._full_focus):
++            return
++        focus = []
++        if self.textview.focus_mode:
++            start_sentence, end_sentence = \
++                self.text_buffer.get_current_sentence_bounds()
++            focus = _normalize([(0, start_sentence.get_offset()),
++                                (end_sentence.get_offset(), length)])
++        desired = {self.tag_unfocused_text: focus} if focus else {}
++        self._reconcile([self.tag_unfocused_text], desired,
++                        {self.tag_unfocused_text: self._shadow_focus},
++                        self._dirty_focus, self._full_focus, length)
++        self._shadow_focus = focus
++        self._dirty_focus = []
++        self._full_focus = False
++
++    def _markup_tags(self):
++        return [self.tag_italic, self.tag_bold, self.tag_bold_italic,
++                self.tag_strikethrough, self.tag_center, self.tag_plain_text,
++                self.tag_gray_text, self.tag_link_color_text,
++                self.tag_code_text, self.tag_code_block, self.tag_wrap_none,
++                *self.tags_margins_indents.values()]
++
++    def _reconcile(self, tags, desired, shadow, dirty, full, length):
++        """Changes the buffer so that each tag in tags (and in desired)
++        covers exactly desired[tag]. shadow is what the buffer has outside
++        of the dirty ranges; full means nothing is known."""
+ 
++        buffer = self.text_buffer
++        get_iter = buffer.get_iter_at_offset
++        self._tagging = True
++        try:
++            if full:
++                start = buffer.get_start_iter()
++                end = buffer.get_end_iter()
++                for tag in tags:
++                    buffer.remove_tag(tag, start, end)
++                for tag, ranges in desired.items():
++                    for s, e in ranges:
++                        buffer.apply_tag(tag, get_iter(s), get_iter(e))
++                return
++            all_tags = list(tags)
++            for tag in desired:
++                if tag not in all_tags:
++                    all_tags.append(tag)
++            for tag in all_tags:
++                old = shadow.get(tag, [])
++                new = desired.get(tag, [])
++                if not dirty and old == new:
++                    continue
++                if dirty:
++                    remove = _subtract(_normalize(old + dirty), new)
++                    add = _subtract(new, _subtract(old, dirty))
++                else:
++                    remove = _subtract(old, new)
++                    add = _subtract(new, old)
++                for s, e in remove:
++                    buffer.remove_tag(tag, get_iter(s), get_iter(e))
++                for s, e in add:
++                    buffer.apply_tag(tag, get_iter(s), get_iter(e))
++        finally:
++            self._tagging = False
++
++    def _count_reason(self, reason):
++        self.full_retag_reasons[reason] = \
++            self.full_retag_reasons.get(reason, 0) + 1
++
++    def _on_unknown_edit(self, *_):
++        self.marked_up_text = None
++        self._version += 1
++        self._ops = [('overflow',)]
++
++    def _on_edit(self, op):
++        """Called by the buffer before every insertion/deletion."""
++        self.marked_up_text = None
++        self._version += 1
++        if len(self._ops) >= 1000:
++            # Too many edits without a re-style: give up on tracking.
++            self._ops = [('overflow',)]
++        if self._ops and self._ops[0] == ('overflow',):
++            return
++        self._ops.append(op)
++
++    def _on_foreign_tag(self, _buffer, tag, start, end):
++        """Someone else (e.g. pasting rich text) changed one of our tags:
++        treat that range as unknown."""
++        if self._tagging:
++            return
++        name = tag.props.name or ''
++        if name == self.TAG_NAME_UNFOCUSED_TEXT:
++            group = 'f'
++        elif name in self.tags_markup or name.startswith('margin_indent_'):
++            group = 'm'
++        else:
++            return
++        self.marked_up_text = None
++        if not (self._ops and self._ops[0] == ('overflow',)):
++            self._ops.append(('x', group, start.get_offset(), end.get_offset()))
++
++    def _sync(self, text):
++        """Maps the shadow and dirty ranges through the pending edits, so
++        they refer to the current text. Verifies that replaying the edits
++        on the old text gives the current text; otherwise (or on overflow)
++        marks everything as unknown."""
++
++        ops, self._ops = self._ops, []
++        expected = self._shadow_text
++        self._shadow_text = text
++        if ops and ops[0] == ('overflow',):
++            self._count_reason('overflow')
++            self._full = self._full_focus = True
++            return
++        lists = [self._shadow_focus, self._dirty_focus]
++        if not self._full:
++            lists += [self._dirty, *self._shadow.values()]
++        for op in ops:
++            kind = op[0]
++            if kind == 'i':
++                p, inserted = op[1], op[2]
++                n = len(inserted)
++                expected = expected[:p] + inserted + expected[p:]
++                if n:
++                    for lst in lists:
++                        _map_insert(lst, p, n)
++                    self._dirty = _normalize(self._dirty + [(p, p + n)])
++                    self._dirty_focus = _normalize(
++                        self._dirty_focus + [(p, p + n)])
++                    lists[1] = self._dirty_focus
++                    if not self._full:
++                        lists[2] = self._dirty
++            elif kind == 'd':
++                p, q = min(op[1], op[2]), max(op[1], op[2])
++                expected = expected[:p] + expected[q:]
++                if q > p:
++                    for lst in lists:
++                        _map_delete(lst, p, q)
++            elif kind == 'x':
++                _group, p, q = op[1], min(op[2], op[3]), max(op[2], op[3])
++                if q > p:
++                    if _group == 'f':
++                        self._dirty_focus = _normalize(
++                            self._dirty_focus + [(p, q)])
++                        lists[1] = self._dirty_focus
++                    else:
++                        self._dirty = _normalize(self._dirty + [(p, q)])
++                        if not self._full:
++                            lists[2] = self._dirty
++        if expected != text:
++            self._count_reason('replay_mismatch')
++            self._full = self._full_focus = True
++
++    def _do_apply_full(self, text, original_text, result):
++        """Original (non-incremental) behaviour, used if the buffer
++        doesn't report its edits."""
+         buffer = self.text_buffer
+         start = buffer.get_start_iter()
+         end = buffer.get_end_iter()
+-        text = self.text_buffer.get_slice(start, end, False)
+-
+-        # Apply markup tags.
+-        if text == original_text and text != self.marked_up_text:
+-            buffer.remove_tag(self.tag_italic, start, end)
+-            buffer.remove_tag(self.tag_bold, start, end)
+-            buffer.remove_tag(self.tag_bold_italic, start, end)
+-            buffer.remove_tag(self.tag_strikethrough, start, end)
+-            buffer.remove_tag(self.tag_center, start, end)
+-            buffer.remove_tag(self.tag_plain_text, start, end)
+-            buffer.remove_tag(self.tag_gray_text, start, end)
+-            buffer.remove_tag(self.tag_code_text, start, end)
+-            buffer.remove_tag(self.tag_code_block, start, end)
+-            buffer.remove_tag(self.tag_wrap_none, start, end)
+-            for tag in self.tags_margins_indents.values():
++        if result is not None and text == original_text:
++            for tag in self._markup_tags():
+                 buffer.remove_tag(tag, start, end)
+-
+             for tag_name, tag_args, tag_start, tag_end in result:
+                 buffer.apply_tag(
+                     self.tags_markup[tag_name](tag_args),
+                     buffer.get_iter_at_offset(tag_start),
+                     buffer.get_iter_at_offset(tag_end))
+             self.marked_up_text = text
+-
+-        # Apply focus mode tag (grey out before/after current sentence).
+         buffer.remove_tag(self.tag_unfocused_text, start, end)
+         if self.textview.focus_mode:
+             start_sentence, end_sentence = buffer.get_current_sentence_bounds()
+@@ -406,3 +640,83 @@ class MarkupHandler:
+ 
+     def stop(self, *_):
+         self.parent_conn.close()
++
++
++# Range helpers. A range list is sorted, non-overlapping [start, end) pairs.
++
++def _first(r):
++    return r[0]
++
++
++def _second(r):
++    return r[1]
++
++
++def _normalize(ranges):
++    """Sorts and merges overlapping/touching ranges, drops empty ones."""
++    out = []
++    for s, e in sorted(ranges):
++        if s >= e:
++            continue
++        if out and s <= out[-1][1]:
++            if e > out[-1][1]:
++                out[-1] = (out[-1][0], e)
++        else:
++            out.append((s, e))
++    return out
++
++
++def _subtract(a, b):
++    """Returns a - b (both range lists)."""
++    if not b:
++        return list(a)
++    out = []
++    j = 0
++    nb = len(b)
++    for s, e in a:
++        while j < nb and b[j][1] <= s:
++            j += 1
++        cur = s
++        k = j
++        while k < nb and b[k][0] < e:
++            bs, be = b[k]
++            if bs > cur:
++                out.append((cur, bs))
++            if be > cur:
++                cur = be
++            if cur >= e:
++                break
++            k += 1
++        if cur < e:
++            out.append((cur, e))
++    return out
++
++
++def _map_insert(lst, p, n):
++    """In place: n chars were inserted at offset p. Known chars keep
++    their tags, so ranges after p shift; a range spanning p grows (the
++    inserted chars are dirty anyway)."""
++    i = bisect_left(lst, p, key=_first)        # first range with start >= p
++    if i and lst[i - 1][1] > p:
++        lst[i - 1] = (lst[i - 1][0], lst[i - 1][1] + n)
++    if i < len(lst):
++        lst[i:] = [(s + n, e + n) for s, e in lst[i:]]
++
++
++def _map_delete(lst, p, q):
++    """In place: chars [p, q) were deleted."""
++    d = q - p
++    k = bisect_right(lst, p, key=_second)      # first range with end > p
++    m = bisect_right(lst, q, key=_first)       # first range with start > q
++
++    def f(x):
++        return x if x <= p else (p if x <= q else x - d)
++    mid = []
++    for s, e in lst[k:m]:
++        s, e = f(s), f(e)
++        if s < e:
++            if mid and mid[-1][1] >= s:
++                mid[-1] = (mid[-1][0], max(e, mid[-1][1]))
++            else:
++                mid.append((s, e))
++    lst[k:] = mid + [(s - d, e - d) for s, e in lst[m:]]
+-- 
+2.47.3
+

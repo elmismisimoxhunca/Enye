@@ -1,0 +1,224 @@
+From c0adc4c5141b15158c1faff70dee286263cea8b1 Mon Sep 17 00:00:00 2001
+From: x <x@x>
+Date: Sat, 19 Dec 2026 03:54:55 -0300
+Subject: [PATCH] Fix 4: workers die with the app; stats pipe read-before-send
+
+---
+ stats_counter.py            | 36 +++++++++++++++++------
+ text_view_markup_handler.py | 17 +++++++++--
+ worker_utils.py             | 57 +++++++++++++++++++++++++++++++++++++
+ 3 files changed, 99 insertions(+), 11 deletions(-)
+ create mode 100644 worker_utils.py
+
+diff --git a/stats_counter.py b/stats_counter.py
+index 9e44ae5..4a5f2c5 100644
+--- a/stats_counter.py
++++ b/stats_counter.py
+@@ -1,8 +1,12 @@
++import os
+ import re
+ from multiprocessing import Process, Pipe
+ 
+ from gi.repository import GLib
+ 
++from apostrophe.worker_utils import (setup_worker, stop_process,
++                                     wait_for_request)
++
+ from apostrophe.markup_regex import ITALIC_ASTERISK, ITALIC_UNDERSCORE,\
+     BOLD_ITALIC, BOLD, STRIKETHROUGH, IMAGE, LINK, LINK_ALT, HORIZONTAL_RULE,\
+     LIST, MATH, TABLE, CODE_BLOCK, HEADER_UNDER, HEADER, BLOCK_QUOTE,\
+@@ -50,7 +54,10 @@ class StatsCounter:
+         self.counting = False
+         self.count_pending_text = None
+         self.parent_conn, child_conn = Pipe()
+-        Process(target=self.do_count, args=(child_conn,), daemon=True).start()
++        self.process = Process(target=self.do_count,
++                               args=(child_conn, os.getpid()), daemon=True)
++        self.process.start()
++        child_conn.close()  # only the worker uses it
+         GLib.io_add_watch(
+             self.parent_conn.fileno(), GLib.PRIORITY_LOW, GLib.IO_IN,
+             self.on_counted, callback)
+@@ -69,15 +76,21 @@ class StatsCounter:
+         else:
+             self.count_pending_text = text
+ 
+-    def do_count(self, child_conn):
++    def do_count(self, child_conn, parent_pid=None):
+         """Counts stats in a worker process.
+ 
+         The result is in the format
+         (characters, words, sentences, (hours, minutes, seconds))"""
+ 
++        if parent_pid is not None:
++            setup_worker(parent_pid)
++            self.parent_conn.close()  # the GUI's end, inherited by the fork
+         while True:
+             while True:
+                 try:
++                    if (parent_pid is not None
++                            and not wait_for_request(child_conn, parent_pid)):
++                        return
+                     text = child_conn.recv()
+                     if not child_conn.poll():
+                         break
+@@ -110,20 +123,25 @@ class StatsCounter:
+         """Reads the counting result from the pipe
+         and triggers any pending count."""
+ 
++        try:
++            if not self.parent_conn.poll():
++                return True
++            result = self.parent_conn.recv()
++        except (EOFError, OSError):
++            return False
++
++        # Only one request is ever in flight; send the next one only now.
+         self.counting = False
++        callback(result)
+         if self.count_pending_text is not None:
+             # self.count clears the pending text.
+             self.count(self.count_pending_text)
+-
+-        try:
+-            if self.parent_conn.poll():
+-                callback(self.parent_conn.recv())
+-            return True
+-        except EOFError:
+-            return False
++        return True
+ 
+     def stop(self):
+         """Stops the worker process.
+         StatsCounter shouldn't be used after this."""
+ 
+         self.parent_conn.close()
++        stop_process(self.process)
++
+diff --git a/text_view_markup_handler.py b/text_view_markup_handler.py
+index f497f4a..370de12 100644
+--- a/text_view_markup_handler.py
++++ b/text_view_markup_handler.py
+@@ -14,6 +14,7 @@
+ # END LICENSE
+ 
+ import logging
++import os
+ import re
+ from bisect import bisect_left, bisect_right
+ from multiprocessing import Pipe, Process
+@@ -22,6 +23,8 @@ import gi
+ from gi.repository import GLib, Gtk, Pango
+ 
+ from apostrophe import helpers, markup_regex
++from apostrophe.worker_utils import (setup_worker, stop_process,
++                                     wait_for_request)
+ from apostrophe.markup_regex import (BLOCK_QUOTE, BOLD, BOLD_ITALIC, CODE,
+                                      HEADER, HEADER_UNDER, HORIZONTAL_RULE,
+                                      IMAGE, ITALIC_ASTERISK, ITALIC_UNDERSCORE,
+@@ -179,7 +182,10 @@ class MarkupHandler:
+         self.parsing = False
+         self.apply_pending = False
+         self.parent_conn, child_conn = Pipe()
+-        Process(target=self.parse, args=(child_conn,), daemon=True).start()
++        self.process = Process(target=self.parse,
++                               args=(child_conn, os.getpid()), daemon=True)
++        self.process.start()
++        child_conn.close()  # only the worker uses it
+         GLib.io_add_watch(
+             self.parent_conn.fileno(),
+             GLib.PRIORITY_DEFAULT,
+@@ -234,12 +240,18 @@ class MarkupHandler:
+         self._sent_version = self._version
+         self.parent_conn.send(text)
+ 
+-    def parse(self, child_conn):
++    def parse(self, child_conn, parent_pid=None):
+         """Parses markup in a worker process."""
+ 
++        if parent_pid is not None:
++            setup_worker(parent_pid)
++            self.parent_conn.close()  # the GUI's end, inherited by the fork
+         while True:
+             while True:
+                 try:
++                    if (parent_pid is not None
++                            and not wait_for_request(child_conn, parent_pid)):
++                        return
+                     text = child_conn.recv()
+                     if not child_conn.poll():
+                         break
+@@ -640,6 +652,7 @@ class MarkupHandler:
+ 
+     def stop(self, *_):
+         self.parent_conn.close()
++        stop_process(self.process)
+ 
+ 
+ # Range helpers. A range list is sorted, non-overlapping [start, end) pairs.
+diff --git a/worker_utils.py b/worker_utils.py
+new file mode 100644
+index 0000000..e9a1243
+--- /dev/null
++++ b/worker_utils.py
+@@ -0,0 +1,57 @@
++"""Helpers for the multiprocessing workers (markup parser, stats counter).
++
++Workers are forked from the GUI process. Each inherits copies of the other
++pipes' parent ends, so they can't rely on EOF to notice that the GUI process
++died (e.g. killed); they used to survive as orphans. Here a worker asks the
++kernel to kill it when its parent dies, and also checks its parent
++periodically while waiting for work."""
++
++import ctypes
++import os
++import signal
++
++PR_SET_PDEATHSIG = 1
++PARENT_CHECK_SECONDS = 2.0
++
++
++def setup_worker(parent_pid):
++    """To be called first thing inside the worker process."""
++    try:
++        libc = ctypes.CDLL(None, use_errno=True)
++        libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)
++    except Exception:  # pylint: disable=broad-except
++        pass
++    # The parent may have died before prctl took effect.
++    if os.getppid() != parent_pid:
++        os._exit(0)
++
++
++def wait_for_request(conn, parent_pid):
++    """Blocks until conn has data. Returns False if the parent is gone."""
++    while not conn.poll(PARENT_CHECK_SECONDS):
++        if os.getppid() != parent_pid:
++            return False
++    return True
++
++
++def stop_process(process):
++    """Terminates a worker process without blocking the UI."""
++    if process is None:
++        return
++    try:
++        if process.is_alive():
++            process.terminate()
++        # Reap it (non-blocking) a bit later so no zombie remains.
++        from gi.repository import GLib
++
++        def reap():
++            try:
++                if process.is_alive():
++                    process.kill()
++                    return True
++            except Exception:  # pylint: disable=broad-except
++                pass
++            return False
++        GLib.timeout_add(500, reap)
++    except Exception:  # pylint: disable=broad-except
++        pass
+-- 
+2.47.3
+

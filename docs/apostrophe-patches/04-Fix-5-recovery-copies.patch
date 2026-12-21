@@ -1,0 +1,214 @@
+From 63716669bfb5c43ed5a1d5522d89238a1eeb07c1 Mon Sep 17 00:00:00 2001
+From: x <x@x>
+Date: Sat, 19 Dec 2026 03:54:55 -0300
+Subject: [PATCH] Fix 5: recovery copies
+
+---
+ main_window.py |  10 ++++
+ recovery.py    | 159 +++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 169 insertions(+)
+ create mode 100644 recovery.py
+
+diff --git a/main_window.py b/main_window.py
+index e0e4082..8b5afae 100644
+--- a/main_window.py
++++ b/main_window.py
+@@ -35,6 +35,7 @@ from apostrophe.preview_handler import PreviewHandler
+ from apostrophe.preview_security import PreviewSecurity
+ from apostrophe.search_and_replace import ApostropheSearchBar
+ from apostrophe.settings import Settings
++from apostrophe.recovery import RecoveryWriter
+ from apostrophe.stats_handler import StatsHandler
+ from apostrophe.text_view import ApostropheTextView
+ from apostrophe.text_view_format_inserter import FormatInserter
+@@ -96,6 +97,13 @@ class MainWindow(Adw.ApplicationWindow):
+         self.textview = self.editor.textview
+         self.textview.get_buffer().connect('changed', self.on_text_changed)
+ 
++        # Periodic recovery copies (never touches the document itself).
++        try:
++            self.recovery = RecoveryWriter(self, self.textview.get_buffer())
++        except Exception as error:  # pylint: disable=broad-except
++            LOGGER.warning("recovery copies disabled: %s", error)
++            self.recovery = None
++
+         # Setup save progressbar an its animator
+         def hide_progressbar(animation, *args):
+             self.save_progressbar.hide()
+@@ -719,6 +727,8 @@ class MainWindow(Adw.ApplicationWindow):
+         LOGGER.info('close request called')
+ 
+         if self.close_anyway:
++            if getattr(self, 'recovery', None):
++                self.recovery.stop()
+             self.run_dispose()
+             return False
+ 
+diff --git a/recovery.py b/recovery.py
+new file mode 100644
+index 0000000..c6e8270
+--- /dev/null
++++ b/recovery.py
+@@ -0,0 +1,159 @@
++"""Freeze/crash-proof recovery copies.
++
++Every INTERVAL seconds, if the buffer changed since the last recovery copy
++and has unsaved changes, the full text is written atomically (temp file +
++os.replace) to
++
++    ~/.local/share/apostrophe-recovery/<name>-<hash of full path>.md
++    (or untitled-<pid>-<n>.md for unsaved documents)
++
++A timestamped copy is also kept at most every HISTORY_INTERVAL seconds per
++document under history/<same name>/, keeping the newest HISTORY_KEEP.
++
++The user's document itself is never written or touched by this code.
++Writing happens in a background thread so the UI never waits on the disk.
++"""
++
++import hashlib
++import itertools
++import logging
++import os
++import threading
++import time
++
++from gi.repository import GLib
++
++LOGGER = logging.getLogger('apostrophe')
++
++INTERVAL = 30
++HISTORY_INTERVAL = 600
++HISTORY_KEEP = 20
++RECOVERY_DIR = os.path.join(GLib.get_user_data_dir(), 'apostrophe-recovery')
++
++_untitled_counter = itertools.count(1)
++
++
++def _safe_name(name):
++    name = ''.join(c if (c.isalnum() or c in ' ._-') else '_' for c in name)
++    return name.strip(' .')[:80] or 'document'
++
++
++def _write_atomic(path, data):
++    directory = os.path.dirname(path)
++    os.makedirs(directory, mode=0o700, exist_ok=True)
++    tmp = '{}.tmp-{}-{}'.format(path, os.getpid(), threading.get_ident())
++    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
++    try:
++        with os.fdopen(fd, 'wb') as f:
++            f.write(data)
++            f.flush()
++            os.fsync(f.fileno())
++        os.replace(tmp, path)
++    except BaseException:
++        try:
++            os.unlink(tmp)
++        except OSError:
++            pass
++        raise
++
++
++class RecoveryWriter:
++    def __init__(self, window, buffer, interval=INTERVAL):
++        self.window = window
++        self.buffer = buffer
++        self.generation = 0
++        self.saved_generation = 0
++        self.untitled_key = 'untitled-{}-{}'.format(os.getpid(),
++                                                    next(_untitled_counter))
++        self.last_history = {}
++        self.lock = threading.Lock()
++        self.busy = False
++        self.last_write_seconds = None
++        self.handler_id = buffer.connect('changed', self._on_changed)
++        self.timeout_id = GLib.timeout_add_seconds(interval, self._tick)
++
++    def _on_changed(self, *_):
++        self.generation += 1
++
++    def key(self):
++        gfile = getattr(getattr(self.window, 'current', None), 'gfile', None)
++        if gfile is None:
++            return self.untitled_key
++        location = gfile.get_path() or gfile.get_uri()
++        base = os.path.basename(location)
++        if base.endswith('.md'):
++            base = base[:-3]
++        digest = hashlib.sha1(location.encode('utf-8', 'surrogateescape'))
++        return '{}-{}'.format(_safe_name(base), digest.hexdigest()[:8])
++
++    def _tick(self):
++        try:
++            self.write_if_needed()
++        except Exception as error:  # pylint: disable=broad-except
++            LOGGER.warning('recovery copy failed: %s', error)
++        return True
++
++    def write_if_needed(self):
++        """Starts a background write if needed. Returns True if started."""
++        if self.generation == self.saved_generation:
++            return False
++        if not getattr(self.window, 'did_change', True):
++            # Nothing unsaved (e.g. just loaded or saved).
++            self.saved_generation = self.generation
++            return False
++        if self.busy:
++            return False
++        buf = self.buffer
++        text = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
++        key = self.key()
++        generation = self.generation
++        now = time.time()
++        history = now - self.last_history.get(key, 0) >= HISTORY_INTERVAL
++        if history:
++            self.last_history[key] = now
++        self.busy = True
++        threading.Thread(target=self._write, daemon=True,
++                         args=(key, text, generation, history, now)).start()
++        return True
++
++    def _write(self, key, text, generation, history, now):
++        start = time.perf_counter()
++        ok = False
++        try:
++            for directory in (RECOVERY_DIR,
++                              os.path.join(RECOVERY_DIR, 'history')):
++                os.makedirs(directory, mode=0o700, exist_ok=True)
++            data = text.encode('utf-8', 'surrogatepass')
++            _write_atomic(os.path.join(RECOVERY_DIR, key + '.md'), data)
++            if history:
++                hdir = os.path.join(RECOVERY_DIR, 'history', key)
++                stamp = time.strftime('%Y%m%d-%H%M%S', time.localtime(now))
++                _write_atomic(os.path.join(hdir, stamp + '.md'), data)
++                old = sorted(f for f in os.listdir(hdir)
++                             if f.endswith('.md'))[:-HISTORY_KEEP]
++                for name in old:
++                    try:
++                        os.unlink(os.path.join(hdir, name))
++                    except OSError:
++                        pass
++            ok = True
++        except Exception as error:  # pylint: disable=broad-except
++            LOGGER.warning('recovery copy failed: %s', error)
++        finally:
++            self.last_write_seconds = time.perf_counter() - start
++            GLib.idle_add(self._done, generation, ok)
++
++    def _done(self, generation, ok):
++        self.busy = False
++        if ok:
++            self.saved_generation = generation
++        return False
++
++    def stop(self, *_):
++        if self.timeout_id:
++            GLib.source_remove(self.timeout_id)
++            self.timeout_id = None
++        try:
++            self.buffer.disconnect(self.handler_id)
++        except Exception:  # pylint: disable=broad-except
++            pass
+-- 
+2.47.3
+
