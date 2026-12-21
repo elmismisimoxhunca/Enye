@@ -55,6 +55,15 @@ jobs:
         run: |
           useradd --create-home tester
           chown -R tester: "$GITHUB_WORKSPACE"
+      - name: Allow user namespaces
+        # The Ubuntu runner's AppArmor denies capabilities inside user
+        # namespaces made by unconfined processes, so "unshare -rn" fails
+        # and the offline HTML export tests skip. It is the host kernel's
+        # setting (writable from the privileged container); the VM is
+        # discarded after the job.
+        run: |
+          f=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e $f ]; then echo 0 > $f; fi
       - name: Run ${{ matrix.tier }} tier
         run: runuser -u tester -- env HOME=/home/tester scripts/run-tests ${{ matrix.tier }} --report
       - uses: actions/upload-artifact@v6
@@ -93,6 +102,15 @@ jobs:
         run: |
           useradd --create-home tester
           chown -R tester: "$GITHUB_WORKSPACE"
+      - name: Allow user namespaces
+        # The Ubuntu runner's AppArmor denies capabilities inside user
+        # namespaces made by unconfined processes, so "unshare -rn" fails
+        # and the offline HTML export tests skip. It is the host kernel's
+        # setting (writable from the privileged container); the VM is
+        # discarded after the job.
+        run: |
+          f=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e $f ]; then echo 0 > $f; fi
       - name: Run long tier
         run: runuser -u tester -- env HOME=/home/tester scripts/run-tests long --report
       - uses: actions/upload-artifact@v6
