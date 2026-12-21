@@ -6,8 +6,14 @@ document. A 3-minute variant runs in the 'full' tier and in CI.
 
 Pass criteria:
   * no hang, no stall > 1 s;
-  * RSS growth < 2 MB/min over the second half of the session (after
-    warm-up of caches; a leak keeps growing);
+  * memory, the editor process and the preview's web processes apart:
+    - editor: slope over the last third < 2 MB/min, and growth after the
+      first minute (warm-up of caches) < MAIN_MB_PER_MIN_TYPING per minute
+      of session: the document grows while it is typed into (about 15 000
+      characters in 20 minutes), and with it the undo history and caches;
+    - web processes: they go up and down (WebKit frees memory only under
+      pressure; Enye sets its own limit), so they must stay bounded: the
+      second half's peak at most 15% + 20 MB over the first half's;
   * CPU % of the last quarter <= CPU % of the first quarter * 1.5 + 5
     (work per minute doesn't grow as the session goes on);
   * garbage collection (on the main loop, enye/gc_policy.py): under 5 ms
@@ -21,6 +27,7 @@ import pytest
 from enye_harness import scenarios
 
 RSS_MB_PER_MIN = 2.0
+MAIN_MB_PER_MIN_TYPING = 1.5
 
 
 def run_session(editor, corpus, record, minutes, name):
@@ -33,11 +40,18 @@ def run_session(editor, corpus, record, minutes, name):
     tr = res.trend()
     assert tr, "no resource samples"
     assert res.max_stall_ms() <= 1000, res.describe()
-    print(f"\n  {name}: gc pauses {res.gc_pauses}; trend {tr}", file=sys.stderr)
+    print(f"\n  {name}: gc pauses {res.gc_pauses}", file=sys.stderr)
     print("\n  " + res.gc_pause_summary(), file=sys.stderr)
     assert not res.gc_pause_problems(), res.gc_pause_problems()
-    assert tr["rss_mb_per_min_second_half"] < RSS_MB_PER_MIN, (
-        f"RSS grows: {tr}\n{res.describe()}")
+    print(f"\n  {name}: memory {tr}", file=sys.stderr)
+    assert tr["main_mb_per_min_last_third"] < RSS_MB_PER_MIN, (
+        f"editor memory grows: {tr}\n{res.describe()}")
+    budget = MAIN_MB_PER_MIN_TYPING * max(minutes - 1, 1)
+    assert tr["main_mb_growth_after_warmup"] < budget, (
+        f"editor memory grew {tr['main_mb_growth_after_warmup']} MB after warm-up, "
+        f"more than {budget:.0f} MB: {tr}\n{res.describe()}")
+    assert tr["children_mb_max_second_half"] <= tr["children_mb_max_first_half"] * 1.15 + 20, (
+        f"web processes keep growing: {tr}\n{res.describe()}")
     assert tr["cpu_pct_last_quarter"] <= tr["cpu_pct_first_quarter"] * 1.5 + 5, (
         f"CPU per minute grows: {tr}\n{res.describe()}")
     return res

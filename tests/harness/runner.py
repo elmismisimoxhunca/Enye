@@ -154,6 +154,44 @@ class RunResult:
             "rss_mb_per_min": round(slope(t, rss) * 60, 2),
             # after warm-up (font/glyph caches, first preview...): leak signal
             "rss_mb_per_min_second_half": round(slope(t[n // 2:], rss[n // 2:]) * 60, 2),
+            **self._process_trend(t, ss),
+        }
+
+    @staticmethod
+    def _process_trend(t, ss, warmup_s=60.0):
+        """The main process and the preview's helper processes apart: the
+        editor's own memory should flatten after warm-up; the web
+        processes go up and down (WebKit frees only under memory pressure,
+        Enye's own MemoryPressureSettings) and must stay bounded."""
+        me = [s["rss_self_kb"] / 1024 for s in ss]
+        kids = [s["rss_children_kb"] / 1024 for s in ss]
+        n = len(ss)
+        third = 2 * n // 3
+        after = [i for i in range(n) if t[i] - t[0] >= warmup_s] or list(range(n))
+        w = after[0]
+
+        def med(vals):
+            vals = sorted(vals)
+            return vals[len(vals) // 2]
+        # 3-minute windows (or 1/4 of the run if shorter): slopes, MB/min.
+        span = max(180.0, (t[-1] - t[0]) / 4)
+        windows, i0 = [], w
+        while i0 < n - 1:
+            i1 = max(j for j in range(i0, n) if t[j] - t[i0] <= span)
+            if i1 - i0 >= 3:
+                windows.append(round(slope(t[i0:i1 + 1], me[i0:i1 + 1]) * 60, 2))
+            i0 = i1 + 1 if i1 > i0 else n
+        k = max(1, min(20, n // 20))
+        half = n // 2
+        return {
+            "main_mb_after_warmup": round(me[w], 1),
+            "main_mb_end": round(me[-1], 1),
+            # medians of ~20 samples at each end: robust to single steps
+            "main_mb_growth_after_warmup": round(med(me[-k:]) - med(me[w:w + k]), 1),
+            "main_mb_per_min_last_third": round(slope(t[third:], me[third:]) * 60, 2),
+            "main_mb_per_min_windows": windows,
+            "children_mb_max_first_half": round(max(kids[:half] or [0]), 1),
+            "children_mb_max_second_half": round(max(kids[half:] or [0]), 1),
         }
 
     def describe(self, label=None):
