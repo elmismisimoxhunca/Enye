@@ -12,6 +12,10 @@ things:
 The speed of AI allows for more thorough testing, not less. Use it to
 measure, to try edge cases and to run the tests again.
 
+**Keep production code simple and tests thorough.** Extra machinery in
+tests is welcome. In production code it is a cost: every layer is
+something to read, maintain and break.
+
 ## Code of conduct
 
 Everyone in Enye's spaces (issues, pull requests, chat) follows the
