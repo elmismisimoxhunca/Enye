@@ -102,7 +102,7 @@ Building Enye uncovered bugs in the libraries it uses: GTK, GtkSourceView,
 libspelling, PyGObject, WebKitGTK, the Mesa Vulkan loader and Debian's
 pandoc package. Enye works around each of them. The evidence (reproducers,
 illustrative patches, test logs) is in [docs/upstream](docs/upstream/README.md),
-and their reporting status is tracked in the repository's issues.
+and their reporting status is tracked in [issue #1](https://github.com/elmismisimoxhunca/Enye/issues/1).
 
 ## Install
 
