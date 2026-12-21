@@ -1,7 +1,16 @@
 # Contributing to Enye
 
-Enye assumes contributions are made with AI. We only ask which model did the
-work. The change must be correct, tested and clearly explained.
+## Philosophy
+
+Enye assumes code is written or assisted with AI. It still requires two
+things:
+
+- **Name the tool.** Say exactly which model did the work.
+- **Take responsibility.** Check, review and test your change before you
+  submit it.
+
+The speed of AI allows for more thorough testing, not less. Use it to
+measure, to try edge cases and to run the tests again.
 
 ## Code of conduct
 
@@ -14,8 +23,9 @@ Report unacceptable behaviour to srodrigo@3clics.lat.
 These apply to every contribution: code, documentation, translations, icons,
 issues and reviews.
 
-1. **The submitter owns the change.** Whoever opens the pull request answers
-   for it and answers review questions about it.
+1. **The submitter owns the change.** Whoever opens the pull request has
+   checked, reviewed and tested it beforehand, and answers review questions
+   about it.
 2. **Name the exact model.** Every commit names the model and version that
    did the work in a trailer, or `None` if no model was used (see below).
    "AI", "Claude" or "ChatGPT" alone is not enough.

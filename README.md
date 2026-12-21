@@ -30,6 +30,11 @@ its authors.
    did the work, and every change passes the test suite. Enye itself is built with
    Claude Opus 5.5 under human direction.
 
+   The philosophy: Enye assumes code is written or assisted with AI. It asks
+   which model did the work, and it holds the contributor responsible for
+   checking, reviewing and testing the change first. The speed of AI allows
+   for more thorough testing, not less.
+
 ## Results
 
 Measured on a 1 MB Markdown document (Debian 13, GTK 4.18), Apostrophe 3.2
