@@ -61,13 +61,13 @@ that explains why the change is needed.
 
 Every commit ends with one `Assisted-by` trailer per model that did the work,
 in the format used by the Linux kernel, OpenSSL and Fedora:
-`Assisted-by: AGENT:MODEL_VERSION`. The agent is the tool you worked in; the
-model version is the exact model identifier.
+`Assisted-by: PROVIDER:MODEL_VERSION`, with the provider (or the agent you
+worked in) and the exact model identifier.
 
 ```
-Assisted-by: Claude:claude-opus-5-5
-Assisted-by: Codex:gpt-5-codex
-Assisted-by: OpenCode:glm-4.6
+Assisted-by: Anthropic:claude-opus-5-5
+Assisted-by: OpenAI:gpt-5.6-sol
+Assisted-by: Z-ai:glm-5.3
 ```
 
 If several models did the work, add one line for each. If no model did the
