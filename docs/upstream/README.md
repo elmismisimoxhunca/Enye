@@ -33,6 +33,7 @@ was last checked on 2026-12-19.
 | 11 | PyGObject | 3.50.0 | 48 bytes leaked per empty list returned with transfer container | `tests/leak/repro_pygobject_empty_list.py` | `has_tag()` instead of `get_tags()` (dc4c33b) | Not checked |
 | 12 | PyGObject | 3.50.0 | `Gtk.Template.Callback` makes its widget immortal (closure never freed) | `tests/leak/repro_template_callback.py` | Weak builder scope, `repro/pygobject_template_scope.py` (branch enye-leak2) | Not checked |
 | 13 | pandoc | 3.1.11 | No `--math-method` (added in 3.11); not a bug, a version gap | — | `adapt_pandoc_args` (b078b6a) | n/a |
+| 14 | pandoc (Debian package) | 3.1.11 | **Security.** The default HTML template adds `<script src="https://polyfill.io/v3/polyfill.min.js?features=es6">` to every standalone page with MathJax. polyfill.io was taken over in 2024 and served malicious JavaScript. Upstream pandoc removed it from its templates in 2024; Debian 13's package still has it. With `--embed-resources`, pandoc downloads the script into the output file. Check: `echo 'x $E=mc^2$' \| pandoc -s --mathjax -t html5 \| grep polyfill` | `tests/preview/test_export_html.py` | Enye's own template without it (`data/pandoc_templates/enye.html5`, used for all standalone HTML); the preview's web view also has no network at all (closed local proxy). | Upstream yes; Debian: ask for a backport (bug against `pandoc-data`) |
 
 WebKit bug 325185 (web process spinning in fontconfig) and the other open
 WebKit, Pango and GtkSourceView items in REVIEW.md §3 are existing upstream
@@ -59,6 +60,9 @@ Enye is a fork of Apostrophe. Findings that apply to Apostrophe itself:
 - the preview spinner animating off-screen while the preview is closed;
 - `--math-method` needing pandoc ≥ 3.11 (#694);
 - the link between #693 and WebKit 325185.
+- **security:** the preview (and HTML export) loads `https://polyfill.io/...`
+  from pandoc's default template on Debian 13 whenever the document has
+  math, in a web view with script message handlers into the app.
 
 **Apostrophe bans AI-generated issues and code.** These items must be
 written by the user personally, in their own words, after reading this

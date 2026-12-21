@@ -48,6 +48,28 @@ def _web_context():
     return _context
 
 
+# The preview never touches the network: every http(s)/ws request goes to a
+# proxy on a closed local port and fails at once, without a DNS lookup or a
+# connection anywhere else. pandoc's default HTML template loaded
+# https://polyfill.io/... (taken over in 2024 to serve malicious JavaScript)
+# into this page, which has script message handlers into Enye; and a load
+# waiting on the network kept the preview spinning for 30 s when the
+# network stalled. Links the user clicks still open in the browser
+# (decide-policy, helpers.launch_uri); local files (images, MathJax) load
+# as before. An ephemeral session also keeps no cookies or disk cache.
+OFFLINE_PROXY = "http://127.0.0.1:1"
+_session = None
+
+
+def _network_session():
+    global _session  # pylint: disable=global-statement
+    if _session is None:
+        _session = WebKit.NetworkSession.new_ephemeral()
+        _session.set_proxy_settings(WebKit.NetworkProxyMode.CUSTOM,
+                                    WebKit.NetworkProxySettings.new(OFFLINE_PROXY, None))
+    return _session
+
+
 class PreviewWebView(WebKit.WebView):
     """A WebView that provides read/write access to scroll.
 
@@ -100,7 +122,8 @@ class PreviewWebView(WebKit.WebView):
         self.notify("top_margin")
 
     def __init__(self):
-        super().__init__(web_context=_web_context())
+        super().__init__(web_context=_web_context(),
+                         network_session=_network_session())
 
         self.connect("decide-policy", self.on_decide_policy)
 

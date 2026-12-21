@@ -66,3 +66,24 @@ One entry per case where a dependency's behaviour forced a fix or workaround in 
 - Repro: repro/webkit_load_html_growth.py [limit_mb] (prints the web process RSS every 20 loads).
 - Effect in Enye: preview shown for 10 minutes, web process 150 -> 350 MB.
 - Workaround: own WebContext with MemoryPressureSettings (300 MB limit, polled every 5 s): stays at about 140-215 MB. Commit d58ed33.
+
+## pandoc 3.1.11 (Debian 13): default HTML template loads polyfill.io
+
+- Symptom: every standalone HTML page with MathJax (Enye's preview, HTML
+  export) contains `<script src="https://polyfill.io/v3/polyfill.min.js?features=es6">`.
+  polyfill.io was taken over in 2024 and served malicious JavaScript to the
+  sites that used it. In the preview this script would run in a web view
+  that has script message handlers into Enye; in a self-contained export
+  pandoc downloads it into the user's file. A load waiting on it also kept
+  the preview spinning for 30 s when the network stalled (two stress runs
+  failed this way at the same minute, during a network outage).
+- Check: `echo 'x $E=mc^2$' | pandoc --standalone --mathjax -t html5 | grep polyfill`.
+- Upstream: pandoc removed polyfill.io from its templates in 2024 (newer
+  than 3.1.11). Debian: worth a bug against pandoc-data asking for the
+  template fix in stable.
+- Enye: `data/pandoc_templates/enye.html5` (pandoc's template without the
+  line) for every standalone HTML conversion (`child_processes.add_html_template`);
+  the preview's web view uses an ephemeral network session whose proxy is a
+  closed local port, so no page can reach the network at all. Tests:
+  `tests/preview/` (a local server referenced by the document sees no
+  request; exports made with no network contain no polyfill).

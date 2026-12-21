@@ -280,6 +280,35 @@ def adapt_pandoc_args(args):
     return adapted
 
 
+# HTML output never uses pandoc's own default template: Debian 13's pandoc
+# 3.1.11 adds <script src="https://polyfill.io/..."> before MathJax, a domain
+# taken over in 2024 to serve malicious JavaScript (and, with
+# --embed-resources, pandoc would download that script into the exported
+# file). data/pandoc_templates/enye.html5 is the same template without it.
+_HTML_FORMATS = {"html", "html5", "html4"}
+_STANDALONE = {"--standalone", "-s", "--embed-resources", "--self-contained"}
+
+
+def html_template():
+    from enye import config
+    path = os.path.join(config.PKGDATA_DIR, "pandoc_templates", "enye.html5")
+    return path if os.path.exists(path) else None
+
+
+def add_html_template(to, args):
+    """``args`` plus Enye's HTML template, for standalone HTML output that
+    does not name a template of its own."""
+    base = to.split("+")[0].split("-")[0]
+    args = list(args)
+    if (base in _HTML_FORMATS and any(a in _STANDALONE for a in args)
+            and not any(a == "--template" or a.startswith("--template=") for a in args)):
+        template = html_template()
+        if template is None:
+            raise ChildError("Enye's HTML template is missing (enye.html5)")
+        args.append("--template=" + template)
+    return args
+
+
 def pandoc(text, to, fr="markdown", args=(), outputfile=None, timeout=None,
            cancel=None, cwd=None):
     """Convert ``text`` with pandoc in the calling worker thread.
@@ -293,7 +322,7 @@ def pandoc(text, to, fr="markdown", args=(), outputfile=None, timeout=None,
     cmd = ["pandoc", "--from=" + fr, "--to=" + to]
     if outputfile:
         cmd.append("--output=" + str(outputfile))
-    cmd.extend(adapt_pandoc_args(args))
+    cmd.extend(adapt_pandoc_args(add_html_template(to, args)))
     try:
         returncode, stdout, stderr = run(cmd, input=text.encode("utf-8"),
                                          timeout=timeout, cancel=cancel, cwd=cwd)
