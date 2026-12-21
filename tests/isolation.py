@@ -49,10 +49,16 @@ def isolated_env(base=None, root=None):
     # as a non-unique instance).
     # As in the harness sandbox: no gvfs, accessibility bus or portals to
     # start on the private bus.
-    for key, value in (('GIO_USE_VFS', 'local'), ('GTK_A11Y', 'none'),
-                       ('NO_AT_BRIDGE', '1'), ('GTK_USE_PORTAL', '0'),
-                       ('GDK_DEBUG', 'no-portals')):
+    for key, value in (('GIO_USE_VFS', 'local'), ('GIO_USE_VOLUME_MONITOR', 'unix'),
+                       ('GTK_A11Y', 'none'), ('NO_AT_BRIDGE', '1'),
+                       ('GTK_USE_PORTAL', '0'), ('GDK_DEBUG', 'no-portals'),
+                       ('ADW_DISABLE_PORTAL', '1')):
         env.setdefault(key, value)
+    # Private runtime dir too: WebKit's sandbox and services activated on the
+    # private bus (portals) otherwise use the user's /run/user/UID.
+    runtime = os.path.join(root, 'runtime')
+    os.makedirs(runtime, mode=0o700, exist_ok=True)
+    env['XDG_RUNTIME_DIR'] = runtime
     if env.get('ENYE_PRIVATE_BUS') != '1':      # not already under main()
         env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=/nonexistent/enye-isolated-no-bus'
     # Keep Mesa's shader cache persistent: a cold cache shows up as fake
@@ -99,7 +105,18 @@ def main(argv):
     with UserStateGuard() as guard:
         env = isolated_env()
         env['ENYE_PRIVATE_BUS'] = '1'
-        rc = subprocess.call(['dbus-run-session', '--'] + list(argv), env=env)
+        # The harness's bus configuration: an empty service directory, so
+        # nothing (portals, keyring, accessibility) is activated on it.
+        root = tempfile.mkdtemp(prefix='enye-test-bus-')
+        atexit.register(shutil.rmtree, root, True)
+        services = os.path.join(root, 'services')
+        os.makedirs(services)
+        conf = os.path.join(root, 'bus.conf')
+        with open(conf, 'w') as f:
+            f.write(_load_harness().environment.DBUS_CONF.format(
+                sock_dir=root, services=services))
+        rc = subprocess.call(['dbus-run-session', '--config-file=' + conf, '--']
+                             + list(argv), env=env)
     changed = guard.changed()
     if changed:
         print('ISOLATION FAILURE: user state changed: ' + ', '.join(changed), file=sys.stderr)
