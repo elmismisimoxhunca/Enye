@@ -57,7 +57,7 @@ jobs:
           chown -R tester: "$GITHUB_WORKSPACE"
       - name: Run ${{ matrix.tier }} tier
         run: runuser -u tester -- env HOME=/home/tester scripts/run-tests ${{ matrix.tier }} --report
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: test-results-${{ matrix.tier }}
@@ -95,7 +95,7 @@ jobs:
           chown -R tester: "$GITHUB_WORKSPACE"
       - name: Run long tier
         run: runuser -u tester -- env HOME=/home/tester scripts/run-tests long --report
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: test-results-long
