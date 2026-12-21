@@ -61,8 +61,8 @@ that explains why the change is needed.
 
 Every commit ends with one `Assisted-by` trailer per model that did the work,
 in the format used by the Linux kernel, OpenSSL and Fedora:
-`Assisted-by: PROVIDER:MODEL_VERSION`, with the provider (or the agent you
-worked in) and the exact model identifier.
+`Assisted-by: PROVIDER:MODEL_VERSION`, where the provider is the company
+that makes the model and the model version is its exact identifier.
 
 ```
 Assisted-by: Anthropic:claude-opus-5-5

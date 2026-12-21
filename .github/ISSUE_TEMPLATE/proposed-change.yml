@@ -25,7 +25,7 @@ body:
     id: model
     attributes:
       label: Model
-      description: The exact model and version that did the work, and the tool if you used one (for example "Anthropic:claude-opus-5-5", "OpenAI:gpt-5.6-sol" or "Z-ai:glm-5.3"), or "None" if you did it without a model (for example a translation you wrote yourself).
+      description: The company that makes the model and the exact model version that did the work (for example "Anthropic:claude-opus-5-5", "OpenAI:gpt-5.6-sol" or "Z-ai:glm-5.3"), or "None" if you did it without a model (for example a translation you wrote yourself).
       placeholder: OpenAI:gpt-5.6-sol
     validations:
       required: true
