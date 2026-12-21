@@ -54,6 +54,10 @@ import statistics
 
 import pytest
 
+import sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import machine  # noqa: E402
+
 pytestmark = [pytest.mark.gui, pytest.mark.perf]
 
 MAX_MS = 50.0
@@ -128,8 +132,10 @@ def test_keystroke_cost_vs_floor(doc, corpus, perf):
         f50, f95 = _median([t["p50"] for t in ft]), _median([t["p95"] for t in ft])
         emax = max(t["max"] for t in et)
         overheads[where] = {"p50": round(e50 - f50, 2), "p95": round(e95 - f95, 2)}
+        per_round = " ".join(f"{e['p95']:.1f}/{f['p95']:.1f}" for e, f in zip(et, ft))
         rows.append(f"{where}: enye p50/p95/max {_fmt(et)} ms, styled floor {_fmt(ft)} ms "
-                    f"(median of {ROUNDS}; overhead p50 {e50 - f50:+.1f}, p95 {e95 - f95:+.1f})")
+                    f"(median of {ROUNDS}; overhead p50 {e50 - f50:+.1f}, p95 {e95 - f95:+.1f}; "
+                    f"p95 per round enye/floor {per_round})")
         if emax >= MAX_MS:
             problems.append(f"{where}: max {emax:.1f} ms >= {MAX_MS}")
         if e50 > f50 + P50_MARGIN_MS:
@@ -144,7 +150,7 @@ def test_keystroke_cost_vs_floor(doc, corpus, perf):
                         f"{where}: {q} overhead {overheads[where][q]:+.1f} ms grew more than "
                         f"{grow} ms over the baseline {base[q]:+.1f} ms (keystroke_baseline.json)")
     summary = (f"{doc} (load average {load_before:.1f} -> {load_after:.1f}):\n  "
-               + "\n  ".join(rows))
+               + "\n  ".join(rows) + "\n  " + machine.describe())
     print(summary)
     perf.report.notes.append(summary)
     if max(load_before, load_after) > MAX_LOAD:
