@@ -59,25 +59,27 @@ Say what it does, what you are unsure about, and which model did the work.
 A summary line of at most about 72 characters, a blank line, then a body
 that explains why the change is needed.
 
-Every commit ends with one trailer per model that did the work, naming the
-exact model and version:
+Every commit ends with one `Assisted-by` trailer per model that did the work,
+in the format used by the Linux kernel, OpenSSL and Fedora:
+`Assisted-by: AGENT:MODEL_VERSION`. The agent is the tool you worked in; the
+model version is the exact model identifier.
 
 ```
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: Claude:claude-opus-5-5
+Assisted-by: Codex:gpt-5-codex
+Assisted-by: OpenCode:glm-4.6
 ```
 
-If your tool does not write a `Co-Authored-By` trailer, use:
+If several models did the work, add one line for each. If no model did the
+work (for example a translation you wrote yourself), say so:
 
 ```
-AI-Model: <exact model name and version>
+Assisted-by: None
 ```
 
-If no model did the work (for example a translation you wrote yourself), say
-so:
-
-```
-AI-Model: None
-```
+A `Co-Authored-By` trailer that names the exact model, as some tools add by
+default (`Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`), is also
+accepted.
 
 ## Reporting bugs
 
@@ -198,7 +200,7 @@ Notes for translators:
 - Translations inherited from Apostrophe refer to strings that Enye still uses.
   Please keep the credits of earlier translators in the file header.
 - Translations follow the same rule as code: name the exact model in the
-  commit trailer, or `AI-Model: None` if you translated it yourself.
+  commit trailer, or `Assisted-by: None` if you translated it yourself.
 
 ## License of contributions
 
