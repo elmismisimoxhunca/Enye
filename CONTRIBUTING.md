@@ -32,6 +32,14 @@ issues and reviews.
 7. **No secrets or private data.** No passwords, tokens, keys, personal
    documents, or logs and screenshots containing private text.
 
+### Not sure about your change? Open an issue instead
+
+If you don't feel confident about the security, quality or behaviour of your
+code, you can take a shorter step: open an issue with the fix or feature
+attached (a patch, a diff or a link to your branch) instead of a pull request.
+Say what it does and what you are unsure about, and name the model if AI wrote
+it.
+
 ### Commit messages
 
 A summary line of at most about 72 characters, a blank line, then a body
